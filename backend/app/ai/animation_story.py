@@ -7,6 +7,10 @@ often. That cap is what made clips feel like a flash of shapes rather than an
 explanation. Story mode gets length without that fragility by splitting the
 video into small, independently rendered pieces:
 
+0. Question and method — teaching_method.py labels the request (proof,
+   mechanism, concept, procedure, conceptual change, narrative) and picks ONE
+   teaching method (derivation, simulation, case, worked method, story) whose
+   rules are appended to the storyboard prompt. One question per video.
 1. Storyboard — one JSON call plans a title, an opening hook question, 4-6
    acts (each: what is shown, what the narrator says, how long) and a
    one-line recap, following the tutor's own explanation when one is given
@@ -44,6 +48,7 @@ from . import narration
 from .executor import ANIMATIONS_DIR
 from .manim_templates import SCENE_PREAMBLE
 from .prompts import LEVEL_INSTRUCTIONS
+from . import teaching_method
 
 Progress = Callable[[int, str], None]
 
@@ -68,7 +73,8 @@ video in the style of 3Blue1Brown. You are NOT writing code yet.
 Output ONLY a JSON object, no markdown fences, no commentary, shaped exactly like:
 {
   "title": "video title, under 32 characters",
-  "hook": "an intriguing question or puzzle that opens the video, under 18 words",
+  "question": "the ONE question this video answers, under 16 words",
+  "hook": "an intriguing puzzle or surprise that makes the viewer want that answer, under 18 words",
   "acts": [
     {
       "title": "act name, under 26 characters",
@@ -81,9 +87,13 @@ Output ONLY a JSON object, no markdown fences, no commentary, shaped exactly lik
   "recap": "the one-sentence takeaway, under 18 words"
 }
 Story rules:
+- The video answers exactly ONE question (given below). Every act must move
+  the viewer toward that answer; cut anything that does not.
 - 4 to 6 acts telling ONE story: start from a concrete situation, build the
   intuition with pictures, reveal the key idea (the "aha" moment), then
   connect it to the formal math.
+- Start from what the viewer already pictures at this level, and make them
+  want the answer (the hook) before giving it.
 - Pick ONE running example (specific objects, specific small numbers) and
   keep it through every act, so each act visibly builds on the last.
 - If the tutor's explanation is given, follow it: same example, same numbers,
@@ -98,7 +108,7 @@ Story rules:
 STORY_PLAN_PROMPT_TEMPLATE = textwrap.dedent("""\
 {level_instruction}Plan an animated explainer video for: {topic}
 
-{context_block}Output the JSON plan now.
+{question_block}{context_block}Output the JSON plan now.
 """)
 
 # The act scenes inherit from this. It draws the act label (top-left) and the
@@ -301,8 +311,12 @@ def parse_story(raw: str) -> Optional[dict]:
             "narration": _clip(a.get("narration", ""), 380),
             "seconds": round(max(6.0, min(seconds, 13.0)), 1),
         })
+    qtype, method = teaching_method.normalize(data.get("question_type"), data.get("method"))
     return {
         "title": _clip(data.get("title"), 48),
+        "question": _clip(data.get("question"), 160),
+        "question_type": qtype,
+        "method": method,
         "hook": _clip(data.get("hook"), 160),
         "acts": clean,
         "key_equation": _equation(data.get("key_equation")),
@@ -328,8 +342,10 @@ class StoryAnimator:
         level = learner_level if learner_level in LEVEL_INSTRUCTIONS else "teen"
         story = None
         if self._llm.is_available():
-            progress(6, "Writing the storyboard")
-            story = self._plan(topic, context, level)
+            progress(4, "Choosing the question and the teaching method")
+            plan = teaching_method.classify(self._llm, topic, context, LEVEL_INSTRUCTIONS[level])
+            progress(6, f"Writing the storyboard ({teaching_method.METHODS[plan['method']]['label']})")
+            story = self._plan(topic, context, level, plan)
         if story is None:
             logger.info("StoryAnimator: no usable storyboard, falling back to a single clip")
             progress(20, "Animating a single scene")
@@ -348,7 +364,12 @@ class StoryAnimator:
             progress(10 + int(80 * done[0] / (n + 2)), stage)
 
         recap = story["recap"] or story["acts"][-1]["narration"]
-        hook = story["hook"] or topic
+        question = story.get("question") or ""
+        hook = story["hook"] or question or topic
+        # The opening card poses the one question the video answers; the hook
+        # is spoken over it (and shown instead when the plan gave no question).
+        opening = question or hook
+        spoken_open = f"{title}. {question} {hook}".strip() if question and hook != question else f"{title}. {hook}"
         work = Path(tempfile.mkdtemp(prefix="story-"))
         # Voice-over first: it's fast (~8x real time) and its length tells each
         # act how long to run, so picture and speech end together.
@@ -356,7 +377,7 @@ class StoryAnimator:
         speech = [0.0] * (n + 2)
         if narrate and narration.available():
             progress(8, "Recording the voice-over")
-            lines = [f"{title}. {hook}", *(a["narration"] for a in acts), f"The big idea. {recap}"]
+            lines = [spoken_open, *(a["narration"] for a in acts), f"The big idea. {recap}"]
             for k, line in enumerate(lines):
                 dur = narration.synthesize(line, work / f"voice_{k}.wav", level)
                 if dur:
@@ -367,7 +388,7 @@ class StoryAnimator:
             return round(max(2.0, speech[k] + 0.8 - base), 1)
 
         progress(10, f"Storyboard ready: {n} acts. Animating…")
-        parts[0] = self._render_card(card_scene(title, hook, hold=card_hold(0, 4.7)), topic)
+        parts[0] = self._render_card(card_scene(title, opening, hold=card_hold(0, 4.7)), topic)
         tick("Opening question ready")
 
         def act_job(i: int) -> None:
@@ -421,8 +442,16 @@ class StoryAnimator:
         return {"url": f"/animations/{out.name}", "format": "mp4"}
 
     # ------------------------------------------------------------------
-    def _plan(self, topic: str, context: str, level: str) -> Optional[dict]:
+    def _plan(self, topic: str, context: str, level: str, plan: Optional[dict] = None) -> Optional[dict]:
         from .concept_graph import get_concept_graph
+
+        plan = plan or teaching_method.classify(None, topic, context)
+        method = teaching_method.METHODS[plan["method"]]
+        qblock = f"Question type: {plan['question_type']} ({teaching_method.QUESTION_TYPES[plan['question_type']]}).\n"
+        if plan.get("question"):
+            qblock += f"The ONE question this video answers: {plan['question']}\n"
+        qblock += "\n"
+        system = STORY_PLAN_SYSTEM_PROMPT + "\n" + method["rules"] + "\n"
 
         graph = get_concept_graph().context_for(topic)
         ctx = context.strip()[:3000]
@@ -430,9 +459,10 @@ class StoryAnimator:
         if graph:
             block += f"Related concepts:\n{graph[:800]}\n\n"
         messages = [
-            {"role": "system", "content": STORY_PLAN_SYSTEM_PROMPT},
+            {"role": "system", "content": system},
             {"role": "user", "content": STORY_PLAN_PROMPT_TEMPLATE.format(
-                level_instruction=LEVEL_INSTRUCTIONS[level], topic=topic, context_block=block)},
+                level_instruction=LEVEL_INSTRUCTIONS[level], topic=topic, question_block=qblock,
+                context_block=block)},
         ]
         for attempt in range(2):
             try:
@@ -443,6 +473,9 @@ class StoryAnimator:
                 continue
             story = parse_story(raw)
             if story:
+                story["question"] = story["question"] or plan.get("question", "")
+                story["question_type"], story["method"] = plan["question_type"], plan["method"]
+                logger.info(f"StoryAnimator: {story['question_type']} question, {story['method']} method")
                 return story
             logger.warning(f"StoryAnimator: storyboard unusable (attempt {attempt + 1})")
         return None
