@@ -93,7 +93,8 @@ def assess(level_hint: str, probes: List[Dict[str, Any]], answers: Dict[str, int
         if right:
             known.append(p["tests"])
         elif p["kind"] == "misconception" and picked is not None:
-            misconceptions.append(p["options"][picked] if 0 <= picked < len(p["options"]) else p["tests"])
+            chosen = p["options"][picked] if 0 <= picked < len(p["options"]) else ""
+            misconceptions.append(f"{p['tests']} (answered '{chosen}')" if chosen else p["tests"])
         else:
             gaps.append(p["tests"])
     n = len(probes)

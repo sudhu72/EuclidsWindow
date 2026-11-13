@@ -43,7 +43,7 @@ def test_assess_moves_level_only_at_the_extremes():
 def test_assess_builds_the_prior_knowledge_block():
     probes = parse_probes(_raw())
     out = assess("teen", probes, {"p1": 0, "p2": 3, "p3": 2})
-    assert out["known"] == ["idea 0"] and out["gaps"] == ["idea 1"] and out["misconceptions"] == ["c"]
+    assert out["known"] == ["idea 0"] and out["gaps"] == ["idea 1"] and out["misconceptions"] == ["idea 2 (answered 'c')"]
     assert "build on it" in out["prior_knowledge"] and "wrong belief" in out["prior_knowledge"]
     assert out["summary"].startswith("1 of 3 right")
     assert prior_block(out["prior_knowledge"]).startswith("What this learner already knows")
