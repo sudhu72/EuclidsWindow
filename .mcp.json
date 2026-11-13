@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "euclids-window": {
+      "command": "/opt/homebrew/anaconda3/bin/python3",
+      "args": ["backend/mcp_server.py"],
+      "env": { "EUCLID_URL": "http://localhost:8010" }
+    }
+  }
+}

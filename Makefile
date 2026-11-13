@@ -40,6 +40,7 @@ help:
 	@echo "  make lora-agent    - Start the tuning helper used by Settings -> Model tuning (keep it running)"
 	@echo "  make lora-merge-samples / lora-prepare - Turn reviewed raw tutor records into extra training JSONL"
 	@echo "  make app-eval      - Check the app's eval endpoints at $(API_BASE)"
+	@echo "  make mcp           - Run the MCP server (stdio) over the running app at $(API_BASE); .mcp.json registers it for Claude Code"
 
 lora-setup:
 	/opt/homebrew/bin/python3.12 -m venv $(LORA_VENV)
@@ -93,6 +94,9 @@ lora-prepare:
 
 lora-prepare-merged: lora-merge-samples
 	@$(PYTHON) scripts/prepare_lora_dataset.py --input "$(LORA_MERGED_RAW)" --output "$(LORA_OUTPUT)"
+
+mcp:
+	EUCLID_URL=$(API_BASE) $(PYTHON) backend/mcp_server.py
 
 app-eval:
 	@echo "Checking app health at $(API_BASE)..."
