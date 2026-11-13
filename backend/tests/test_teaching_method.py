@@ -23,10 +23,13 @@ def test_every_type_maps_to_a_known_method_with_rules():
         assert "Teaching method:" in tm.METHODS[method]["rules"]
 
 
-def test_normalize_clamps_unknown_names():
+def test_normalize_clamps_unknown_names_and_unfit_methods():
     assert tm.normalize("Conceptual Change", None) == ("conceptual_change", "case")
     assert tm.normalize("nonsense", "nonsense") == ("concept", "simulation")
-    assert tm.normalize("proof", "story") == ("proof", "story")
+    assert tm.normalize("proof", "story") == ("proof", "derivation")      # a proof is never a story
+    assert tm.normalize("concept", "story") == ("concept", "simulation")  # the small-model favourite
+    assert tm.normalize("concept", "case") == ("concept", "case")
+    assert tm.normalize("narrative", "simulation") == ("narrative", "story")
 
 
 class _LLM:

@@ -99,6 +99,9 @@ def _dispatch_chat(
     )
 
 
+ANTHROPIC_MIN_MAX_TOKENS = 8000
+
+
 def _anthropic_chat(
     model: str,
     api_key: str,
@@ -119,9 +122,12 @@ def _anthropic_chat(
 
     # No `temperature` (removed on current Claude models) and no `thinking`
     # config — omitting it is valid on every model the user might configure.
+    # Current Claude models think by default and max_tokens caps thinking plus
+    # reply together, so a budget sized for a small Ollama JSON reply (200-3000)
+    # is spent before any text appears. Floor it; the reply itself stays short.
     kwargs: Dict = {
         "model": model,
-        "max_tokens": max_tokens,
+        "max_tokens": max(max_tokens, ANTHROPIC_MIN_MAX_TOKENS),
         "messages": chat_messages,
     }
     # Omit `system` entirely when there is none: an explicit null is rejected

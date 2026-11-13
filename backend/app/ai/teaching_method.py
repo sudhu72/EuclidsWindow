@@ -141,13 +141,27 @@ def method_for(question_type: str) -> str:
     return DEFAULT_METHOD.get(question_type, "simulation")
 
 
+# Methods a model may pick for each question type. Small models like to
+# answer "story" for anything; a historical narrative only fits a narrative
+# question, and a proof is never a simulation.
+ALLOWED_METHODS = {
+    "proof": {"derivation"},
+    "mechanism": {"simulation", "derivation"},
+    "concept": {"simulation", "case", "derivation"},
+    "procedure": {"procedure", "derivation"},
+    "conceptual_change": {"case", "simulation"},
+    "narrative": {"story"},
+}
+
+
 def normalize(question_type: Optional[str], method: Optional[str]) -> tuple[str, str]:
-    """Clamp model output to known names, deriving the method when needed."""
+    """Clamp model output to known names; a method that does not fit the
+    question type falls back to the type's default."""
     qtype = (question_type or "").strip().lower().replace("-", "_").replace(" ", "_")
     if qtype not in QUESTION_TYPES:
         qtype = "concept"
     m = (method or "").strip().lower()
-    if m not in METHODS:
+    if m not in METHODS or m not in ALLOWED_METHODS[qtype]:
         m = method_for(qtype)
     return qtype, m
 
