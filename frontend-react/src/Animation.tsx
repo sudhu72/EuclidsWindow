@@ -23,10 +23,13 @@ export default function Animation({
   topic,
   level = "teen",
   context = "",
+  priorKnowledge = "",
 }: {
   topic: string;
   level?: string;
   context?: string;
+  /** From the audience probes: what this learner already knows. */
+  priorKnowledge?: string;
 }) {
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [viz, setViz] = useState<ManimViz | null>(null);
@@ -93,7 +96,7 @@ export default function Animation({
     setStory(null);
     setMark(null);
     try {
-      const id = await queueAnimation(topic, level, context);
+      const id = await queueAnimation(topic, level, context, "story", priorKnowledge);
       if (id) {
         const done = await pollAnimation(id, setJob);
         if (done.status === "completed" && done.url) {

@@ -67,3 +67,26 @@ def test_parse_story_carries_question_and_method():
     assert story["question"] == "Why does it work"
     assert (story["question_type"], story["method"]) == ("proof", "derivation")
     assert "question_block" in STORY_PLAN_PROMPT_TEMPLATE
+
+
+def test_plan_prompt_carries_prior_knowledge(monkeypatch):
+    from app.ai.animation_story import StoryAnimator
+    import app.ai.animation_story as st
+
+    captured = {}
+
+    class _LLM:
+        def is_available(self):
+            return True
+
+        def chat(self, messages, **k):
+            captured["user"] = messages[1]["content"]
+            return "{}"
+
+    monkeypatch.setattr("app.ai.concept_graph.get_concept_graph", lambda: type("G", (), {"context_for": lambda self, q: ""})())
+    a = StoryAnimator.__new__(StoryAnimator)
+    a._llm = _LLM()
+    a._plan("t", "", "teen", {"question": "", "question_type": "concept", "method": "simulation"},
+            prior_knowledge="Already solid: hops on a number line.")
+    assert "What this learner already knows" in captured["user"] and "number line" in captured["user"]
+    assert st  # module imported

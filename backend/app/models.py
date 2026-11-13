@@ -582,6 +582,8 @@ class VisualizationOnDemandRequest(BaseModel):
     context: str = Field("", max_length=8000)
     # Story mode: speak the narration as a voice-over (offline TTS).
     narrate: bool = True
+    # From the audience probes: what the learner already knows (story mode).
+    prior_knowledge: str = Field("", max_length=1000)
 
 
 class VisualizationOnDemandResponse(BaseModel):

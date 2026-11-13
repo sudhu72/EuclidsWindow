@@ -465,6 +465,7 @@ export default function Lesson({
               topic={qa[qa.length - 2]?.content || topic || lastAnswer.slice(0, 80)}
               level={level}
               context={lastAnswer}
+              priorKnowledge={prior?.prior_knowledge ?? ""}
             />
           )}
           <Scratchpad question={topic || "Check this working"} />
@@ -539,6 +540,7 @@ export default function Lesson({
                   topic={`${lesson.topic} — ${section?.title || ""}`}
                   level={level}
                   context={scene.narration || ""}
+                  priorKnowledge={prior?.prior_knowledge ?? ""}
                 />
               </>
             )}

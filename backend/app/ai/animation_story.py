@@ -397,7 +397,7 @@ class StoryAnimator:
 
     # ------------------------------------------------------------------
     def generate(self, topic: str, context: str, learner_level: str, job_id: str,
-                 progress: Progress, narrate: bool = True) -> Optional[dict]:
+                 progress: Progress, narrate: bool = True, prior_knowledge: str = "") -> Optional[dict]:
         """Render the story to ANIMATIONS_DIR/<job_id>.mp4; returns {url, format}.
 
         Falls back to the single-clip pipeline when the LLM is unavailable or
@@ -409,7 +409,7 @@ class StoryAnimator:
             progress(4, "Choosing the question and the teaching method")
             plan = teaching_method.classify(self._llm, topic, context, LEVEL_INSTRUCTIONS[level])
             progress(6, f"Writing the storyboard ({teaching_method.METHODS[plan['method']]['label']})")
-            story = self._plan(topic, context, level, plan)
+            story = self._plan(topic, context, level, plan, prior_knowledge)
             if story is not None:
                 progress(8, "Audience reviewer checking the storyboard")
                 story, problems = review_story(self._llm, story, LEVEL_INSTRUCTIONS[level], parse_story)
@@ -661,15 +661,17 @@ class StoryAnimator:
         return dict(act)
 
     # ------------------------------------------------------------------
-    def _plan(self, topic: str, context: str, level: str, plan: Optional[dict] = None) -> Optional[dict]:
+    def _plan(self, topic: str, context: str, level: str, plan: Optional[dict] = None,
+              prior_knowledge: str = "") -> Optional[dict]:
         from .concept_graph import get_concept_graph
+        from .probes import prior_block
 
         plan = plan or teaching_method.classify(None, topic, context)
         method = teaching_method.METHODS[plan["method"]]
         qblock = f"Question type: {plan['question_type']} ({teaching_method.QUESTION_TYPES[plan['question_type']]}).\n"
         if plan.get("question"):
             qblock += f"The ONE question this video answers: {plan['question']}\n"
-        qblock += "\n"
+        qblock += "\n" + prior_block(prior_knowledge)
         system = STORY_PLAN_SYSTEM_PROMPT + "\n" + method["rules"] + "\n"
 
         graph = get_concept_graph().context_for(topic)

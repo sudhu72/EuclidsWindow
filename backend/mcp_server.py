@@ -182,15 +182,16 @@ def update_card(card_id: str, claim: Optional[str] = None, evidence: Optional[st
 # -------------------------------------------------------------------- videos
 @server.tool()
 def render_story(topic: str, context: str = "", level: str = "teen", narrate: bool = True,
-                 wait_seconds: int = 0) -> dict:
+                 wait_seconds: int = 0, prior_knowledge: str = "") -> dict:
     """Start a narrated, multi-act animated explainer (one question, one
     teaching method, 4-6 acts, ~60-90 s). Takes several minutes. Returns the job;
     poll with story_status, or set wait_seconds to block up to that long.
-    Pass the tutor's explanation as context so the video uses the same example."""
+    Pass the tutor's explanation as context so the video uses the same example,
+    and assess_probes' prior_knowledge so it starts from what the learner knows."""
     job = _call("POST", "/api/ai/visualize", {
         "question": topic, "style": "animation", "quality": "low", "output_format": "gif",
         "async_render": True, "learner_level": _level(level), "mode": "story",
-        "context": context[:8000], "narrate": narrate})
+        "context": context[:8000], "narrate": narrate, "prior_knowledge": prior_knowledge[:1000]})
     job_id = job.get("animation_id")
     if not job_id:
         return job

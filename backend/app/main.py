@@ -1065,7 +1065,7 @@ async def ai_visualize(payload: VisualizationOnDemandRequest) -> VisualizationOn
             payload.question,
             lambda job_id, progress: story_animator.generate(
                 payload.question, payload.context, payload.learner_level, job_id, progress,
-                narrate=payload.narrate,
+                narrate=payload.narrate, prior_knowledge=payload.prior_knowledge,
             ),
         )
         return VisualizationOnDemandResponse(

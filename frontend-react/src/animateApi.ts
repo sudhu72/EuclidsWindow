@@ -66,7 +66,8 @@ export async function queueAnimation(
   topic: string,
   level = "teen",
   context = "",
-  mode: "story" | "quick" = "story"
+  mode: "story" | "quick" = "story",
+  priorKnowledge = ""
 ): Promise<string | null> {
   const d = await json<{ animation_id?: string | null }>(
     await fetch("/api/ai/visualize", {
@@ -81,6 +82,7 @@ export async function queueAnimation(
         learner_level: level,
         mode,
         context: context.slice(0, 8000),
+        prior_knowledge: priorKnowledge.slice(0, 1000),
       }),
     })
   );
