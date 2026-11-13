@@ -227,7 +227,9 @@ class LessonService:
     # Stage 1: outline
     # ------------------------------------------------------------------
 
-    def outline(self, topic: str, level: str = "teen") -> Optional[Dict[str, Any]]:
+    def outline(self, topic: str, level: str = "teen", prior_knowledge: str = "") -> Optional[Dict[str, Any]]:
+        from .probes import prior_block
+
         level_instruction = LEVEL_INSTRUCTIONS.get(level, "")
         # Ground the plan in the concept graph before designing sections, so a
         # topic the app already maps (e.g. a Gallery-linked concept and its
@@ -240,6 +242,7 @@ class LessonService:
                     "role": "user",
                     "content": (
                         (graph_context + "\n\n" if graph_context else "")
+                        + prior_block(prior_knowledge)
                         + f"{level_instruction}Design a lesson on: {topic[:300]}"
                     ),
                 },
@@ -290,12 +293,13 @@ class LessonService:
         section_title: str,
         section_type: str,
         summary: str = "",
+        prior_knowledge: str = "",
     ) -> Optional[Dict[str, Any]]:
         if section_type == "quiz":
             return self._quiz_scene(topic, level, section_title, summary)
-        return self._explain_scene(topic, level, section_title, section_type, summary)
+        return self._explain_scene(topic, level, section_title, section_type, summary, prior_knowledge)
 
-    def build(self, topic: str, level: str = "teen") -> Optional[Dict[str, Any]]:
+    def build(self, topic: str, level: str = "teen", prior_knowledge: str = "") -> Optional[Dict[str, Any]]:
         """Outline a lesson, then generate every scene in parallel.
 
         The scenes depend only on the outline (topic, level, section), never on
@@ -304,7 +308,7 @@ class LessonService:
         never waits at each Next. A scene that fails comes back as ``None`` so
         the frontend can retry just that one via the per-scene endpoint.
         """
-        outline = self.outline(topic, level)
+        outline = self.outline(topic, level, prior_knowledge)
         if not outline:
             return None
         sections = outline["sections"]
@@ -313,6 +317,7 @@ class LessonService:
             return self.scene(
                 outline["topic"], outline["level"],
                 section["title"], section["type"], section.get("summary", ""),
+                prior_knowledge,
             )
 
         scenes = parallel_map(make_scene, sections, max_workers=4)
@@ -323,8 +328,10 @@ class LessonService:
         return {**outline, "scenes": scenes}
 
     def _explain_scene(
-        self, topic: str, level: str, title: str, stype: str, summary: str
+        self, topic: str, level: str, title: str, stype: str, summary: str, prior_knowledge: str = ""
     ) -> Optional[Dict[str, Any]]:
+        from .probes import prior_block
+
         level_instruction = LEVEL_INSTRUCTIONS.get(level, "")
         from .skills import COMPACT_SKILL, COMPACT_TEACHING
 
@@ -346,6 +353,7 @@ class LessonService:
                 "role": "user",
                 "content": (
                     (grounding + "\n\n" if grounding else "")
+                    + prior_block(prior_knowledge)
                     + f"{level_instruction}Lesson topic: {topic[:200]}\n"
                     f"Section: {title}\n{summary}\n{g['style_instruction']}"
                 ),

@@ -50,7 +50,7 @@ class TestLessonBuildPersistence:
     def test_anonymous_build_persists_and_is_retrievable_anonymously(self, client, monkeypatch):
         monkeypatch.setattr(ai_media_module.lesson_service, "is_available", lambda: True)
         monkeypatch.setattr(
-            ai_media_module.lesson_service, "build", lambda topic, level: dict(FAKE_LESSON)
+            ai_media_module.lesson_service, "build", lambda topic, level, prior_knowledge="": dict(FAKE_LESSON)
         )
 
         resp = client.post("/api/ai/lesson/build", json={"topic": "algebra basics", "level": "teen"})
@@ -67,7 +67,7 @@ class TestLessonBuildPersistence:
     def test_anonymous_conversation_not_visible_to_a_logged_in_user(self, client, monkeypatch):
         monkeypatch.setattr(ai_media_module.lesson_service, "is_available", lambda: True)
         monkeypatch.setattr(
-            ai_media_module.lesson_service, "build", lambda topic, level: dict(FAKE_LESSON)
+            ai_media_module.lesson_service, "build", lambda topic, level, prior_knowledge="": dict(FAKE_LESSON)
         )
         resp = client.post("/api/ai/lesson/build", json={"topic": "algebra basics", "level": "teen"})
         conversation_id = resp.json()["conversation_id"]
@@ -79,7 +79,7 @@ class TestLessonBuildPersistence:
     def test_authenticated_build_shows_up_only_in_owners_list(self, client, monkeypatch):
         monkeypatch.setattr(ai_media_module.lesson_service, "is_available", lambda: True)
         monkeypatch.setattr(
-            ai_media_module.lesson_service, "build", lambda topic, level: dict(FAKE_LESSON)
+            ai_media_module.lesson_service, "build", lambda topic, level, prior_knowledge="": dict(FAKE_LESSON)
         )
         token_a = register(client)
         token_b = register(client)

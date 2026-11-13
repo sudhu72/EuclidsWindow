@@ -28,11 +28,15 @@ export interface LessonBuild {
   conversation_id?: string;
 }
 
-export async function buildLesson(topic: string, level: string): Promise<LessonBuild> {
+export async function buildLesson(
+  topic: string,
+  level: string,
+  priorKnowledge = ""
+): Promise<LessonBuild> {
   const resp = await fetch("/api/ai/lesson/build", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ topic, level }),
+    body: JSON.stringify({ topic, level, prior_knowledge: priorKnowledge }),
   });
   if (!resp.ok) {
     const detail = (await resp.json().catch(() => ({}))).detail;
@@ -62,5 +66,55 @@ export async function fetchScene(
     const detail = (await resp.json().catch(() => ({}))).detail;
     throw new Error(detail || `HTTP ${resp.status}`);
   }
+  return resp.json();
+}
+
+// Audience probes: three quick checks of what the learner already knows,
+// built from the topic's own material. Replaces guessing a level.
+export interface Probe {
+  id: string;
+  kind: "prerequisite" | "picture" | "misconception" | string;
+  tests: string;
+  question: string;
+  options: string[];
+  answer_index: number;
+}
+
+export interface ProbeAssessment {
+  level: string;
+  score: number;
+  total: number;
+  known: string[];
+  gaps: string[];
+  misconceptions: string[];
+  prior_knowledge: string;
+  summary: string;
+}
+
+export async function fetchProbes(topic: string, level: string): Promise<Probe[]> {
+  const resp = await fetch("/api/ai/probe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ topic, level }),
+  });
+  if (!resp.ok) {
+    const detail = (await resp.json().catch(() => ({}))).detail;
+    throw new Error(detail || `HTTP ${resp.status}`);
+  }
+  return (await resp.json()).probes;
+}
+
+export async function assessProbes(
+  topic: string,
+  level: string,
+  probes: Probe[],
+  answers: Record<string, number>
+): Promise<ProbeAssessment> {
+  const resp = await fetch("/api/ai/probe/assess", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ topic, level, probes, answers }),
+  });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   return resp.json();
 }

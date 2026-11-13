@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from ..ai.discovery import DiscoveryService
 from ..ai.image_router import SmartImageService
 from ..ai.lesson import LessonService
+from ..ai.probes import ProbeService, assess
 from ..ai.media import DiffusionImageService, MusicGenService
 from ..ai.music_composer import SymbolicMusicComposer
 from ..deps import get_current_user, get_db
@@ -28,6 +29,10 @@ from ..models import (
     MediaMusicResponse,
     MusicComposeRequest,
     MusicComposeResponse,
+    ProbeAssessRequest,
+    ProbeAssessResponse,
+    ProbeRequest,
+    ProbeResponse,
 )
 
 router = APIRouter(tags=["ai-media"])
@@ -37,6 +42,7 @@ smart_image_service = SmartImageService(diffusion_service)
 music_service = MusicGenService()
 music_composer = SymbolicMusicComposer()
 lesson_service = LessonService()
+probe_service = ProbeService(lesson_service._engine)
 discovery_service = DiscoveryService()
 
 
@@ -97,6 +103,24 @@ async def ai_discover(payload: DiscoverRequest) -> DiscoverResponse:
     return DiscoverResponse(**result)
 
 
+@router.post("/api/ai/probe", response_model=ProbeResponse)
+async def ai_probe(payload: ProbeRequest) -> ProbeResponse:
+    """Three quick checks of what the learner already knows, built from the topic's own material."""
+    if not probe_service.is_available():
+        raise HTTPException(status_code=503, detail="Local LLM not available")
+    probes = await asyncio.to_thread(probe_service.make, payload.topic, payload.level)
+    if not probes:
+        raise HTTPException(status_code=502, detail="Could not write probe questions")
+    return ProbeResponse(topic=payload.topic, probes=probes)
+
+
+@router.post("/api/ai/probe/assess", response_model=ProbeAssessResponse)
+async def ai_probe_assess(payload: ProbeAssessRequest) -> ProbeAssessResponse:
+    """Deterministic read of the probe answers: a level and a prior-knowledge block."""
+    probes = [p.model_dump() for p in payload.probes]
+    return ProbeAssessResponse(**assess(payload.level, probes, payload.answers))
+
+
 @router.post("/api/ai/lesson/build", response_model=LessonBuildResponse)
 async def ai_lesson_build(
     payload: LessonOutlineRequest,
@@ -110,7 +134,7 @@ async def ai_lesson_build(
     """
     if not lesson_service.is_available():
         raise HTTPException(status_code=503, detail="Local LLM not available")
-    lesson = await asyncio.to_thread(lesson_service.build, payload.topic, payload.level)
+    lesson = await asyncio.to_thread(lesson_service.build, payload.topic, payload.level, payload.prior_knowledge)
     if not lesson:
         raise HTTPException(status_code=502, detail="Could not generate a lesson outline")
 
@@ -141,6 +165,7 @@ async def ai_lesson_scene(payload: LessonSceneRequest) -> LessonSceneResponse:
         payload.section_title,
         payload.section_type,
         payload.summary,
+        payload.prior_knowledge,
     )
     if not scene:
         raise HTTPException(status_code=502, detail="Could not generate this scene")

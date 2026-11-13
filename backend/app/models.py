@@ -165,8 +165,49 @@ class MusicComposeResponse(BaseModel):
 class LessonOutlineRequest(BaseModel):
     topic: str = Field(..., min_length=1, max_length=500)
     level: str = Field("teen", pattern="^(kids|teen|college|adult)$")
+    # From the audience probes (/api/ai/probe): what the learner already
+    # knows, what to review, which misconception to name. Optional.
+    prior_knowledge: str = Field("", max_length=1000)
     # Continue an existing saved conversation instead of starting a new one.
     conversation_id: Optional[str] = None
+
+
+class ProbeRequest(BaseModel):
+    topic: str = Field(..., min_length=1, max_length=500)
+    level: str = Field("teen", pattern="^(kids|teen|college|adult)$")
+
+
+class Probe(BaseModel):
+    id: str
+    kind: str
+    tests: str
+    question: str
+    options: List[str]
+    answer_index: int
+
+
+class ProbeResponse(BaseModel):
+    topic: str
+    probes: List[Probe]
+
+
+class ProbeAssessRequest(BaseModel):
+    topic: str = Field(..., min_length=1, max_length=500)
+    level: str = Field("teen", pattern="^(kids|teen|college|adult)$")
+    probes: List[Probe]
+    # probe id -> chosen option index
+    answers: Dict[str, int]
+
+
+class ProbeAssessResponse(BaseModel):
+    level: str
+    score: int
+    total: int
+    known: List[str]
+    gaps: List[str]
+    misconceptions: List[str]
+    prior_knowledge: str
+    summary: str
 
 
 class LessonSection(BaseModel):
@@ -185,6 +226,7 @@ class LessonOutlineResponse(BaseModel):
 class LessonSceneRequest(BaseModel):
     topic: str = Field(..., min_length=1, max_length=500)
     level: str = Field("teen", pattern="^(kids|teen|college|adult)$")
+    prior_knowledge: str = Field("", max_length=1000)
     section_title: str = Field(..., min_length=1, max_length=300)
     section_type: str = Field("explain", pattern="^(explain|example|quiz)$")
     summary: str = Field("", max_length=500)

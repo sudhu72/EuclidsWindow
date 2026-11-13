@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { buildLesson, fetchScene, type LessonBuild, type LessonScene } from "./lessonApi";
+import { buildLesson, fetchScene, type LessonBuild, type LessonScene,
+  assessProbes,
+  fetchProbes,
+  type Probe,
+  type ProbeAssessment,
+} from "./lessonApi";
 import { streamTutor, type TutorAids, type TutorMeta } from "./api";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
@@ -47,6 +52,96 @@ function Quiz({ scene }: { scene: LessonScene }) {
         <div className="feedback">
           {picked === correct ? "✅ Correct! " : "❌ Not quite. "}
           <Markdown>{scene.explanation || ""}</Markdown>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Three quick checks of what the learner already knows, built from the topic.
+// The result sets the level and a prior-knowledge note the lesson builds on.
+function ProbeCheck({
+  topic,
+  level,
+  onDone,
+  onClose,
+}: {
+  topic: string;
+  level: string;
+  onDone: (a: ProbeAssessment) => void;
+  onClose: () => void;
+}) {
+  const [probes, setProbes] = useState<Probe[] | null>(null);
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<ProbeAssessment | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchProbes(topic, level)
+      .then((p) => live && setProbes(p))
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topic]);
+  const answered = probes ? probes.every((p) => p.id in answers) : false;
+  async function finish() {
+    if (!probes) return;
+    try {
+      const a = await assessProbes(topic, level, probes, answers);
+      setResult(a);
+      onDone(a);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  return (
+    <div className="probe">
+      <div className="probe-head">
+        <strong>Before we start: what do you already picture?</strong>
+        <button className="link" onClick={onClose}>
+          Skip
+        </button>
+      </div>
+      {error && <div className="status">Could not write the check: {error}</div>}
+      {!probes && !error && <div className="status">Writing three quick questions from the material…</div>}
+      {probes &&
+        probes.map((p, k) => (
+          <div key={p.id} className="probe-q">
+            <p className="q">
+              <span className="probe-kind">{k + 1}.</span> <Markdown>{p.question}</Markdown>
+            </p>
+            <div className="choices">
+              {p.options.map((o, i) => {
+                const picked = answers[p.id];
+                const state =
+                  result === null ? (picked === i ? "active" : "") : i === p.answer_index ? "right" : picked === i ? "wrong" : "";
+                return (
+                  <button
+                    key={i}
+                    className={`choice ${state}`}
+                    disabled={result !== null}
+                    onClick={() => setAnswers((prev) => ({ ...prev, [p.id]: i }))}
+                  >
+                    {o}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      {probes && result === null && (
+        <button className="send" onClick={() => void finish()} disabled={!answered}>
+          Check and set my starting point
+        </button>
+      )}
+      {result && (
+        <div className="feedback">
+          {result.summary} The lesson will build on what you know
+          {result.known.length ? ` (${result.known.join(", ")})` : ""}
+          {result.gaps.length ? `, review ${result.gaps.join(" and ")} first` : ""}
+          {result.misconceptions.length ? ", and tackle the tempting wrong answer head-on" : ""}.
         </div>
       )}
     </div>
@@ -199,6 +294,8 @@ export default function Lesson({
   const [building, setBuilding] = useState(false);
   const [lastAnswer, setLastAnswer] = useState("");
   const [justAsk, setJustAsk] = useState(false);
+  const [probing, setProbing] = useState(false);
+  const [prior, setPrior] = useState<ProbeAssessment | null>(null);
   // One context session per visit: the tutor keeps the thread across questions,
   // and Reset starts a clean one.
   const [sessionId, setSessionId] = useState(() => `learn-${Date.now().toString(36)}`);
@@ -223,9 +320,10 @@ export default function Lesson({
     if (!t || building) return;
     setBuilding(true);
     setLesson(null);
+    setProbing(false);
     setStatus("Designing the lesson and writing every scene…");
     try {
-      const built = await buildLesson(t, level);
+      const built = await buildLesson(t, level, prior?.prior_knowledge ?? "");
       setLesson(built);
       setScenes(built.scenes.slice());
       setIdx(0);
@@ -275,7 +373,10 @@ export default function Lesson({
         <MicButton onDictate={setTopic} disabled={building} />
         <input
           value={topic}
-          onChange={(e) => setTopic(e.target.value)}
+          onChange={(e) => {
+            setTopic(e.target.value);
+            if (prior) setPrior(null); // a new topic needs a new starting point
+          }}
           placeholder="Topic, e.g. why negative times negative is positive"
           onKeyDown={(e) => e.key === "Enter" && void build()}
         />
@@ -298,6 +399,14 @@ export default function Lesson({
           Just ask
         </button>
         <button
+          className={`btn-ghost${prior ? " active" : ""}`}
+          onClick={() => setProbing(true)}
+          disabled={building || !topic.trim()}
+          title="Three quick questions find your starting point; the lesson then builds on what you already know"
+        >
+          {prior ? `Starting point set (${prior.score}/${prior.total})` : "Check what I know"}
+        </button>
+        <button
           className="btn-ghost"
           onClick={() => lesson && exportLesson(lesson, scenes, qa)}
           disabled={!lesson || !scenes.some(Boolean)}
@@ -317,6 +426,18 @@ export default function Lesson({
           Reset
         </button>
       </div>
+
+      {probing && !building && (
+        <ProbeCheck
+          topic={topic.trim()}
+          level={level}
+          onClose={() => setProbing(false)}
+          onDone={(a) => {
+            setPrior(a);
+            setLevel(a.level);
+          }}
+        />
+      )}
 
       {!lesson && !building && justAsk && (
         <div className="lesson-body">

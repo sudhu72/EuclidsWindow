@@ -188,6 +188,15 @@ body {
 .lesson-bar select { padding: 9px; border: 1px solid #d6d3d1; border-radius: 8px; }
 .status { font-size: 12px; color: var(--muted); }
 
+/* Audience probes: a small card under the lesson bar, before the lesson. */
+.probe { margin: 14px 18px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fafaf9; }
+.probe-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.probe-q { margin: 10px 0; }
+.probe-q .q { margin: 0 0 6px; }
+.probe-kind { color: var(--muted); }
+.probe .choice.active { border-color: var(--ink); background: #e7e5e4; }
+.btn-ghost.active { border-color: var(--ink); }
+
 .lesson-body { flex: 1; overflow-y: auto; padding: 18px; }
 .lesson-title { margin: 0 0 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
