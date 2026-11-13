@@ -31,10 +31,26 @@ class CardOut(BaseModel):
     source: str
     source_ref: Optional[str] = None
     status: str
+    due_at: Optional[datetime] = None
+    interval_days: float = 0.0
+    ease: float = 2.5
+    reviews: int = 0
+    last_grade: Optional[int] = None
     created_at: datetime
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class ReviewQueue(BaseModel):
+    due: List[CardOut]
+    due_count: int
+    total: int
+    next_due_at: Optional[datetime] = None
+
+
+class GradeRequest(BaseModel):
+    grade: int = Field(..., ge=0, le=3)  # 0 again, 1 hard, 2 good, 3 easy
 
 
 class DistillRequest(BaseModel):
@@ -139,6 +155,32 @@ async def cards_board(
         questions=[CardOut.model_validate(c) for c in board["questions"]],
         total=board["total"],
     )
+
+
+@router.get("/api/cards/review", response_model=ReviewQueue)
+async def cards_review(
+    limit: int = 20,
+    user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ReviewQueue:
+    """Claim cards due for recall now (spaced review), oldest first."""
+    q = CardService(db).due(user.id if user else None, limit=max(1, min(limit, 100)))
+    return ReviewQueue(due=[CardOut.model_validate(c) for c in q["due"]], due_count=q["due_count"],
+                       total=q["total"], next_due_at=q["next_due_at"])
+
+
+@router.post("/api/cards/{card_id}/grade", response_model=CardOut)
+async def cards_grade(
+    card_id: str,
+    payload: GradeRequest,
+    user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CardOut:
+    """Self-grade a recall (0 again, 1 hard, 2 good, 3 easy); reschedules the card."""
+    card = CardService(db).grade(user.id if user else None, card_id, payload.grade)
+    if not card:
+        raise HTTPException(status_code=404, detail="Card not found or not a claim card")
+    return CardOut.model_validate(card)
 
 
 @router.patch("/api/cards/{card_id}", response_model=CardOut)

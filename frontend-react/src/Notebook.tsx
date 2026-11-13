@@ -3,7 +3,17 @@
 // whiteboard of reading cards: each card is one claim in a full sentence,
 // evidence beneath, placed beside its neighbours.
 import { useEffect, useState } from "react";
-import { createCard, deleteCard, fetchBoard, patchCard, type Board, type Card } from "./cardsApi";
+import {
+  createCard,
+  deleteCard,
+  fetchBoard,
+  fetchReview,
+  gradeCard,
+  patchCard,
+  type Board,
+  type Card,
+  type ReviewQueue,
+} from "./cardsApi";
 import Markdown from "./Markdown";
 
 function CardView({ card, onChange, onDelete }: { card: Card; onChange: (c: Card) => void; onDelete: () => void }) {
@@ -58,16 +68,79 @@ function CardView({ card, onChange, onDelete }: { card: Card; onChange: (c: Card
   );
 }
 
+// Recall practice: the prompt is the concept and topic, the claim stays
+// hidden until the learner has tried to say it, then they grade themselves.
+function Review({ queue, onDone }: { queue: ReviewQueue; onDone: () => void }) {
+  const [i, setI] = useState(0);
+  const [shown, setShown] = useState(false);
+  const [graded, setGraded] = useState(0);
+  const card = queue.due[i];
+  if (!card) {
+    return (
+      <div className="review">
+        <div className="review-done">
+          {graded ? `Reviewed ${graded} card${graded === 1 ? "" : "s"}.` : "Nothing due right now."}
+          {queue.next_due_at && ` Next one due ${new Date(queue.next_due_at).toLocaleString()}.`}
+        </div>
+        <button className="send" onClick={onDone}>Back to the board</button>
+      </div>
+    );
+  }
+  async function grade(g: 0 | 1 | 2 | 3) {
+    await gradeCard(card.id, g);
+    setGraded((n) => n + 1);
+    setShown(false);
+    setI((k) => k + 1);
+  }
+  return (
+    <div className="review">
+      <div className="review-meta">
+        Card {i + 1} of {queue.due.length}
+        {card.concept_name ? ` · ◌ ${card.concept_name}` : ""}
+        {card.topic ? ` · ${card.topic}` : ""}
+        {card.reviews ? ` · reviewed ${card.reviews}×` : " · new"}
+      </div>
+      <div className="review-prompt">
+        Say the idea this card holds, in a full sentence, before you reveal it.
+        {card.evidence && shown === false && (
+          <div className="review-hint">Hint: it rests on… <Markdown>{card.evidence.split("\n")[0]}</Markdown></div>
+        )}
+      </div>
+      {shown ? (
+        <>
+          <div className="ncard">
+            <div className="ncard-claim"><Markdown>{card.claim}</Markdown></div>
+            {card.evidence && <div className="ncard-evidence"><Markdown>{card.evidence}</Markdown></div>}
+          </div>
+          <div className="review-grades">
+            <button className="btn-ghost grade-again" onClick={() => void grade(0)} title="Blank. Ask again in 10 minutes">Again</button>
+            <button className="btn-ghost" onClick={() => void grade(1)} title="Got there with effort">Hard</button>
+            <button className="btn-ghost" onClick={() => void grade(2)} title="Said it right">Good</button>
+            <button className="btn-ghost grade-easy" onClick={() => void grade(3)} title="Trivial; wait much longer">Easy</button>
+          </div>
+        </>
+      ) : (
+        <button className="send" onClick={() => setShown(true)}>Reveal</button>
+      )}
+      <button className="link" onClick={onDone}>Stop for now</button>
+    </div>
+  );
+}
+
 export default function Notebook() {
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
   const [draft, setDraft] = useState("");
   const [draftKind, setDraftKind] = useState<"claim" | "question">("claim");
+  const [queue, setQueue] = useState<ReviewQueue | null>(null);
+  const [reviewing, setReviewing] = useState(false);
 
   async function reload() {
     try {
-      setBoard(await fetchBoard());
+      const [b, q] = await Promise.all([fetchBoard(), fetchReview()]);
+      setBoard(b);
+      setQueue(q);
       setError("");
     } catch (e) {
       setError((e as Error).message);
@@ -108,6 +181,29 @@ export default function Notebook() {
         </span>
       </div>
 
+      {queue && queue.total > 0 && !reviewing && (
+        <div className="review-bar">
+          <span>
+            {queue.due_count === 0
+              ? `All ${queue.total} claim${queue.total === 1 ? "" : "s"} reviewed${queue.next_due_at ? `; next due ${new Date(queue.next_due_at).toLocaleDateString()}` : ""}`
+              : `${queue.due_count} of ${queue.total} claim${queue.total === 1 ? "" : "s"} due for recall`}
+          </span>
+          <button className="send" onClick={() => setReviewing(true)} disabled={queue.due_count === 0}>
+            Review now
+          </button>
+        </div>
+      )}
+
+      {reviewing && queue && (
+        <Review
+          queue={queue}
+          onDone={() => {
+            setReviewing(false);
+            void reload();
+          }}
+        />
+      )}
+
       <div className="notebook-add">
         <select value={draftKind} onChange={(e) => setDraftKind(e.target.value as "claim" | "question")}>
           <option value="claim">Claim</option>
@@ -129,7 +225,7 @@ export default function Notebook() {
         </div>
       )}
 
-      <div className="notebook-board">
+      <div className="notebook-board" style={reviewing ? { display: "none" } : undefined}>
         {questions.length > 0 && (
           <section className="nsection nsection-q">
             <h4>Questions I still have <span className="count">{questions.length}</span></h4>

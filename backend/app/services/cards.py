@@ -1,11 +1,13 @@
 """CRUD for the learner's notebook cards, scoped like conversations:
 a logged-in user sees their own cards, an anonymous visitor sees the
 anonymous ones."""
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
 from ..db import Card
+from .spaced import schedule
 
 EDITABLE = ("kind", "claim", "evidence", "topic", "concept_id", "concept_name", "status", "source_ref")
 
@@ -75,3 +77,27 @@ class CardService:
             sec["cards"].append(c)
         ordered = sorted(sections.values(), key=lambda s: (-len(s["cards"]), s["name"].lower()))
         return {"sections": ordered, "questions": questions, "total": len(cards)}
+
+    # ------------------------------------------------------------ spaced review
+    def due(self, user_id: Optional[str], limit: int = 20) -> Dict[str, Any]:
+        """Claim cards due for recall now, oldest first, plus when the next one is due."""
+        now = datetime.utcnow()
+        claims = self._scoped(user_id).filter(Card.kind == "claim")
+        due = (claims.filter((Card.due_at.is_(None)) | (Card.due_at <= now))
+               .order_by(Card.due_at.asc().nullsfirst()).limit(limit).all())
+        due_count = claims.filter((Card.due_at.is_(None)) | (Card.due_at <= now)).count()
+        upcoming = (claims.filter(Card.due_at > now).order_by(Card.due_at.asc()).first())
+        return {"due": due, "due_count": due_count, "total": claims.count(),
+                "next_due_at": upcoming.due_at if upcoming else None}
+
+    def grade(self, user_id: Optional[str], card_id: str, grade: int) -> Optional[Card]:
+        card = self.get(user_id, card_id)
+        if not card or card.kind != "claim":
+            return None
+        interval, ease, due_at = schedule(grade, card.interval_days or 0.0, card.ease or 2.5, card.reviews or 0)
+        card.interval_days, card.ease, card.due_at = interval, ease, due_at
+        card.reviews = (card.reviews or 0) + 1
+        card.last_grade = max(0, min(int(grade), 3))
+        self.db.commit()
+        self.db.refresh(card)
+        return card

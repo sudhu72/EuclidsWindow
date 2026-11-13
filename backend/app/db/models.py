@@ -175,5 +175,12 @@ class Card(Base):
     source = Column(String(16), nullable=False, default="manual")  # chat | lesson | polya | manual
     source_ref = Column(String(300), nullable=True)   # conversation id, scene title, ...
     status = Column(String(16), nullable=False, default="open")  # questions: open | answered
+    # Spaced review (claim cards only): when it is next due, the current
+    # interval in days, an ease factor, and how many times it was reviewed.
+    due_at = Column(DateTime, nullable=True, default=datetime.utcnow)
+    interval_days = Column(Float, nullable=False, default=0.0)
+    ease = Column(Float, nullable=False, default=2.5)
+    reviews = Column(Integer, nullable=False, default=0)
+    last_grade = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

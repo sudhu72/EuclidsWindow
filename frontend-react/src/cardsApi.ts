@@ -16,6 +16,11 @@ export interface Card {
   source: CardSource;
   source_ref?: string | null;
   status: "open" | "answered";
+  due_at?: string | null;
+  interval_days?: number;
+  ease?: number;
+  reviews?: number;
+  last_grade?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -76,4 +81,21 @@ export function patchCard(id: string, patch: Partial<Pick<Card, "kind" | "claim"
 
 export function deleteCard(id: string): Promise<{ ok: boolean }> {
   return call(`/api/cards/${id}`, { method: "DELETE" });
+}
+
+// Spaced review: claim cards due for recall, and self-grading.
+export interface ReviewQueue {
+  due: Card[];
+  due_count: number;
+  total: number;
+  next_due_at?: string | null;
+}
+
+export function fetchReview(limit = 20): Promise<ReviewQueue> {
+  return call(`/api/cards/review?limit=${limit}`);
+}
+
+/** 0 again, 1 hard, 2 good, 3 easy */
+export function gradeCard(id: string, grade: 0 | 1 | 2 | 3): Promise<Card> {
+  return call(`/api/cards/${id}/grade`, { method: "POST", body: JSON.stringify({ grade }) });
 }
