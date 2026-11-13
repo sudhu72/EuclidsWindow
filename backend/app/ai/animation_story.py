@@ -15,6 +15,10 @@ video into small, independently rendered pieces:
    acts (each: what is shown, what the narrator says, how long) and a
    one-line recap, following the tutor's own explanation when one is given
    so the video uses the same running example and numbers.
+1b. Review — story_review.py plays an audience member at the learner's level
+   and a teacher who knows the method; it passes the plan or returns a
+   revised one (one idea per act, concrete before abstract, hook before
+   answer, same running example). Only a revision that still parses is used.
 2. Intro and recap cards — deterministic scenes built here, so every video
    opens with the question and closes on the takeaway even if an act fails.
 3. Acts — each act is its own short scene (the existing ~15 s rules, the
@@ -49,6 +53,7 @@ from .executor import ANIMATIONS_DIR
 from .manim_templates import SCENE_PREAMBLE
 from .prompts import LEVEL_INSTRUCTIONS
 from . import teaching_method
+from .story_review import review_story
 
 Progress = Callable[[int, str], None]
 
@@ -346,6 +351,11 @@ class StoryAnimator:
             plan = teaching_method.classify(self._llm, topic, context, LEVEL_INSTRUCTIONS[level])
             progress(6, f"Writing the storyboard ({teaching_method.METHODS[plan['method']]['label']})")
             story = self._plan(topic, context, level, plan)
+            if story is not None:
+                progress(8, "Audience reviewer checking the storyboard")
+                story, problems = review_story(self._llm, story, LEVEL_INSTRUCTIONS[level], parse_story)
+                if problems:
+                    progress(9, f"Storyboard revised: {problems[0][:70]}")
         if story is None:
             logger.info("StoryAnimator: no usable storyboard, falling back to a single clip")
             progress(20, "Animating a single scene")
