@@ -116,6 +116,65 @@ STORY_PLAN_PROMPT_TEMPLATE = textwrap.dedent("""\
 {question_block}{context_block}Output the JSON plan now.
 """)
 
+REVISE_ACT_SYSTEM_PROMPT = textwrap.dedent("""\
+You are revising ONE act of an animated maths explainer after a viewer said
+where they lost the thread. You are NOT writing code.
+Output ONLY a JSON object, no markdown fences, shaped exactly like:
+{"title": "act name, under 26 characters",
+ "visual": "what the animation shows and how it moves: concrete shapes, positions, numbers, colors. Under 45 words.",
+ "narration": "2-3 plain sentences, 35 to 50 words, in the order things appear on screen"}
+Rules:
+- Fix exactly what the viewer's note points at: a missing step, a word they
+  do not know, too much at once, a jump from picture to symbols.
+- Keep the SAME running example, objects, numbers and colours as the other
+  acts, so the act still fits between its neighbours.
+- One idea only. If the act was doing two things, do the first one properly.
+- Concrete before abstract: show it moving, then name it.
+- Narration must be 35-50 words. Count them.
+""")
+
+REVISE_ACT_PROMPT_TEMPLATE = textwrap.dedent("""\
+{level_instruction}Video topic: {topic}
+
+The whole story (act outline // narration):
+{outline}
+
+ACT {i} as it stands:
+Title: {title}
+Visual: {visual}
+Narration: {narration}
+
+The viewer pressed "I lost the thread" during this act and wrote:
+<<<
+{feedback}
+>>>
+
+Output the revised act {i} as JSON now.
+""")
+
+
+def parse_act_revision(raw: str, old: dict) -> Optional[dict]:
+    """A revised act with usable visual and narration, or None to keep the old one."""
+    match = re.search(r"\{.*\}", raw or "", re.DOTALL)
+    if not match:
+        return None
+    try:
+        data = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict) or not str(data.get("visual") or "").strip():
+        return None
+    narration = _clip(data.get("narration"), 380)
+    if len(narration.split()) < 26:
+        return None
+    return {
+        "title": _clip(data.get("title"), 40) or old["title"],
+        "visual": _clip(data.get("visual"), 400),
+        "narration": narration,
+        "seconds": old.get("seconds", 9),
+    }
+
+
 # The act scenes inherit from this. It draws the act label (top-left) and the
 # narration subtitle (bottom band) so the generated code only has to animate
 # the middle of the frame, and it keeps the subtitle above everything else.
@@ -444,12 +503,162 @@ class StoryAnimator:
             part.unlink(missing_ok=True)
         out = ANIMATIONS_DIR / f"{job_id}.mp4"
         ok = bool(files) and self._concat(files, out, with_audio=True)
+        if ok:
+            # Keep each finished part and a manifest, so one act can be
+            # rewritten and re-rendered later without redoing the rest.
+            kept = []
+            for f in files:
+                k = int(f.stem.split("_")[1])
+                dest = ANIMATIONS_DIR / f"{job_id}.part{k}.mp4"
+                shutil.move(str(f), dest)
+                kept.append((k, dest))
+            self._write_manifest(job_id, topic, level, story, kept)
         for p in files:
             p.unlink(missing_ok=True)
         shutil.rmtree(work, ignore_errors=True)
         if not ok:
             return None
         return {"url": f"/animations/{out.name}", "format": "mp4"}
+
+    # ------------------------------------------------------------------
+    # Manifest + "I lost the thread here" revision of a single act
+    # ------------------------------------------------------------------
+    def _write_manifest(self, job_id: str, topic: str, level: str, story: dict,
+                        parts: list[tuple[int, Path]]) -> dict:
+        n = len(story["acts"])
+        entries, start = [], 0.0
+        for k, path in sorted(parts):
+            dur = self._duration(path)
+            kind = "opening" if k == 0 else ("recap" if k == n + 1 else "act")
+            entries.append({"k": k, "kind": kind, "act_index": k - 1 if kind == "act" else None,
+                            "file": path.name, "start": round(start, 2), "duration": round(dur, 2)})
+            start += dur
+        manifest = {"job_id": job_id, "topic": topic, "level": level, "story": story,
+                    "parts": entries, "total": round(start, 2), "revisions": story.get("revisions", [])}
+        (ANIMATIONS_DIR / f"{job_id}.story.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
+        return manifest
+
+    @staticmethod
+    def load_manifest(job_id: str) -> Optional[dict]:
+        path = ANIMATIONS_DIR / f"{job_id}.story.json"
+        if not path.exists():
+            return None
+        try:
+            return json.loads(path.read_text())
+        except (OSError, json.JSONDecodeError):
+            return None
+
+    @staticmethod
+    def act_at(manifest: dict, seconds: float) -> Optional[int]:
+        """Index of the act playing at ``seconds``; the nearest act for the cards."""
+        acts = [p for p in manifest["parts"] if p["kind"] == "act"]
+        if not acts:
+            return None
+        for p in acts:
+            if p["start"] <= seconds < p["start"] + p["duration"]:
+                return p["act_index"]
+        return acts[0]["act_index"] if seconds < acts[0]["start"] else acts[-1]["act_index"]
+
+    def revise_act(self, src_job_id: str, act_index: int, feedback: str, job_id: str,
+                   progress: Progress, narrate: bool = True) -> Optional[dict]:
+        """Rewrite one act from the viewer's note, re-render it, re-join the video.
+
+        The other parts are reused untouched, so this costs one act's worth of
+        LLM and Manim time. The result is a new job id; the old video stays.
+        """
+        manifest = self.load_manifest(src_job_id)
+        if not manifest:
+            raise ValueError("This video has no storyboard to revise")
+        story, acts = manifest["story"], manifest["story"]["acts"]
+        if not (0 <= act_index < len(acts)):
+            raise ValueError("No such act")
+        level = manifest.get("level") if manifest.get("level") in LEVEL_INSTRUCTIONS else "teen"
+        topic = manifest["topic"]
+        k = act_index + 1
+        progress(5, f"Rewriting act {k}: {acts[act_index]['title']}")
+        revised = self._rewrite_act(topic, story, act_index, feedback, level)
+        acts[act_index] = revised
+        story.setdefault("revisions", []).append({"act_index": act_index, "feedback": feedback[:300]})
+
+        work = Path(tempfile.mkdtemp(prefix="story-rev-"))
+        voice, speech = None, 0.0
+        if narrate and narration.available():
+            progress(15, "Re-recording the narration")
+            dur = narration.synthesize(revised["narration"], work / "voice.wav", level)
+            if dur:
+                voice, speech = work / "voice.wav", dur
+        spoken = round((speech + 1.0) / (ACT_SLOWDOWN * 1.2), 1) if speech else revised["seconds"]
+        progress(25, f"Animating act {k} again")
+        part = self._render_act(topic, story, act_index, level, min(14.0, max(5.0, spoken)))
+        if part is None:
+            shutil.rmtree(work, ignore_errors=True)
+            return None
+        if voice and self._fps(part) >= ACT_FPS - 1:
+            shown = self._duration(part) * SLOWDOWN_RANGE[0]
+            if speech + 0.8 < shown:
+                dur = narration.synthesize(revised["narration"], voice, level,
+                                           stretch=max(MIN_VOICE_STRETCH, (speech + 0.8) / shown))
+                if dur:
+                    speech = dur
+        progress(85, "Joining the acts")
+        final = work / f"part_{k}.mp4"
+        if not (self._mux(part, voice, speech, final) or self._mux(part, None, 0.0, final)):
+            shutil.rmtree(work, ignore_errors=True)
+            return None
+        part.unlink(missing_ok=True)
+
+        # New job: copy every untouched part under the new id, drop in the new act.
+        kept: list[tuple[int, Path]] = []
+        files: list[Path] = []
+        for entry in manifest["parts"]:
+            src = ANIMATIONS_DIR / entry["file"]
+            dest = ANIMATIONS_DIR / f"{job_id}.part{entry['k']}.mp4"
+            if entry["k"] == k:
+                shutil.move(str(final), dest)
+            elif src.exists():
+                shutil.copy(src, dest)
+            else:
+                continue
+            kept.append((entry["k"], dest))
+            files.append(dest)
+        if not any(kk == k for kk, _ in kept):  # the old video had no part for this act (it failed before)
+            dest = ANIMATIONS_DIR / f"{job_id}.part{k}.mp4"
+            shutil.move(str(final), dest)
+            kept.append((k, dest))
+            files = [d for _, d in sorted(kept)]
+        out = ANIMATIONS_DIR / f"{job_id}.mp4"
+        ok = self._concat([d for _, d in sorted(kept)], out, with_audio=True)
+        shutil.rmtree(work, ignore_errors=True)
+        if not ok:
+            for _, d in kept:
+                d.unlink(missing_ok=True)
+            return None
+        self._write_manifest(job_id, topic, level, story, kept)
+        return {"url": f"/animations/{out.name}", "format": "mp4"}
+
+    def _rewrite_act(self, topic: str, story: dict, i: int, feedback: str, level: str) -> dict:
+        """One JSON call: a clearer version of act i, same running example."""
+        acts = story["acts"]
+        act = acts[i]
+        outline = "\n".join(f"{k + 1}. {a['title']}: {a['visual']} // {a['narration']}" for k, a in enumerate(acts))
+        messages = [
+            {"role": "system", "content": REVISE_ACT_SYSTEM_PROMPT},
+            {"role": "user", "content": REVISE_ACT_PROMPT_TEMPLATE.format(
+                level_instruction=LEVEL_INSTRUCTIONS[level], topic=topic, outline=outline, i=i + 1,
+                title=act["title"], visual=act["visual"], narration=act["narration"],
+                feedback=feedback.strip()[:600] or "I lost the thread here.")},
+        ]
+        for attempt in range(2):
+            try:
+                raw = self._llm.chat(messages, task="codegen", timeout_seconds=90, num_predict=900,
+                                     temperature=0.4 if attempt == 0 else 0.2, json_format=True)
+            except Exception as exc:  # noqa: BLE001 - keep the old act text, still re-render
+                logger.warning(f"StoryAnimator: act rewrite failed: {exc}")
+                continue
+            new = parse_act_revision(raw, act)
+            if new:
+                return new
+        return dict(act)
 
     # ------------------------------------------------------------------
     def _plan(self, topic: str, context: str, level: str, plan: Optional[dict] = None) -> Optional[dict]:

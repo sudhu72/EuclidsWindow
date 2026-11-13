@@ -305,6 +305,11 @@ body {
   background: #1c1c1c; display: block;
 }
 .anim-media .link { margin-top: 6px; }
+.story-chapters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-width: 640px; }
+.story-tools { display: flex; gap: 14px; align-items: center; }
+.story-fix { margin-top: 8px; max-width: 640px; padding: 10px 12px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.story-fix textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d6d3d1; border-radius: 8px; font: inherit; font-size: 13px; }
+.story-fix-actions { display: flex; gap: 12px; align-items: center; }
 
 /* Labs */
 .labs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }

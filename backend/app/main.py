@@ -2334,6 +2334,47 @@ async def get_animation(animation_id: str) -> AnimationResponse:
     return AnimationResponse(**manim_service.get_animation_status(animation_id))
 
 
+@app.get("/api/animations/{animation_id}/story")
+async def get_animation_story(animation_id: str) -> Dict[str, Any]:
+    """The storyboard and part timings of a finished story video (for chapters
+    and for mapping a timestamp to an act)."""
+    manifest = StoryAnimator.load_manifest(animation_id)
+    if not manifest:
+        raise HTTPException(status_code=404, detail="No storyboard for this animation")
+    return manifest
+
+
+from pydantic import BaseModel as _ReviseBase, Field as _Field
+
+
+class ReviseActRequest(_ReviseBase):
+    feedback: str = _Field("", max_length=1000)
+    time: Optional[float] = _Field(None, ge=0)      # seconds into the video where the viewer pressed M
+    act_index: Optional[int] = _Field(None, ge=0)   # or the act itself
+    narrate: bool = True
+
+
+@app.post("/api/animations/{animation_id}/revise", response_model=AnimationResponse)
+async def revise_animation_act(animation_id: str, payload: ReviseActRequest) -> AnimationResponse:
+    """\"I lost the thread here\": rewrite the act at that moment from the viewer's
+    note, re-render just that act, and re-join. Returns a new job to poll."""
+    manifest = StoryAnimator.load_manifest(animation_id)
+    if not manifest:
+        raise HTTPException(status_code=404, detail="No storyboard for this animation")
+    idx = payload.act_index
+    if idx is None and payload.time is not None:
+        idx = StoryAnimator.act_at(manifest, payload.time)
+    if idx is None or not (0 <= idx < len(manifest["story"]["acts"])):
+        raise HTTPException(status_code=400, detail="Could not tell which act to revise")
+    act = manifest["story"]["acts"][idx]
+    job = manim_service.start_task(
+        f"{manifest['topic']} (act {idx + 1} revised)",
+        lambda job_id, progress: story_animator.revise_act(
+            animation_id, idx, payload.feedback, job_id, progress, narrate=payload.narrate),
+    )
+    return AnimationResponse(**{**job, "stage": f"Revising act {idx + 1}: {act['title']}"})
+
+
 @app.delete("/api/animations/{animation_id}")
 async def delete_animation(animation_id: str) -> Dict[str, bool]:
     """Delete a cached animation."""

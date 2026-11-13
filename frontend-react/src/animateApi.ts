@@ -136,3 +136,44 @@ export async function pollAnimation(
     await new Promise((r) => setTimeout(r, intervalMs));
   }
 }
+
+/** Storyboard + part timings of a finished story video (chapters, press-M mapping). */
+export interface StoryPart {
+  k: number;
+  kind: "opening" | "act" | "recap";
+  act_index: number | null;
+  file: string;
+  start: number;
+  duration: number;
+}
+
+export interface StoryManifest {
+  job_id: string;
+  topic: string;
+  level: string;
+  story: {
+    title: string;
+    question?: string;
+    hook: string;
+    acts: { title: string; visual: string; narration: string; seconds: number }[];
+    recap: string;
+    method?: string;
+    question_type?: string;
+  };
+  parts: StoryPart[];
+  total: number;
+  revisions: { act_index: number; feedback: string }[];
+}
+
+export const getStory = async (id: string) =>
+  json<StoryManifest>(await fetch(`/api/animations/${encodeURIComponent(id)}/story`));
+
+/** "I lost the thread here": rewrite + re-render the act at `time`; returns the new job to poll. */
+export const reviseAct = async (id: string, feedback: string, time?: number, actIndex?: number) =>
+  json<AnimationJob>(
+    await fetch(`/api/animations/${encodeURIComponent(id)}/revise`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ feedback, time, act_index: actIndex }),
+    })
+  );

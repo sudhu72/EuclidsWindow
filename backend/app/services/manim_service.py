@@ -432,5 +432,9 @@ class ManimService:
             if path.exists():
                 path.unlink()
                 deleted = True
+        # Story videos keep their storyboard and per-act parts beside the mp4.
+        for extra in self.animations_dir.glob(f"{animation_id}.*"):
+            if extra.suffix in {".json", ".mp4"} and extra.name != f"{animation_id}.mp4":
+                extra.unlink(missing_ok=True)
 
         return deleted
