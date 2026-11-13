@@ -4,13 +4,17 @@ import { voice, type VoiceStatus } from "./voice";
 import { MicButton } from "./VoiceControls";
 import Markdown from "./Markdown";
 import { levelLabel } from "./levelLabels";
+import { SaveCard } from "./SaveCard";
 
 const LEVELS = ["kids", "teen", "college", "adult"];
 
-function Bubble({ role, content }: ChatMsg) {
+function Bubble({ role, content, question, done }: ChatMsg & { question?: string; done?: boolean }) {
   return (
     <div className={`bubble ${role}`}>
       <Markdown>{content || "…"}</Markdown>
+      {role === "assistant" && done && content && !content.startsWith("⚠️") && (
+        <SaveCard question={question} answer={content} topic={question || ""} source="chat" />
+      )}
     </div>
   );
 }
@@ -79,7 +83,13 @@ export default function Chat() {
           </div>
         )}
         {messages.map((m, i) => (
-          <Bubble key={i} role={m.role} content={m.content} />
+          <Bubble
+            key={i}
+            role={m.role}
+            content={m.content}
+            question={messages[i - 1]?.role === "user" ? messages[i - 1].content : ""}
+            done={!busy || i < messages.length - 1}
+          />
         ))}
       </div>
 

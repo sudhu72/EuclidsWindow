@@ -155,3 +155,25 @@ class EvalRun(Base):
     error_count = Column(Integer, nullable=False, default=0)
     report_json = Column(Text, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class Card(Base):
+    """One atomic note the learner keeps: a claim in a full sentence with its
+    evidence, or an open question. Cards link to a concept-graph node so the
+    Notebook can lay them out by concept, Heptabase-whiteboard style."""
+
+    __tablename__ = "cards"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=True, index=True)
+    kind = Column(String(16), nullable=False, default="claim")  # claim | question
+    claim = Column(Text, nullable=False)          # one sentence (or the question)
+    evidence = Column(Text, nullable=True)        # why it's true / what it rests on
+    topic = Column(String(300), nullable=True)    # the lesson/chat topic it came from
+    concept_id = Column(String(128), nullable=True, index=True)  # concept-graph node id
+    concept_name = Column(String(200), nullable=True)
+    source = Column(String(16), nullable=False, default="manual")  # chat | lesson | polya | manual
+    source_ref = Column(String(300), nullable=True)   # conversation id, scene title, ...
+    status = Column(String(16), nullable=False, default="open")  # questions: open | answered
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

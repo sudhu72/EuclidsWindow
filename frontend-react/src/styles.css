@@ -1091,3 +1091,34 @@ body {
 .tune-fail { color: #92400e; }
 .tune-log { max-height: 200px; overflow: auto; font-size: 11px; background: #f5f5f4; padding: 8px; border-radius: 6px; white-space: pre-wrap; }
 @media (max-width: 640px) { .tune-gate table { font-size: 12px; } }
+
+
+/* Notebook cards + the Save-as-card control */
+.savecard-row { display: inline-flex; gap: 10px; align-items: center; margin-top: 6px; font-size: 12px; }
+.savecard-btn { font-size: 12px; }
+.savecard-done { font-size: 12px; color: #15803d; margin-top: 6px; display: inline-block; }
+.savecard { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafaf9; display: flex; flex-direction: column; gap: 6px; }
+.savecard-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.savecard-concept { font-size: 12px; color: var(--muted); }
+.savecard textarea, .ncard textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d6d3d1; border-radius: 8px; font: inherit; font-size: 13px; resize: vertical; }
+.savecard-claim { font-weight: 600; }
+.savecard-actions, .ncard-actions { display: flex; gap: 12px; align-items: center; }
+
+.notebook { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+.notebook-add { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); align-items: center; }
+.notebook-add input { flex: 1; padding: 9px 12px; border: 1px solid #d6d3d1; border-radius: 8px; font-size: 14px; }
+.notebook-add select { padding: 9px; border: 1px solid #d6d3d1; border-radius: 8px; }
+.notebook-board { flex: 1; overflow: auto; display: flex; gap: 14px; align-items: flex-start; padding: 16px; }
+.nsection { min-width: 260px; max-width: 320px; flex: 0 0 auto; background: #f5f5f4; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.nsection h4 { margin: 2px 4px 10px; font-size: 14px; display: flex; justify-content: space-between; }
+.nsection .count { color: var(--muted); font-weight: normal; }
+.nsection-q { background: #fffbeb; border-color: #fde68a; }
+.ncard { background: #fff; border: 1px solid #e7e5e4; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.ncard-q { border-left: 3px solid #f59e0b; }
+.ncard-claim { font-weight: 600; }
+.ncard-claim p, .ncard-evidence p { margin: 0; }
+.ncard-evidence { color: #44403c; font-size: 12px; border-top: 1px dashed #e7e5e4; padding-top: 6px; }
+.ncard-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
+.ncard-tools { display: flex; gap: 8px; }
+.ncard-tools .link { font-size: 11px; }
+@media (max-width: 720px) { .notebook-board { flex-direction: column; } .nsection { max-width: none; width: 100%; } }

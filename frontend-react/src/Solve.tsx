@@ -2,6 +2,7 @@ import { useState } from "react";
 import { polyaStart, polyaCoach, type PolyaStart, type PolyaCoach } from "./polyaApi";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
+import { SaveCard } from "./SaveCard";
 import { levelLabel } from "./levelLabels";
 
 /**
@@ -251,6 +252,7 @@ export default function Solve() {
                 <div className="coach-fb">
                   <Markdown>{coach.feedback}</Markdown>
                   <SpeakButton text={coach.feedback} />
+                  <SaveCard question={problem} answer={coach.feedback} topic={problem.slice(0, 200)} source="polya" sourceRef={p.key} />
                 </div>
                 {coach.hint && (
                   <details className="coach-hint">

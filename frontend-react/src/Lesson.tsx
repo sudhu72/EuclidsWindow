@@ -13,6 +13,7 @@ import VizPanel from "./VizPanel";
 import Scratchpad from "./Scratchpad";
 import { exportLesson } from "./exportLesson";
 import { levelLabel } from "./levelLabels";
+import { SaveCard } from "./SaveCard";
 
 const TYPE_ICON: Record<string, string> = { explain: "📖", example: "🧮", quiz: "❓" };
 const LEVELS = ["kids", "teen", "college", "adult"];
@@ -253,6 +254,9 @@ function AskBox({
               {meta.library_grounded ? " · grounded in your library" : ""}
               {` · ${meta.learner_level} level`}
             </div>
+          )}
+          {!busy && !answer.startsWith("⚠️") && (
+            <SaveCard question={q} answer={answer} topic={context.slice(0, 200)} source="lesson" sourceRef={sessionId} />
           )}
         </div>
       )}
@@ -522,6 +526,13 @@ export default function Lesson({
             ) : (
               <>
                 <Markdown>{scene.narration || ""}</Markdown>
+                <SaveCard
+                  question={section?.title || ""}
+                  answer={scene.narration || ""}
+                  topic={lesson.topic}
+                  source="lesson"
+                  sourceRef={`${lesson.title} / ${section?.title || ""}`}
+                />
                 <Classmate q={scene.classmate_question} a={scene.classmate_answer} />
                 <Animation
                   key={idx}
