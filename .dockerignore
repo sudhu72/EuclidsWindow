@@ -10,3 +10,6 @@ backend/.env
 **/.env
 frontend-react/node_modules
 frontend-react/dist
+# The local dev/test database must never ship in the image (see DATABASE_URL in docker-compose.yml)
+backend/*.db
+backend/*.db-journal

@@ -17,14 +17,19 @@ services:
       LOCAL_LLM_TIMEOUT_SECONDS: "120"
       LOCAL_AI_EXECUTION_TIMEOUT_SECONDS: "60"
       LOCAL_LLM_BASE_URL: "${LOCAL_LLM_BASE_URL:-http://ollama:11434}"
+      # Learner data (cards, conversations, practice, mastery) lives on the
+      # app-state volume. The image's own backend/*.db is excluded by
+      # .dockerignore; it used to ship in and replace this data on every build.
+      DATABASE_URL: "sqlite:////app/backend/data/state/euclids_window.db"
     depends_on:
       ollama:
         condition: service_healthy
     volumes:
       - ./backend/static:/app/backend/static
       - context-db:/app/backend/data/context_db
-      # Saved settings, including cloud API keys. Without this, every
-      # `--build` rebuild resets them, since the rest of data/ is image content.
+      # Saved settings (including cloud API keys) and the learner database.
+      # Without this, every `--build` rebuild resets them, since the rest of
+      # data/ is image content.
       - app-state:/app/backend/data/state
 
   ollama:
