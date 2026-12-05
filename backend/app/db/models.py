@@ -205,3 +205,22 @@ class PracticeAttempt(Base):
     answer_correct = Column(Boolean, nullable=True)
     seconds = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class LearningEvent(Base):
+    """One piece of evidence about how well the learner knows a concept: a
+    probe answer, a lesson-quiz answer, a graded practice grid, a card recall,
+    or (score NULL) simply having studied it in a lesson. Mastery is computed
+    from these on read, so the rule can change without migrating data."""
+
+    __tablename__ = "learning_events"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=True, index=True)
+    concept_key = Column(String(160), nullable=False, index=True)  # concept-graph id, else normalised name
+    concept_id = Column(String(128), nullable=True)
+    concept_name = Column(String(200), nullable=False)
+    kind = Column(String(16), nullable=False)  # probe | quiz | practice | review | lesson
+    score = Column(Float, nullable=True)       # 0..1, NULL = exposure only
+    source_ref = Column(String(300), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)

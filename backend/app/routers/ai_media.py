@@ -14,7 +14,7 @@ from ..ai.media import DiffusionImageService, MusicGenService
 from ..ai.music_composer import SymbolicMusicComposer
 from ..deps import get_current_user, get_db
 from ..db import User
-from ..services import ConversationService
+from ..services import ConversationService, mastery
 from ..models import (
     DiscoverRequest,
     DiscoverResponse,
@@ -115,10 +115,18 @@ async def ai_probe(payload: ProbeRequest) -> ProbeResponse:
 
 
 @router.post("/api/ai/probe/assess", response_model=ProbeAssessResponse)
-async def ai_probe_assess(payload: ProbeAssessRequest) -> ProbeAssessResponse:
+async def ai_probe_assess(
+    payload: ProbeAssessRequest,
+    user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ProbeAssessResponse:
     """Deterministic read of the probe answers: a level and a prior-knowledge block."""
     probes = [p.model_dump() for p in payload.probes]
-    return ProbeAssessResponse(**assess(payload.level, probes, payload.answers))
+    result = assess(payload.level, probes, payload.answers)
+    if result["total"]:
+        mastery.record(db, user.id if user else None, payload.topic, "probe",
+                       result["score"] / result["total"], source_ref="probe")
+    return ProbeAssessResponse(**result)
 
 
 @router.post("/api/ai/lesson/build", response_model=LessonBuildResponse)
@@ -149,6 +157,8 @@ async def ai_lesson_build(
         )
     service.add_message(conv.id, role="user", content=payload.topic)
     service.add_message(conv.id, role="assistant", content=json.dumps(lesson))
+    # Studied, not yet checked: the Today screen suggests testing it.
+    mastery.record(db, user.id if user else None, payload.topic, "lesson", None, source_ref=f"conversation:{conv.id}")
 
     return LessonBuildResponse(**lesson, conversation_id=conv.id)
 

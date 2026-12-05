@@ -33,6 +33,7 @@ Notebook instead of the anonymous one.
 | `practice_prereqs(problem_id, level)` | what to know before starting, linked to concept-graph nodes |
 | `practice_review(problem_id, want, have, plan, work, answer, check, area, ...)` | tutor review of one box, or grade the whole grid (`area="all"`) |
 | `practice_progress()` | daily goal, streak, per-box trend and the box to focus on |
+| `today()` | next steps in priority order and the concept map (mastery per concept) |
 | `distill_card(answer, question, topic)` | condense an explanation into one claim + evidence |
 | `create_card`, `list_cards`, `update_card`, `notebook_board` | the Notebook |
 | `render_story(topic, context, level, narrate, wait_seconds)` | start a narrated story video |

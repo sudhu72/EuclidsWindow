@@ -180,6 +180,10 @@ async def cards_grade(
     card = CardService(db).grade(user.id if user else None, card_id, payload.grade)
     if not card:
         raise HTTPException(status_code=404, detail="Card not found or not a claim card")
+    from ..services import mastery
+
+    mastery.record(db, user.id if user else None, card.concept_name or card.topic or card.claim, "review",
+                   payload.grade / 3, concept_id=card.concept_id, source_ref=f"card:{card.id}")
     return CardOut.model_validate(card)
 
 

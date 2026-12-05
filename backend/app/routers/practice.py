@@ -102,9 +102,16 @@ async def practice_sources() -> Dict[str, object]:
 
 @router.get("/api/practice/next", response_model=ProblemOut)
 async def practice_next(source: str = "mixed", level: str = "teen", difficulty: str = "any",
-                        exclude: str = "") -> ProblemOut:
+                        exclude: str = "", user: Optional[User] = Depends(get_current_user),
+                        db: Session = Depends(get_db)) -> ProblemOut:
     if source not in SOURCES:
         raise HTTPException(status_code=422, detail=f"Unknown source '{source}'.")
+    if source == "focus":
+        # The weakest concept that maps to a MATH subject; no history yet → mixed.
+        from ..services import mastery
+
+        concepts = mastery.mastery(mastery.events_for(db, user.id if user else None))
+        source = mastery.weakest_subject(concepts) or "mixed"
     problem = await asyncio.to_thread(
         feed.next, source, level, difficulty, [e for e in exclude.split(",") if e][:50]
     )
@@ -144,6 +151,7 @@ async def practice_review(
     )
     if final:
         scores = {a: result["areas"][a]["score"] for a in AREAS}
+        _record_mastery(db, user, problem, payload.level, scores, result.get("answer_correct"))
         db.add(PracticeAttempt(
             user_id=user.id if user else None,
             problem_id=problem["id"], source=problem["source"], subject=problem.get("subject"),
@@ -153,6 +161,28 @@ async def practice_review(
         ))
         db.commit()
     return ReviewResponse(**result)
+
+
+def _record_mastery(db: Session, user: Optional[User], problem: dict, level: str,
+                    scores: Dict[str, int], answer_correct: Optional[bool]) -> None:
+    """A graded grid is evidence on the problem's concepts: its prerequisites
+    (when they were looked up) and its subject."""
+    from ..services import mastery
+
+    score = sum(scores.values()) / 12
+    if answer_correct is not None:
+        score = (score + (1.0 if answer_correct else 0.0)) / 2
+    uid = user.id if user else None
+    concepts = [(p.get("concept_name") or p["concept"], p.get("concept_id"))
+                for p in _prereq_cache.get(f"{problem['id']}|{level}", [])]
+    concepts.append((problem.get("subject") or "", None))
+    seen = set()
+    for name, cid in concepts:
+        key = mastery.resolve(name, cid)["key"] if name or cid else None
+        if key and key not in seen:  # a prerequisite and the subject can be one concept
+            seen.add(key)
+            mastery.record(db, uid, name, "practice", score, concept_id=cid,
+                           source_ref=f"practice:{problem['id']}", commit=False)
 
 
 @router.get("/api/practice/progress", response_model=Progress)

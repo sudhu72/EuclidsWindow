@@ -49,6 +49,7 @@ MATH_SUBJECTS = {
 # Choosable streams. "mixed" draws from a level-appropriate blend.
 SOURCES = {
     "mixed": "Mixed (matches your level)",
+    "focus": "Your weak spots",
     "word": "Word problems (GSM8K)",
     **{k: f"{v} (MATH)" for k, v in MATH_SUBJECTS.items()},
     "classic": "Classic examples (offline)",

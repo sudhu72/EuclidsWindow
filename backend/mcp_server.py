@@ -40,7 +40,7 @@ server = MCPServer(
         "create_card to keep one claim per card in the Notebook, and render_story / "
         "story_status / revise_story_act for narrated animated explainers, and practice_next / "
         "practice_review / practice_progress to drill the Want / Have / Plan / Execute grid on "
-        "real problems. Learner levels: "
+        "real problems; today gives the learner's next steps and what they know. Learner levels: "
         "kids, teen, college, adult."
     ),
 )
@@ -190,6 +190,17 @@ def practice_progress() -> dict:
     correct_rate, per-box mean score (0-3) for the last 7 days vs the 7 before,
     `focus` (the weakest box to work on) and a 14-day history."""
     return _call("GET", "/api/practice/progress")
+
+
+# ------------------------------------------------------------------- mastery
+@server.tool()
+def today() -> dict:
+    """The learner's next steps and concept map: steps [{kind, title, detail,
+    tab, topic, source}] in priority order (cards due, weak concepts to
+    revisit, practice left today, ...), and concepts [{name, mastery 0-1,
+    status weak|shaky|solid|stale|studied}] built from probes, lesson quizzes,
+    practice grids and card reviews."""
+    return _call("GET", "/api/learning/today")
 
 
 # ------------------------------------------------------------------ notebook
