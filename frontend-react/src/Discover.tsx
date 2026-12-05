@@ -2,7 +2,7 @@ import { useState } from "react";
 import { discover, type Discovery } from "./discoverApi";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 
 const LEVELS = ["kids", "teen", "college", "adult"];
 
@@ -62,9 +62,9 @@ export default function Discover() {
           placeholder="Any topic, e.g. why a determinant measures area"
           onKeyDown={(e) => e.key === "Enter" && void run()}
         />
-        <select value={level} onChange={(e) => setLevel(e.target.value)}>
+        <select value={level} onChange={(e) => setLevel(e.target.value)} title={levelTitle(level)} aria-label="Learner level">
           {LEVELS.map((l) => (
-            <option key={l} value={l}>
+            <option key={l} value={l} title={levelHint(l)}>
               {levelLabel(l)}
             </option>
           ))}

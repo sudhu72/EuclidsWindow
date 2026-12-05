@@ -3,7 +3,7 @@ import { streamChat, type ChatMsg } from "./api";
 import { voice, type VoiceStatus } from "./voice";
 import { MicButton } from "./VoiceControls";
 import Markdown from "./Markdown";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { SaveCard } from "./SaveCard";
 
 const LEVELS = ["kids", "teen", "college", "adult"];
@@ -117,11 +117,11 @@ export default function Chat() {
         <select
           value={level}
           onChange={(e) => setLevel(e.target.value)}
-          title="Learner level"
+          title={levelTitle(level)}
           aria-label="Learner level"
         >
           {LEVELS.map((l) => (
-            <option key={l} value={l}>
+            <option key={l} value={l} title={levelHint(l)}>
               {levelLabel(l)}
             </option>
           ))}

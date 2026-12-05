@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import Markdown from "./Markdown";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel } from "./levelLabels";
 import { safeEvaluator, truthTable, type TruthTable } from "./logic";
 import {
   ARGUMENT_EXAMPLES,
@@ -69,7 +69,7 @@ function GameShell({
           {LEVELS.map((l) => (
             <button
               key={l}
-              className={`chip ${level === l ? "active" : ""}`}
+              className={`chip ${level === l ? "active" : ""}`} title={levelHint(l)}
               onClick={() => setLevel(l)}
             >
               {levelLabel(l)}

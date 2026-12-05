@@ -16,7 +16,7 @@ import {
   type Vec,
 } from "./matrix";
 import { LEVELS, LEVEL_PROSE, PREREQ, type Level } from "./matrixData";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel } from "./levelLabels";
 
 const DIMS = [2, 3, 4];
 
@@ -423,7 +423,7 @@ export default function MatrixLab({ onAsk }: { onAsk: (question: string) => void
             {LEVELS.map((l) => (
               <button
                 key={l}
-                className={`chip ${level === l ? "active" : ""}`}
+                className={`chip ${level === l ? "active" : ""}`} title={levelHint(l)}
                 onClick={() => setLevel(l)}
               >
                 {levelLabel(l)}

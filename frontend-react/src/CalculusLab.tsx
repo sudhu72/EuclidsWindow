@@ -16,7 +16,7 @@ import {
   type RiemannMethod,
 } from "./calculus";
 import { COPY, LEVELS, type Level } from "./calculusData";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel } from "./levelLabels";
 
 type Game = "slope" | "riemann" | "optimize" | "diffeq" | "projectile" | "orbital";
 
@@ -54,7 +54,7 @@ function GameShell({
       <div className="lg-levels">
         <div className="chips">
           {LEVELS.map((l) => (
-            <button key={l} className={`chip ${level === l ? "active" : ""}`} onClick={() => setLevel(l)}>
+            <button key={l} className={`chip ${level === l ? "active" : ""}`} title={levelHint(l)} onClick={() => setLevel(l)}>
               {levelLabel(l)}
             </button>
           ))}

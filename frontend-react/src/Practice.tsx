@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "./Markdown";
 import { MicButton, SpeakButton } from "./VoiceControls";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import {
   fetchPrereqs, fetchProgress, fetchSources, nextProblem, review,
   type Area, type Boxes, type Prereq, type Problem, type Progress, type Review,
@@ -183,8 +183,8 @@ export default function Practice({ onAsk }: { onAsk: (q: string) => void }) {
           <option value="medium">Medium</option>
           <option value="hard">Hard</option>
         </select>
-        <select value={prefs.level} onChange={(e) => changePref("level", e.target.value)}>
-          {LEVELS.map((l) => <option key={l} value={l}>{levelLabel(l)}</option>)}
+        <select value={prefs.level} onChange={(e) => changePref("level", e.target.value)} title={levelTitle(prefs.level)} aria-label="Learner level">
+          {LEVELS.map((l) => <option key={l} value={l} title={levelHint(l)}>{levelLabel(l)}</option>)}
         </select>
         <div className="pr-mode" role="group" aria-label="Mode">
           <button className={tutor ? "on" : ""} onClick={() => changePref("mode", "tutor")}

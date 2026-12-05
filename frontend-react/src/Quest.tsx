@@ -12,7 +12,7 @@ import {
   markClueSolved,
   markCheckpointPassed,
 } from "./questProgress";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel } from "./levelLabels";
 import { QUEST_STORIES, storyById, type QuestStory } from "./questStories";
 import { cluesForStory } from "./questClues";
 import { checkpointsForStory, type QuestCheckpoint as QuestCheckpointData } from "./questCheckpoints";
@@ -203,7 +203,7 @@ function QuestStartScreen({ onBegin }: { onBegin: (story: QuestStory, level: str
         {LEVELS.map((l) => (
           <button
             key={l}
-            className={`chip ${level === l ? "active" : ""}`}
+            className={`chip ${level === l ? "active" : ""}`} title={levelHint(l)}
             onClick={() => setLevel(l)}
           >
             {levelLabel(l)}

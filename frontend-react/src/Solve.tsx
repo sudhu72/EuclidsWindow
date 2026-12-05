@@ -3,7 +3,7 @@ import { polyaStart, polyaCoach, type PolyaStart, type PolyaCoach } from "./poly
 import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
 import { SaveCard } from "./SaveCard";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 
 /**
  * The four phases, each with Pólya's own guiding questions from *How to Solve
@@ -153,9 +153,9 @@ export default function Solve() {
           placeholder="A problem to solve, e.g. how many ways to make change for $1"
           onKeyDown={(e) => e.key === "Enter" && void begin()}
         />
-        <select value={level} onChange={(e) => setLevel(e.target.value)}>
+        <select value={level} onChange={(e) => setLevel(e.target.value)} title={levelTitle(level)} aria-label="Learner level">
           {LEVELS.map((l) => (
-            <option key={l} value={l}>{levelLabel(l)}</option>
+            <option key={l} value={l} title={levelHint(l)}>{levelLabel(l)}</option>
           ))}
         </select>
         <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>

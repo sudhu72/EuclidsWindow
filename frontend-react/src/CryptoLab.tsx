@@ -10,7 +10,7 @@ import {
   rsaKeys,
 } from "./crypto";
 import { COPY, LEVELS, SAMPLE_TEXTS, type Level } from "./cryptoData";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel } from "./levelLabels";
 
 type Game = "caesar" | "frequency" | "rsa" | "diffiehellman";
 
@@ -51,7 +51,7 @@ function GameShell({
           {LEVELS.map((l) => (
             <button
               key={l}
-              className={`chip ${level === l ? "active" : ""}`}
+              className={`chip ${level === l ? "active" : ""}`} title={levelHint(l)}
               onClick={() => setLevel(l)}
             >
               {levelLabel(l)}

@@ -12,7 +12,7 @@ import Animation from "./Animation";
 import VizPanel from "./VizPanel";
 import Scratchpad from "./Scratchpad";
 import { exportLesson } from "./exportLesson";
-import { levelLabel } from "./levelLabels";
+import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { SaveCard } from "./SaveCard";
 
 const TYPE_ICON: Record<string, string> = { explain: "📖", example: "🧮", quiz: "❓" };
@@ -384,9 +384,9 @@ export default function Lesson({
           placeholder="Topic, e.g. why negative times negative is positive"
           onKeyDown={(e) => e.key === "Enter" && void build()}
         />
-        <select value={level} onChange={(e) => setLevel(e.target.value)}>
+        <select value={level} onChange={(e) => setLevel(e.target.value)} title={levelTitle(level)} aria-label="Learner level">
           {LEVELS.map((l) => (
-            <option key={l} value={l}>
+            <option key={l} value={l} title={levelHint(l)}>
               {levelLabel(l)}
             </option>
           ))}
