@@ -159,6 +159,15 @@ def _due_retry(db: Session, user: Optional[User], source: str, exclude: List[str
     return None
 
 
+@router.get("/api/practice/stream-for")
+async def practice_stream_for(topic: str) -> Dict[str, str]:
+    """Which practice stream exercises a lesson topic (for "Practise this")."""
+    from ..services import mastery
+
+    source = await asyncio.to_thread(mastery.stream_for, topic[:500])
+    return {"source": source, "label": SOURCES.get(source, source)}
+
+
 _prereq_cache: Dict[str, List[Dict[str, object]]] = {}
 
 

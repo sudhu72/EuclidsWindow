@@ -33,6 +33,12 @@ SUBJECT_KEYWORDS = [
 ]
 
 
+def stream_for(topic: str) -> str:
+    """The practice stream that exercises a lesson topic: its own words first,
+    then the concept-graph node it resolves to, else the mixed stream."""
+    return subject_for(topic) or subject_for(resolve(topic)["concept_name"] or "") or "mixed"
+
+
 def subject_for(name: str) -> Optional[str]:
     n = (name or "").lower()
     for subject, words in SUBJECT_KEYWORDS:
@@ -127,8 +133,21 @@ def weakest_subject(concepts: List[Dict[str, Any]]) -> Optional[str]:
     return None
 
 
-def today(concepts: List[Dict[str, Any]], due_cards: int, practice: Dict[str, Any]) -> List[Dict[str, Any]]:
+def is_new_learner(concepts: List[Dict[str, Any]], due_cards: int, practice: Dict[str, Any],
+                   has_history: bool = False) -> bool:
+    """Nothing done yet: no concept touched, no card, no practice grid, no
+    earlier conversation."""
+    return not concepts and not due_cards and not practice.get("total") and not has_history
+
+
+def today(concepts: List[Dict[str, Any]], due_cards: int, practice: Dict[str, Any],
+          has_history: bool = False) -> List[Dict[str, Any]]:
     """Ordered next steps. Each: {kind, title, detail, tab, topic?, source?}."""
+    if is_new_learner(concepts, due_cards, practice, has_history):
+        # A practice quota means nothing before the app knows the learner:
+        # start from something they're curious about.
+        return [{"kind": "start", "tab": "learn", "title": "Start with something you're curious about",
+                 "detail": "Pick an idea below. A short check of what you already know, then a lesson that starts there."}]
     steps: List[Dict[str, Any]] = []
     if due_cards:
         steps.append({"kind": "review", "tab": "notebook",
@@ -152,8 +171,13 @@ def today(concepts: List[Dict[str, Any]], due_cards: int, practice: Dict[str, An
         steps.append({"kind": "relearn", "tab": "learn", "topic": c["name"], "title": f"Firm up {c['name']}",
                       "detail": f"{round((c['mastery'] or 0) * 100)}% so far: nearly there."})
     for c in [c for c in concepts if c["status"] == "studied"][:1]:
-        steps.append({"kind": "check", "tab": "learn", "topic": c["name"], "title": f"Check yourself on {c['name']}",
-                      "detail": "You studied it but haven't tested it yet. Build the lesson again and try its quiz."})
+        if c["subject"]:  # problems exist for it: test yourself there
+            steps.append({"kind": "check", "tab": "practice", "source": c["subject"], "topic": c["name"],
+                          "title": f"Check yourself on {c['name']}",
+                          "detail": "You studied it but haven't tested it yet. Try a couple of problems on it."})
+        else:
+            steps.append({"kind": "check", "tab": "learn", "topic": c["name"], "title": f"Check yourself on {c['name']}",
+                          "detail": "You studied it but haven't tested it yet. Open the lesson again and try its quiz."})
     for c in [c for c in concepts if c["status"] == "stale"][:1]:
         steps.append({"kind": "refresh", "tab": "learn", "topic": c["name"], "title": f"Refresh {c['name']}",
                       "detail": f"Solid once, but {c['days_since']} days ago."})

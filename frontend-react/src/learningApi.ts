@@ -15,7 +15,7 @@ export interface ConceptMastery {
 }
 
 export interface Step {
-  kind: "review" | "relearn" | "practice" | "check" | "refresh" | "start";
+  kind: "review" | "relearn" | "practice" | "check" | "refresh" | "start" | "probe";
   title: string;
   detail: string;
   tab: string;
@@ -30,6 +30,7 @@ export interface Today {
   practice_today: number;
   practice_goal: number;
   streak_days: number;
+  new_learner?: boolean;
 }
 
 export async function fetchToday(): Promise<Today> {

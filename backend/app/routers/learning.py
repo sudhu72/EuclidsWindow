@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from ..db import PracticeAttempt, User, get_db
+from ..db import Conversation, PracticeAttempt, User, get_db
 from ..deps import get_learner
 from ..services import mastery
 from ..services.cards import CardService
@@ -52,6 +52,7 @@ class Today(BaseModel):
     practice_today: int
     practice_goal: int
     streak_days: int
+    new_learner: bool = False
 
 
 def _uid(user: Optional[User]) -> Optional[str]:
@@ -115,9 +116,13 @@ async def learning_today(user: Optional[User] = Depends(get_learner),
     q = db.query(PracticeAttempt)
     q = q.filter(PracticeAttempt.user_id == uid) if uid else q.filter(PracticeAttempt.user_id.is_(None))
     practice = progress_stats(q.all(), datetime.utcnow())
+    convs = db.query(Conversation.id)
+    convs = convs.filter(Conversation.user_id == uid) if uid else convs.filter(Conversation.user_id.is_(None))
+    has_history = convs.first() is not None
     return Today(
-        steps=[Step(**s) for s in mastery.today(concepts, due, practice)],
+        steps=[Step(**s) for s in mastery.today(concepts, due, practice, has_history)],
         concepts=[ConceptMastery(**c) for c in concepts[:40]],
         due_cards=due, practice_today=practice["today"], practice_goal=practice["daily_goal"],
         streak_days=practice["streak_days"],
+        new_learner=mastery.is_new_learner(concepts, due, practice, has_history),
     )

@@ -43,7 +43,9 @@ def test_today_orders_review_weak_practice():
     assert kinds[:3] == ["review", "relearn", "practice"] and "check" in kinds
     practice = steps[2]
     assert practice["source"] == "focus" and "Plan" in practice["detail"]
-    assert mastery.today([], 0, {"today": 3, "daily_goal": 3})[0]["kind"] == "start"
+    assert mastery.today([], 0, {"today": 3, "daily_goal": 3, "total": 3})[0]["kind"] == "start"
+    fresh = mastery.today([], 0, {"today": 0, "daily_goal": 3, "total": 0})
+    assert [s["kind"] for s in fresh] == ["start"]  # no practice quota before anything is known
 
 
 def _cleanup(since, practice_ref):
@@ -98,3 +100,25 @@ def test_recall_check_strips_option_letters_and_defers_on_words():
         assert post("about 13", "B) 12") is False
         assert post("it reflects across zero", "C) Multiplying by -1 flips direction") is None
         assert post("Multiplying by -1 flips direction", "C) Multiplying by -1 flips direction") is True
+
+
+def test_stream_for_lesson_topics():
+    assert mastery.stream_for("Why is the probability of two heads 1/4?") == "counting_and_probability"
+    assert mastery.stream_for("What is the Pythagorean theorem, really?") == "geometry"
+    assert mastery.stream_for("zz nothing recognisable") == "mixed"
+    with TestClient(app) as client:
+        r = client.get("/api/practice/stream-for", params={"topic": "Why is the area of a circle pi r squared?"}).json()
+        assert r["source"] == "geometry" and "Geometry" in r["label"]
+
+
+def test_studied_concept_with_problems_points_to_practice():
+    concepts = mastery.mastery([ev("Conditional probability", None, kind="lesson")], NOW)
+    check = [s for s in mastery.today(concepts, 0, {"today": 3, "daily_goal": 3, "total": 3}) if s["kind"] == "check"][0]
+    assert check["tab"] == "practice" and check["source"] == "counting_and_probability"
+
+
+def test_earlier_conversations_mean_not_a_new_learner():
+    practice = {"today": 0, "daily_goal": 3, "total": 0}
+    assert mastery.is_new_learner([], 0, practice) is True
+    assert mastery.is_new_learner([], 0, practice, has_history=True) is False
+    assert [s["kind"] for s in mastery.today([], 0, practice, has_history=True)] == ["practice"]
