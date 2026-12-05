@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..ai.practice import AREAS, DIFFICULTY_LEVELS, SOURCES, PracticeTutor, ProblemFeed, prerequisites
 from ..db import PracticeAttempt, User, get_db
-from ..deps import get_current_user
+from ..deps import get_learner
 
 router = APIRouter(tags=["practice"])
 
@@ -106,7 +106,7 @@ async def practice_sources() -> Dict[str, object]:
 
 @router.get("/api/practice/next", response_model=ProblemOut)
 async def practice_next(source: str = "mixed", level: str = "teen", difficulty: str = "any",
-                        exclude: str = "", user: Optional[User] = Depends(get_current_user),
+                        exclude: str = "", user: Optional[User] = Depends(get_learner),
                         db: Session = Depends(get_db)) -> ProblemOut:
     if source not in SOURCES:
         raise HTTPException(status_code=422, detail=f"Unknown source '{source}'.")
@@ -177,7 +177,7 @@ async def practice_prereqs(problem_id: str, level: str = "teen") -> List[Prereq]
 @router.post("/api/practice/review", response_model=ReviewResponse)
 async def practice_review(
     payload: ReviewRequest,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> ReviewResponse:
     problem = await asyncio.to_thread(feed.get, payload.problem_id)
@@ -226,7 +226,7 @@ def _record_mastery(db: Session, user: Optional[User], problem: dict, level: str
 
 @router.get("/api/practice/progress", response_model=Progress)
 async def practice_progress(
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> Progress:
     q = db.query(PracticeAttempt)

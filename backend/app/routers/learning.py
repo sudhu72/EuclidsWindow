@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..db import PracticeAttempt, User, get_db
-from ..deps import get_current_user
+from ..deps import get_learner
 from ..services import mastery
 from ..services.cards import CardService
 from .practice import progress_stats
@@ -58,8 +58,22 @@ def _uid(user: Optional[User]) -> Optional[str]:
     return user.id if user else None
 
 
+class GuestOut(BaseModel):
+    guest_id: Optional[str] = None
+    logged_in: bool = False
+
+
+@router.get("/api/guest", response_model=GuestOut)
+async def guest_profile(user: Optional[User] = Depends(get_learner)) -> GuestOut:
+    """This browser's guest id (the cookie is httpOnly, so the page can't read
+    it). Give it to tools such as the MCP server as EUCLID_GUEST."""
+    if user is None:
+        return GuestOut()
+    return GuestOut(guest_id=user.id if user.is_guest else None, logged_in=not user.is_guest)
+
+
 @router.post("/api/learning/event", status_code=204)
-async def learning_event(payload: EventIn, user: Optional[User] = Depends(get_current_user),
+async def learning_event(payload: EventIn, user: Optional[User] = Depends(get_learner),
                          db: Session = Depends(get_db)) -> None:
     """Record evidence from the browser (lesson-quiz answers)."""
     mastery.record(db, _uid(user), payload.concept, payload.kind, payload.score,
@@ -67,13 +81,13 @@ async def learning_event(payload: EventIn, user: Optional[User] = Depends(get_cu
 
 
 @router.get("/api/learning/mastery", response_model=List[ConceptMastery])
-async def learning_mastery(user: Optional[User] = Depends(get_current_user),
+async def learning_mastery(user: Optional[User] = Depends(get_learner),
                            db: Session = Depends(get_db)) -> List[ConceptMastery]:
     return [ConceptMastery(**c) for c in mastery.mastery(mastery.events_for(db, _uid(user)))]
 
 
 @router.get("/api/learning/today", response_model=Today)
-async def learning_today(user: Optional[User] = Depends(get_current_user),
+async def learning_today(user: Optional[User] = Depends(get_learner),
                          db: Session = Depends(get_db)) -> Today:
     uid = _uid(user)
     concepts = mastery.mastery(mastery.events_for(db, uid))

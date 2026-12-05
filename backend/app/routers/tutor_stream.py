@@ -27,7 +27,7 @@ from ..ai.library import get_library
 from ..ai.service import GenerativeTutorService
 from ..content import TopicCatalog
 from ..db import User
-from ..deps import get_current_user, get_db
+from ..deps import get_learner, get_db
 from ..services import ConversationService
 
 logger = logging.getLogger("euclids_window")
@@ -114,7 +114,7 @@ def _closing_aids(req: "TutorStreamRequest", answer: str) -> dict:
 @router.post("/api/ai/tutor/stream")
 async def tutor_stream(
     req: TutorStreamRequest,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> StreamingResponse:
     conv_service = ConversationService(db)

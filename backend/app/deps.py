@@ -5,14 +5,14 @@ depend on auth without a circular import back into ``main``.
 """
 from typing import Optional
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from .db import User, get_db
 from .services import UserService
 
-__all__ = ["get_db", "get_current_user", "require_user"]
+__all__ = ["get_db", "get_current_user", "get_learner", "require_user"]
 
 
 def get_current_user(
@@ -42,3 +42,20 @@ def require_user(
     if not user:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
     return user
+
+
+def get_learner(
+    request: Request,
+    user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Optional[User]:
+    """Whose data a request reads and writes: the logged-in user, else this
+    browser's guest profile (``ew_guest`` cookie, or the X-Euclid-Guest header
+    for tools such as the MCP server). None, the shared anonymous pool, only
+    for requests that carry neither."""
+    if user:
+        return user
+    from .services import guests
+
+    gid = request.cookies.get(guests.GUEST_COOKIE) or request.headers.get(guests.GUEST_HEADER)
+    return guests.get_or_create(db, gid) if gid else None

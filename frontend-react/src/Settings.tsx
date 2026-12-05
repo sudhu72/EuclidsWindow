@@ -416,6 +416,8 @@ export default function Settings() {
           </div>
         </section>
 
+        <GuestProfile />
+
         <section className="set-group">
           <h4>Model tuning</h4>
           <TuningPanel />
@@ -444,5 +446,30 @@ export default function Settings() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Who this browser's data belongs to when not logged in, and how to point
+ *  the MCP server (or another tool) at the same profile. */
+function GuestProfile() {
+  const [info, setInfo] = useState<{ guest_id?: string | null; logged_in?: boolean } | null>(null);
+  useEffect(() => {
+    fetch("/api/guest").then((r) => r.json()).then(setInfo).catch(() => setInfo(null));
+  }, []);
+  if (!info || info.logged_in) return null;
+  return (
+    <section className="set-group">
+      <h4>Your guest profile</h4>
+      <p className="set-hint" style={{ margin: "0 0 8px" }}>
+        Without logging in, your notebook, lessons and practice belong to this browser. Log in to keep
+        them across devices.
+      </p>
+      {info.guest_id && (
+        <p className="set-hint" style={{ margin: 0 }}>
+          Guest ID <code>{info.guest_id}</code>. Set <code>EUCLID_GUEST</code> to it so the MCP server
+          works in the same profile.
+        </p>
+      )}
+    </section>
   );
 }

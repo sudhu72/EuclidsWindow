@@ -28,6 +28,7 @@ from mcp.server.mcpserver import MCPServer
 
 BASE = os.environ.get("EUCLID_URL", "http://localhost:8010").rstrip("/")
 TOKEN = os.environ.get("EUCLID_TOKEN", "")  # optional: a logged-in user's bearer token
+GUEST = os.environ.get("EUCLID_GUEST", "")  # optional: a browser's guest id (Settings → Your guest profile)
 LEVELS = ("kids", "teen", "college", "adult")
 
 server = MCPServer(
@@ -50,6 +51,8 @@ def _headers() -> dict:
     h = {"Content-Type": "application/json"}
     if TOKEN:
         h["Authorization"] = f"Bearer {TOKEN}"
+    elif GUEST:
+        h["X-Euclid-Guest"] = GUEST
     return h
 
 

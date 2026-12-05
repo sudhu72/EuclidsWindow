@@ -1,0 +1,46 @@
+"""Guest profiles: each browser that isn't logged in gets its own learner.
+
+The page sets an ``ew_guest`` cookie (32 hex characters); the first data
+request carrying it creates a guest User row with that id. Before guests
+existed, everyone not logged in shared rows with ``user_id`` NULL. The very
+first guest ever created adopts those rows, so the person who has been using
+the app keeps their history. Requests with no guest id at all (curl, tools)
+still use the shared NULL pool.
+"""
+import re
+from typing import Optional
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from ..db import Card, Conversation, LearningEvent, PracticeAttempt, User
+from ..logging_config import logger
+
+GUEST_COOKIE = "ew_guest"
+GUEST_HEADER = "x-euclid-guest"
+_GUEST_ID = re.compile(r"^[0-9a-f]{32}$")  # account ids are dashed UUIDs, so the two never collide
+LEGACY_TABLES = (Conversation, Card, PracticeAttempt, LearningEvent)
+
+
+def valid_guest_id(gid: Optional[str]) -> bool:
+    return bool(gid and _GUEST_ID.match(gid))
+
+
+def get_or_create(db: Session, gid: str) -> Optional[User]:
+    if not valid_guest_id(gid):
+        return None
+    guest = db.get(User, gid)
+    if guest is not None:
+        return guest if guest.is_guest else None
+    first = db.query(User.id).filter(User.is_guest.is_(True)).first() is None
+    try:
+        db.add(User(id=gid, email=f"{gid}@guest.local", hashed_password="!", is_guest=True))
+        db.flush()
+        if first:
+            adopted = {t.__tablename__: db.query(t).filter(t.user_id.is_(None))
+                       .update({t.user_id: gid}, synchronize_session=False) for t in LEGACY_TABLES}
+            logger.info(f"First guest profile adopted the earlier anonymous data: {adopted}")
+        db.commit()
+    except IntegrityError:  # the page's parallel first requests raced to create it
+        db.rollback()
+    return db.get(User, gid)

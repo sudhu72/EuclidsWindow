@@ -17,7 +17,10 @@ EUCLID_URL=http://localhost:8010 python backend/mcp_server.py
 ```
 
 Set `EUCLID_TOKEN` to a logged-in user's bearer token to work in that user's
-Notebook instead of the anonymous one.
+Notebook. Without logging in, each browser has its own guest profile; set
+`EUCLID_GUEST` to the ID shown in Settings → Your guest profile to work in
+that browser's Notebook, practice and progress. With neither, the server uses
+the shared anonymous pool.
 
 ## Tools
 

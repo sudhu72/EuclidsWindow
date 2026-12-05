@@ -12,7 +12,7 @@ from ..ai.lesson import LessonService
 from ..ai.probes import ProbeService, assess
 from ..ai.media import DiffusionImageService, MusicGenService
 from ..ai.music_composer import SymbolicMusicComposer
-from ..deps import get_current_user, get_db
+from ..deps import get_learner, get_db
 from ..db import User
 from ..services import ConversationService, mastery
 from ..models import (
@@ -117,7 +117,7 @@ async def ai_probe(payload: ProbeRequest) -> ProbeResponse:
 @router.post("/api/ai/probe/assess", response_model=ProbeAssessResponse)
 async def ai_probe_assess(
     payload: ProbeAssessRequest,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> ProbeAssessResponse:
     """Deterministic read of the probe answers: a level and a prior-knowledge block."""
@@ -132,7 +132,7 @@ async def ai_probe_assess(
 @router.post("/api/ai/lesson/build", response_model=LessonBuildResponse)
 async def ai_lesson_build(
     payload: LessonOutlineRequest,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> LessonBuildResponse:
     """Outline + all scenes in one call, scenes generated in parallel.

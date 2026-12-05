@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..ai.cards import distill, resolve_concept
 from ..ai.engine import LocalLLMEngine
 from ..db import User, get_db
-from ..deps import get_current_user
+from ..deps import get_learner
 from ..services.cards import CardService
 
 router = APIRouter(tags=["cards"])
@@ -122,7 +122,7 @@ async def cards_distill(payload: DistillRequest) -> DistillResponse:
 @router.post("/api/cards", response_model=CardOut)
 async def cards_create(
     payload: CardCreate,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> CardOut:
     fields = payload.model_dump()
@@ -136,7 +136,7 @@ async def cards_list(
     concept_id: Optional[str] = None,
     kind: Optional[str] = None,
     q: Optional[str] = None,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> List[CardOut]:
     cards = CardService(db).list(user.id if user else None, concept_id=concept_id, kind=kind, q=q)
@@ -145,7 +145,7 @@ async def cards_list(
 
 @router.get("/api/cards/board", response_model=BoardResponse)
 async def cards_board(
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> BoardResponse:
     board = CardService(db).board(user.id if user else None)
@@ -160,7 +160,7 @@ async def cards_board(
 @router.get("/api/cards/review", response_model=ReviewQueue)
 async def cards_review(
     limit: int = 20,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> ReviewQueue:
     """Claim cards due for recall now (spaced review), oldest first."""
@@ -173,7 +173,7 @@ async def cards_review(
 async def cards_grade(
     card_id: str,
     payload: GradeRequest,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> CardOut:
     """Self-grade a recall (0 again, 1 hard, 2 good, 3 easy); reschedules the card."""
@@ -191,7 +191,7 @@ async def cards_grade(
 async def cards_update(
     card_id: str,
     payload: CardPatch,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> CardOut:
     fields = {k: v for k, v in payload.model_dump().items() if v is not None}
@@ -206,7 +206,7 @@ async def cards_update(
 @router.delete("/api/cards/{card_id}")
 async def cards_delete(
     card_id: str,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> Dict[str, bool]:
     if not CardService(db).delete(user.id if user else None, card_id):

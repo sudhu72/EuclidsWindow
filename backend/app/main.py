@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from .config import get_settings
 from .content import TopicCatalog
 from .db import Concept, EvalRun, Resource, User, get_db, init_db
-from .deps import get_current_user, require_user
+from .deps import get_current_user, get_learner, require_user
 from .logging_config import logger
 from .metrics import metrics
 from .middleware import MetricsMiddleware, RateLimitMiddleware
@@ -224,6 +224,23 @@ context_service = ContextWindowService(persist_dir=str(BASE_DIR / "data" / "cont
 
 app.add_middleware(MetricsMiddleware)
 app.add_middleware(RateLimitMiddleware)
+
+
+@app.middleware("http")
+async def guest_cookie(request: Request, call_next):
+    """Give each browser a guest id when it loads the page, so its data is its
+    own without logging in (see services/guests.py). Only page loads set it:
+    the page's API calls then all carry the same id, and tools that call the
+    API directly never mint guests."""
+    response = await call_next(request)
+    from .services.guests import GUEST_COOKIE
+
+    path = request.url.path
+    if request.method == "GET" and (path == "/" or path.startswith("/app")) and GUEST_COOKIE not in request.cookies:
+        import uuid
+
+        response.set_cookie(GUEST_COOKIE, uuid.uuid4().hex, max_age=2 * 365 * 86400, httponly=True, samesite="lax")
+    return response
 app.include_router(ai_media_router)
 app.include_router(polya_router)
 app.include_router(practice_router)
@@ -479,7 +496,7 @@ async def update_progress(
 @app.post("/api/conversations", response_model=ConversationResponse)
 async def create_conversation(
     title: Optional[str] = None,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> ConversationResponse:
     service = ConversationService(db)
@@ -496,7 +513,7 @@ async def create_conversation(
 
 @app.get("/api/conversations", response_model=ConversationListResponse)
 async def list_conversations(
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> ConversationListResponse:
     service = ConversationService(db)
@@ -518,7 +535,7 @@ async def list_conversations(
 @app.get("/api/conversations/{conversation_id}", response_model=ConversationResponse)
 async def get_conversation(
     conversation_id: str,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> ConversationResponse:
     service = ConversationService(db)
@@ -553,7 +570,7 @@ async def get_conversation(
 @app.post("/api/chat/message", response_model=ChatMessageResponse)
 async def chat_message(
     payload: ChatMessageRequest,
-    user: Optional[User] = Depends(get_current_user),
+    user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> ChatMessageResponse:
     service = ConversationService(db)

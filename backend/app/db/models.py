@@ -38,6 +38,8 @@ class User(Base):
     name = Column(String(128), nullable=True)
     learning_level = Column(String(32), default="beginner")  # beginner, intermediate, advanced
     is_active = Column(Boolean, default=True)
+    # A browser's guest profile (no login): id from the ew_guest cookie.
+    is_guest = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
