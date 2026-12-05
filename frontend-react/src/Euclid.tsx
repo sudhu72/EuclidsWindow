@@ -91,10 +91,10 @@ export default function Euclid({ onAsk }: { onAsk: (question: string) => void })
           placeholder="Search the Elements…"
           onKeyDown={(e) => e.key === "Enter" && void search()}
         />
-        <select value={book} onChange={(e) => setBook(e.target.value)}>
+        <select value={book} onChange={(e) => setBook(e.target.value)} aria-label="Book of the Elements">
           {BOOKS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <select value={type} onChange={(e) => setType(e.target.value)}>
+        <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Entry type">
           {TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <button className="send" onClick={() => void search()} disabled={busy}>

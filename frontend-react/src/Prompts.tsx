@@ -73,7 +73,7 @@ export default function Prompts({ onAsk }: { onAsk: (question: string) => void }
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search topics or prompts…"
         />
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+        <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Prompt category">
           <option value="">All categories</option>
           {(data?.categories || []).map((c) => (
             <option key={c.category_id} value={c.category_id}>{c.category_name}</option>

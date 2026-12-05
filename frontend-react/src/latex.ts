@@ -197,6 +197,9 @@ function isMathLike(inner: string): boolean {
   if (/^[+-]\s*\d+(\.\d+)?%?°?$/.test(s)) return true; // signed number: +3, -15, -0.5°
   if (/^\d+(\.\d+)?°$/.test(s)) return true; // a number with a degree sign: 5°
   if (/^[a-zA-Z]('|\^.+)?(\([^)]*\))?$/.test(s)) return true; // x, f(x), x^2
+  if (/^[A-Z]{2,4}'?$/.test(s)) return true; // points and figures: XYZ, AB, PQ'
+  if (/^\d*[a-zA-Z]{1,3}!?$/.test(s) && /[a-z]/.test(s) && s.length <= 4) return true; // ab, 2x, 3n, n!
+  if (/^[a-zA-Z]\s*,\s*[a-zA-Z](\s*,\s*[a-zA-Z])*$/.test(s)) return true; // x, y, z
   if (/^[a-zA-Z]\s*[-+*/=]\s*\S.*$/.test(s)) return true; // A - (-5), x = 3
   if (/^[[(][\d\s.,;-]+[\])]$/.test(s)) return true; // a vector: [1,1,1,1]
   return false;

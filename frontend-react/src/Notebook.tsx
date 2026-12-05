@@ -205,7 +205,7 @@ export default function Notebook() {
       )}
 
       <div className="notebook-add">
-        <select value={draftKind} onChange={(e) => setDraftKind(e.target.value as "claim" | "question")}>
+        <select value={draftKind} onChange={(e) => setDraftKind(e.target.value as "claim" | "question")} aria-label="Card type: a claim or an open question">
           <option value="claim">Claim</option>
           <option value="question">Question</option>
         </select>

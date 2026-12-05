@@ -241,13 +241,13 @@ export default function Evaluation() {
             </div>
 
             <div className="set-actions" style={{ marginTop: 12 }}>
-              <select value={compareA} onChange={(e) => setCompareA(e.target.value)}>
+              <select value={compareA} onChange={(e) => setCompareA(e.target.value)} aria-label="First run to compare">
                 <option value="">Run A…</option>
                 {history.map((h) => (
                   <option key={h.id} value={h.id}>{h.run_label || h.id.slice(0, 8)} · {new Date(h.created_at).toLocaleDateString()}</option>
                 ))}
               </select>
-              <select value={compareB} onChange={(e) => setCompareB(e.target.value)}>
+              <select value={compareB} onChange={(e) => setCompareB(e.target.value)} aria-label="Second run to compare">
                 <option value="">Run B…</option>
                 {history.map((h) => (
                   <option key={h.id} value={h.id}>{h.run_label || h.id.slice(0, 8)} · {new Date(h.created_at).toLocaleDateString()}</option>

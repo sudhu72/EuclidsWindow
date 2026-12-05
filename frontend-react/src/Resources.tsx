@@ -95,10 +95,10 @@ export default function Resources() {
           placeholder="Search books, videos, courses…"
           onKeyDown={(e) => e.key === "Enter" && void search()}
         />
-        <select value={type} onChange={(e) => setType(e.target.value)}>
+        <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Resource type">
           {TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <select value={level} onChange={(e) => setLevel(e.target.value)}>
+        <select value={level} onChange={(e) => setLevel(e.target.value)} aria-label="Resource level">
           {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
         <button className="send" onClick={() => void search()} disabled={busy}>
