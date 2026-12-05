@@ -29,6 +29,10 @@ Notebook instead of the anonymous one.
 | `probe(topic, level)` / `assess_probes(...)` | audience probes, then a level + prior-knowledge block |
 | `build_lesson(topic, level, prior_knowledge)` | outline + every scene (slow) |
 | `polya_start(problem, level, difficulty)` | open a Polya problem-solving session |
+| `practice_next(source, level, difficulty, exclude, with_prereqs)` | next GSM8K / MATH problem for Want / Have / Plan / Execute practice |
+| `practice_prereqs(problem_id, level)` | what to know before starting, linked to concept-graph nodes |
+| `practice_review(problem_id, want, have, plan, work, answer, check, area, ...)` | tutor review of one box, or grade the whole grid (`area="all"`) |
+| `practice_progress()` | daily goal, streak, per-box trend and the box to focus on |
 | `distill_card(answer, question, topic)` | condense an explanation into one claim + evidence |
 | `create_card`, `list_cards`, `update_card`, `notebook_board` | the Notebook |
 | `render_story(topic, context, level, narrate, wait_seconds)` | start a narrated story video |
@@ -45,3 +49,14 @@ Resource `euclid://notebook` returns the Notebook as text.
 3. For each scene the learner found useful, `distill_card` then `create_card`.
 4. `render_story(topic, context=<a scene's narration>)`, `story_status(id, wait_seconds=600)`.
 5. When the learner says where they lost the thread, `revise_story_act(id, feedback, time_seconds=...)`.
+
+## A practice session
+
+1. `practice_progress()`: note `focus`, the weakest box this week.
+2. `practice_next(level="teen", with_prereqs=True)`: show the problem and,
+   as a hint, the prerequisites.
+3. Have the learner fill one box at a time; `practice_review(id, ..., area="want")`
+   and so on gives feedback without giving the answer away.
+4. `practice_review(id, ..., area="all")` grades the grid and records it;
+   show the model grid next to theirs, then `practice_next(exclude=[id])`.
+

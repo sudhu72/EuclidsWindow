@@ -3,8 +3,9 @@
 Lets an agent (Claude Code, Claude desktop, Codex, ...) drive the running app
 the way Heptabase's plugin drives a knowledge base: search the reference
 library, resolve a concept and its neighbours, ask the tutor, run the
-audience probes, build a lesson, keep Notebook cards, render a story video
-and revise one act of it.
+audience probes, build a lesson, keep Notebook cards, render a story video,
+revise one act of it, and drill the Want / Have / Plan / Execute grid on a
+stream of real problems.
 
 It is a thin client over the app's HTTP API, so the app must be running
 (``docker compose up -d``, http://localhost:8010 by default). Point it
@@ -37,7 +38,9 @@ server = MCPServer(
         "answer in the learner's own material, ask_tutor for an explanation, probe + "
         "assess_probes to find what the learner already knows before build_lesson, "
         "create_card to keep one claim per card in the Notebook, and render_story / "
-        "story_status / revise_story_act for narrated animated explainers. Learner levels: "
+        "story_status / revise_story_act for narrated animated explainers, and practice_next / "
+        "practice_review / practice_progress to drill the Want / Have / Plan / Execute grid on "
+        "real problems. Learner levels: "
         "kids, teen, college, adult."
     ),
 )
@@ -135,6 +138,58 @@ def polya_start(problem: str, level: str = "teen", difficulty: str = "basic") ->
     type, and gives the first guiding questions. difficulty: basic | olympiad."""
     return _call("POST", "/api/ai/polya/start",
                  {"problem": problem, "level": _level(level), "difficulty": difficulty}, timeout=240)
+
+
+# ------------------------------------------------------------------ practice
+@server.tool()
+def practice_next(source: str = "mixed", level: str = "teen", difficulty: str = "any",
+                  exclude: Optional[list[str]] = None, with_prereqs: bool = False) -> dict:
+    """Next problem for Want / Have / Plan / Execute practice, from GSM8K word
+    problems or the MATH dataset. source: mixed | word | prealgebra | algebra |
+    counting_and_probability | geometry | number_theory | intermediate_algebra |
+    precalculus | classic (offline). difficulty: any | easy | medium | hard.
+    Pass ids already seen as exclude. The answer and solution stay on the
+    server until practice_review with area="all". with_prereqs adds `prereqs`,
+    the knowledge to have before starting (a hint, shown before solving)."""
+    problem = _call("GET", "/api/practice/next", source=source, level=_level(level),
+                    difficulty=difficulty, exclude=",".join(exclude or []) or None, timeout=60)
+    if with_prereqs:
+        problem["prereqs"] = practice_prereqs(problem["id"], level)
+    return problem
+
+
+@server.tool()
+def practice_prereqs(problem_id: str, level: str = "teen") -> list[dict]:
+    """What to know before starting a practice problem: [{concept, refresher,
+    concept_id, concept_name}]. concept_id is a concept-graph node when one
+    matched; pass its name to build_lesson or ask_tutor to learn it."""
+    return _call("GET", "/api/practice/prereqs", problem_id=problem_id, level=_level(level), timeout=120)
+
+
+@server.tool()
+def practice_review(problem_id: str, want: str = "", have: str = "", plan: str = "", work: str = "",
+                    answer: str = "", check: str = "", area: str = "all", level: str = "teen",
+                    mode: str = "tutor", seconds: Optional[int] = None) -> dict:
+    """Tutor review of the learner's grid. want = the exact target, have = every
+    given with units, plan = the bridge from Have to Want, work/answer/check =
+    Execute with its Verify line. area = want | have | plan | execute reviews
+    one box mid-solve (0-3 score, feedback, hint; never reveals the answer).
+    area = "all" grades the whole grid, records it in the learner's progress,
+    and returns answer_correct, reference_answer, solution and a model_grid."""
+    body = {"problem_id": problem_id, "area": area if area in ("want", "have", "plan", "execute") else "all",
+            "boxes": {"want": want, "have": have, "plan": plan, "work": work, "answer": answer, "check": check},
+            "level": _level(level), "mode": mode if mode in ("tutor", "drill") else "tutor"}
+    if seconds is not None:
+        body["seconds"] = max(0, int(seconds))
+    return _call("POST", "/api/practice/review", body, timeout=300)
+
+
+@server.tool()
+def practice_progress() -> dict:
+    """The learner's practice record: today vs daily_goal, streak_days, total,
+    correct_rate, per-box mean score (0-3) for the last 7 days vs the 7 before,
+    `focus` (the weakest box to work on) and a 14-day history."""
+    return _call("GET", "/api/practice/progress")
 
 
 # ------------------------------------------------------------------ notebook
