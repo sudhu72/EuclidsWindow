@@ -416,26 +416,25 @@ export default function Lesson({
         >
           {prior ? `Starting point set (${prior.score}/${prior.total})` : "Check what I know"}
         </button>
-        <button
+        {lesson && <button
           className="btn-ghost"
           onClick={() => lesson && exportLesson(lesson, scenes, qa)}
           disabled={!lesson || !scenes.some(Boolean)}
           title="Download this lesson as a standalone HTML file"
         >
           Export
-        </button>
+        </button>}
         <span className="status">{status}</span>
       </div>
 
-      <div className="ctxbar">
+      {sessionCount > 0 && <div className="ctxbar">
         <span>
-          Context: session <code>{sessionId.slice(-6)}</code> · {sessionCount}{" "}
-          {sessionCount === 1 ? "question" : "questions"}
+          The tutor remembers your last {sessionCount} {sessionCount === 1 ? "question" : "questions"}
         </span>
-        <button className="link" onClick={() => void resetSession()} disabled={sessionCount === 0}>
-          Reset
+        <button className="link" onClick={() => void resetSession()}>
+          Start fresh
         </button>
-      </div>
+      </div>}
 
       {probing && !building && (
         <ProbeCheck

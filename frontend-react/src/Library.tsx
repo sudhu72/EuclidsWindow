@@ -153,60 +153,22 @@ export default function Library() {
           Discover, and the tutor ground their answers in this material and cite the source.
         </p>
 
-        <AutoLearn onChange={load} />
-
-        <h4 style={{ marginTop: 18 }}>Add one from the web</h4>
-        <form className="ask-row" onSubmit={(e) => { e.preventDefault(); void ingestUrl(); }}>
-          <input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://…  (a web page or a PDF link)"
-            disabled={busy}
-          />
-          <button type="submit" className="send" disabled={busy || !url.trim()}>Add URL</button>
+        <h4 style={{ marginTop: 6 }}>Search the library</h4>
+        <form className="ask-row" onSubmit={(e) => { e.preventDefault(); void search(); }}>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your uploaded material…" />
+          <button type="submit" className="send" disabled={busy || !query.trim()}>Search</button>
         </form>
-
-        <details className="crawl-box">
-          <summary>Crawl a site (follow links)</summary>
-          <div className="crawl-form">
-            <input
-              value={crawlUrl}
-              onChange={(e) => setCrawlUrl(e.target.value)}
-              placeholder="Start URL, e.g. https://…"
-            />
-            <label>Depth
-              <input type="number" min={0} max={3} value={depth} onChange={(e) => setDepth(+e.target.value)} />
-            </label>
-            <label>Breadth
-              <input type="number" min={1} max={20} value={breadth} onChange={(e) => setBreadth(+e.target.value)} />
-            </label>
-            <label>Max pages
-              <input type="number" min={1} max={100} value={maxPages} onChange={(e) => setMaxPages(+e.target.value)} />
-            </label>
-            <label className="crawl-check">
-              <input type="checkbox" checked={sameDomain} onChange={(e) => setSameDomain(e.target.checked)} />
-              same domain only
-            </label>
-            <button className="send" onClick={() => void startCrawl()} disabled={!crawlUrl.trim() || (!!crawl && !crawl.done)}>
-              Crawl
-            </button>
+        {hits && (
+          <div className="lib-hits">
+            {hits.length === 0 && <div className="dsub">No matches.</div>}
+            {hits.map((h, i) => (
+              <div key={i} className="lib-hit">
+                <div className="lib-hit-meta">{h.source}{h.page ? ` · p.${h.page}` : ""}</div>
+                <div className="lib-hit-text">{h.text.slice(0, 320)}…</div>
+              </div>
+            ))}
           </div>
-          {crawl && (
-            <div className="crawl-status">
-              {crawl.error ? (
-                <span className="anim-err">Crawl failed: {String(crawl.error)}</span>
-              ) : (
-                <>
-                  {crawl.done ? "✓ Done" : "⏳ Crawling"} — {String(crawl.ingested ?? 0)} pages,{" "}
-                  {String(crawl.chunks ?? 0)} chunks
-                  {crawl.current && !crawl.done ? <span className="crawl-cur"> · {String(crawl.current)}</span> : null}
-                  {crawl.skipped_robots ? ` · ${String(crawl.skipped_robots)} blocked by robots.txt` : ""}
-                </>
-              )}
-            </div>
-          )}
-        </details>
-
+        )}
         <h4 style={{ marginTop: 18 }}>Your library</h4>
         {docs.length === 0 ? (
           <div className="empty" style={{ margin: "8px 0" }}>Nothing uploaded yet.</div>
@@ -223,22 +185,62 @@ export default function Library() {
           </ul>
         )}
 
-        <h4 style={{ marginTop: 18 }}>Search the library</h4>
-        <form className="ask-row" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your uploaded material…" />
-          <button type="submit" className="send" disabled={busy || !query.trim()}>Search</button>
-        </form>
-        {hits && (
-          <div className="lib-hits">
-            {hits.length === 0 && <div className="dsub">No matches.</div>}
-            {hits.map((h, i) => (
-              <div key={i} className="lib-hit">
-                <div className="lib-hit-meta">{h.source} · p.{h.page} · distance {h.distance?.toFixed(2)}</div>
-                <div className="lib-hit-text">{h.text.slice(0, 320)}…</div>
+        <details className="crawl-box lib-web">
+          <summary>Add material from the web</summary>
+          <AutoLearn onChange={load} />
+
+          <h4 style={{ marginTop: 18 }}>Add one from the web</h4>
+          <form className="ask-row" onSubmit={(e) => { e.preventDefault(); void ingestUrl(); }}>
+            <input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://…  (a web page or a PDF link)"
+              disabled={busy}
+            />
+            <button type="submit" className="send" disabled={busy || !url.trim()}>Add URL</button>
+          </form>
+
+          <details className="crawl-box">
+            <summary>Crawl a site (follow links)</summary>
+            <div className="crawl-form">
+              <input
+                value={crawlUrl}
+                onChange={(e) => setCrawlUrl(e.target.value)}
+                placeholder="Start URL, e.g. https://…"
+              />
+              <label>Depth
+                <input type="number" min={0} max={3} value={depth} onChange={(e) => setDepth(+e.target.value)} />
+              </label>
+              <label>Breadth
+                <input type="number" min={1} max={20} value={breadth} onChange={(e) => setBreadth(+e.target.value)} />
+              </label>
+              <label>Max pages
+                <input type="number" min={1} max={100} value={maxPages} onChange={(e) => setMaxPages(+e.target.value)} />
+              </label>
+              <label className="crawl-check">
+                <input type="checkbox" checked={sameDomain} onChange={(e) => setSameDomain(e.target.checked)} />
+                same domain only
+              </label>
+              <button className="send" onClick={() => void startCrawl()} disabled={!crawlUrl.trim() || (!!crawl && !crawl.done)}>
+                Crawl
+              </button>
+            </div>
+            {crawl && (
+              <div className="crawl-status">
+                {crawl.error ? (
+                  <span className="anim-err">Crawl failed: {String(crawl.error)}</span>
+                ) : (
+                  <>
+                    {crawl.done ? "✓ Done" : "⏳ Crawling"} — {String(crawl.ingested ?? 0)} pages,{" "}
+                    {String(crawl.chunks ?? 0)} chunks
+                    {crawl.current && !crawl.done ? <span className="crawl-cur"> · {String(crawl.current)}</span> : null}
+                    {crawl.skipped_robots ? ` · ${String(crawl.skipped_robots)} blocked by robots.txt` : ""}
+                  </>
+                )}
               </div>
-            ))}
-          </div>
-        )}
+            )}
+          </details>
+        </details>
       </div>
     </div>
   );

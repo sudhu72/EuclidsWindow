@@ -1251,3 +1251,35 @@ body {
 @media (max-width: 560px) { .mrow { grid-template-columns: minmax(0, 1fr) 80px; } .mstatus { display: none; } }
 /* A tab kept mounted across visits lays out as if it were rendered directly. */
 .tab-keepalive:not([hidden]) { display: contents; }
+
+/* The header must fit one row on a laptop: keep words whole, tighten the
+   tabs before anything wraps. */
+.brand, .links .btn-ghost, .badge { white-space: nowrap; }
+@media (max-width: 1280px) {
+  .tabs { margin-left: 14px; }
+  .tab { padding: 8px 9px; }
+  .tab-divider { margin: 0 4px; }
+  .links { gap: 8px; }
+}
+
+/* Phones: brand + account on one row, the tabs as one swipeable row below
+   (wrapping them used to fill half the screen). The Explore menu becomes a
+   fixed panel, since a scrolling row would clip an absolutely placed one. */
+@media (max-width: 760px) {
+  .app { height: 100dvh; }
+  .topbar { flex-wrap: wrap; padding: 8px 12px 0; row-gap: 4px; }
+  .brand { font-size: 17px; order: 1; }
+  .links { order: 2; gap: 8px; }
+  .tabs {
+    order: 3; width: 100%; margin: 0 -12px; padding: 0 8px 4px; flex-wrap: nowrap;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 8px 10px; }
+  .tab-menu { position: static; }
+  .tab-menu-list { position: fixed; top: 96px; left: 8px; right: 8px; min-width: 0; }
+  .main { padding: 8px; }
+}
+.pr-retry { margin: 4px 0 8px; padding: 6px 10px; font-size: 13px; background: #eff6ff; border-left: 3px solid #3b82f6; border-radius: 4px; }
+.lib-web { margin-top: 18px; }
+.lib-web > summary { font-weight: 600; }

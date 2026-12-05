@@ -132,6 +132,13 @@ export default function App() {
     };
   }, [menuOpen]);
 
+  // Each tab names the page, and on a phone the active tab stays in view.
+  useEffect(() => {
+    const label = [...TABS, ...EXPLORE, ...UTILITY].find(([id]) => id === tab)?.[1];
+    document.title = label ? `${label} · Euclid's Window` : "Euclid's Window";
+    document.querySelector(".tabs .tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab]);
+
   const exploreActive = EXPLORE.some(([id]) => id === tab);
   const { user, loading: authLoading, logout } = useAuth();
 
