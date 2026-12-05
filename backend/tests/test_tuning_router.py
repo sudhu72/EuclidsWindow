@@ -7,6 +7,10 @@ from app.main import app
 from app.routers import tuning
 
 
+# Behaviour of admin-only endpoints; the admin gate itself is in test_admin.py.
+pytestmark = pytest.mark.usefixtures("as_admin")
+
+
 @pytest.fixture
 def client():
     with TestClient(app) as c:

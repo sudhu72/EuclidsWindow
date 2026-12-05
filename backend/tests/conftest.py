@@ -22,3 +22,17 @@ def _forget_learning_history():
         db.rollback()
     finally:
         db.close()
+
+
+@pytest.fixture
+def as_admin():
+    """Act as the administrator, for tests of admin-only endpoints' behaviour
+    (the gate itself is tested in test_admin.py)."""
+    from types import SimpleNamespace
+
+    from app.deps import require_admin
+    from app.main import app
+
+    app.dependency_overrides[require_admin] = lambda: SimpleNamespace(id="admin", is_admin=True)
+    yield
+    app.dependency_overrides.pop(require_admin, None)

@@ -22,6 +22,29 @@ export function setToken(token: string): void {
   }
 }
 
+/**
+ * Send the login token with every request to this app's own API. Many calls
+ * predate accounts and never attached it, so a logged-in learner's lessons
+ * were saved to the browser's guest profile, and admin-only endpoints would
+ * refuse the administrator. Patching fetch once covers them all; requests to
+ * other origins are never touched.
+ */
+export function installAuthFetch(): void {
+  const w = window as Window & { __ewAuthFetch?: boolean };
+  if (w.__ewAuthFetch) return;
+  w.__ewAuthFetch = true;
+  const original = window.fetch.bind(window);
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const sameOriginApi = url.startsWith("/api/") || url.startsWith(`${window.location.origin}/api/`);
+    const token = sameOriginApi ? getToken() : null;
+    if (!token) return original(input, init);
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    if (!headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+    return original(input, { ...init, headers });
+  };
+}
+
 export function clearToken(): void {
   try {
     localStorage.removeItem(TOKEN_KEY);
@@ -42,6 +65,8 @@ export interface AuthUser {
   name?: string | null;
   learning_level: string;
   created_at: string;
+  /** Can change server-wide settings, the reference library and tuning. */
+  is_admin?: boolean;
 }
 
 interface AuthContextValue {

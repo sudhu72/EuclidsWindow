@@ -1,13 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import AutoLearn from "./AutoLearn";
+import { useAuth } from "./auth";
 
 type Doc = { source: string; chunks: number };
 type Hit = { text: string; source: string; page: number; distance: number };
 
 // Reference library (RAG) manager — upload books/notes so lessons and the tutor
 // can ground answers in them. Reuses EuclidsWindow's /api/library endpoints.
+const PAGE = 50;
+
 export default function Library() {
   const [docs, setDocs] = useState<Doc[]>([]);
+  // The library is shared by everyone on this server: only the administrator
+  // adds to it or removes from it; learners search and browse.
+  const { user } = useAuth();
+  const admin = !!user?.is_admin;
+  const [filter, setFilter] = useState("");
+  const [shown, setShown] = useState(PAGE);
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [query, setQuery] = useState("");
@@ -110,6 +120,10 @@ export default function Library() {
     }
   }
 
+  const visibleDocs = filter.trim()
+    ? docs.filter((d) => d.source.toLowerCase().includes(filter.trim().toLowerCase()))
+    : docs;
+
   async function remove(source: string) {
     setBusy(true);
     try {
@@ -136,26 +150,32 @@ export default function Library() {
   return (
     <div className="lesson">
       <div className="lesson-bar">
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".pdf,.txt,.md,.markdown"
-          onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])}
-          disabled={busy}
-          style={{ flex: 1 }}
-        />
-        <span className="status">{msg}</span>
+        {admin ? (
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".pdf,.txt,.md,.markdown"
+            onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])}
+            disabled={busy}
+            style={{ flex: 1 }}
+            aria-label="Upload a PDF, text or Markdown file to the library"
+          />
+        ) : (
+          <strong style={{ flex: 1 }}>Reference library</strong>
+        )}
+        <span className="status" role="status">{msg}</span>
       </div>
 
       <div className="lesson-body">
         <p className="dsub">
-          Upload files, or add from the web (a page, a PDF, or crawl a whole site). Lessons,
-          Discover, and the tutor ground their answers in this material and cite the source.
+          {admin
+            ? "Upload files, or add from the web (a page, a PDF, or crawl a whole site). Lessons, Discover and the tutor ground their answers in this material and cite the source."
+            : "The books and notes the tutor draws on. Lessons, Discover and the tutor cite them when they use them. Search it directly here."}
         </p>
 
         <h4 style={{ marginTop: 6 }}>Search the library</h4>
         <form className="ask-row" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your uploaded material…" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search inside the documents…" aria-label="Search inside the library's documents" />
           <button type="submit" className="send" disabled={busy || !query.trim()}>Search</button>
         </form>
         {hits && (
@@ -169,22 +189,48 @@ export default function Library() {
             ))}
           </div>
         )}
-        <h4 style={{ marginTop: 18 }}>Your library</h4>
+        <h4 style={{ marginTop: 18 }}>{admin ? "Your library" : "Documents"} <span className="lib-count">· {docs.length}</span></h4>
         {docs.length === 0 ? (
-          <div className="empty" style={{ margin: "8px 0" }}>Nothing uploaded yet.</div>
+          <div className="empty" style={{ margin: "8px 0" }}>Nothing in the library yet.</div>
         ) : (
-          <ul className="lib-list">
-            {docs.map((d) => (
-              <li key={d.source}>
-                <span>📄 {d.source} <em>· {d.chunks} chunks</em></span>
-                <button className="link" onClick={() => void remove(d.source)} disabled={busy}>
-                  remove
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            {docs.length > 10 && (
+              <input
+                className="lib-filter"
+                value={filter}
+                onChange={(e) => { setFilter(e.target.value); setShown(PAGE); }}
+                placeholder="Filter by file name…"
+                aria-label="Filter documents by file name"
+              />
+            )}
+            <ul className="lib-list">
+              {visibleDocs.slice(0, shown).map((d) => (
+                <li key={d.source}>
+                  <span>📄 {d.source} <em>· {d.chunks} chunks</em></span>
+                  {admin && (confirming === d.source ? (
+                    <span className="lib-confirm" role="group" aria-label={`Remove ${d.source}?`}>
+                      Remove for everyone?{" "}
+                      <button className="link" onClick={() => { setConfirming(null); void remove(d.source); }} disabled={busy}>Yes, remove</button>{" "}
+                      <button className="link" onClick={() => setConfirming(null)}>Keep</button>
+                    </span>
+                  ) : (
+                    <button className="link" onClick={() => setConfirming(d.source)} disabled={busy} aria-label={`Remove ${d.source}`}>
+                      remove
+                    </button>
+                  ))}
+                </li>
+              ))}
+            </ul>
+            {visibleDocs.length > shown && (
+              <button className="btn" onClick={() => setShown((n) => n + PAGE)}>
+                Show {Math.min(PAGE, visibleDocs.length - shown)} more of {visibleDocs.length - shown}
+              </button>
+            )}
+            {filter && visibleDocs.length === 0 && <div className="dsub">No file names match.</div>}
+          </>
         )}
 
+        {admin && (
         <details className="crawl-box lib-web">
           <summary>Add material from the web</summary>
           <AutoLearn onChange={load} />
@@ -241,6 +287,7 @@ export default function Library() {
             )}
           </details>
         </details>
+        )}
       </div>
     </div>
   );

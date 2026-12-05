@@ -11,9 +11,3 @@ test("own problem opens the Want / Have / Plan grid", async ({ page }) => {
     await expect(page.locator(`textarea[aria-label="${box}"]`)).toBeVisible();
   }
 });
-
-test("Library lists uploaded documents", async ({ page }) => {
-  await page.goto("/app/#library");
-  await expect(page.locator('input[type="file"]')).toBeVisible();
-  await expect(page.locator("h4", { hasText: "Your library" })).toBeVisible();
-});

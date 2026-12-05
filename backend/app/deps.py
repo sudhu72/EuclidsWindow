@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from .db import User, get_db
 from .services import UserService
 
-__all__ = ["get_db", "get_current_user", "get_learner", "require_user"]
+__all__ = ["get_db", "get_current_user", "get_learner", "require_admin", "require_user"]
 
 
 def get_current_user(
@@ -59,3 +59,15 @@ def get_learner(
 
     gid = request.cookies.get(guests.GUEST_COOKIE) or request.headers.get(guests.GUEST_HEADER)
     return guests.get_or_create(db, gid) if gid else None
+
+
+def require_admin(user: Optional[User] = Depends(get_current_user)) -> User:
+    """Server-wide changes (settings and API keys, the shared library, model
+    tuning) belong to the administrator, not to every visitor."""
+    if user is None or not getattr(user, "is_admin", False):
+        raise HTTPException(
+            status_code=403,
+            detail="Only the administrator can change this. Log in with the administrator account "
+                   "(the first account registered on this server, or ADMIN_EMAIL).",
+        )
+    return user

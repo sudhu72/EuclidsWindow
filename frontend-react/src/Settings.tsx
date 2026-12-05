@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import TuningPanel from "./TuningPanel";
+import { useAuth } from "./auth";
 import {
   AgentInfo,
   AppSettings,
@@ -43,7 +44,41 @@ const EDITABLE: (keyof AppSettings)[] = [
   "local_diffusion_timeout_seconds",
 ];
 
+/**
+ * Server settings (the AI provider and its API key, models, the shared
+ * library's crawler, tuning) are the administrator's; everyone else sees
+ * their own profile and how the server is run.
+ */
 export default function Settings() {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  return user?.is_admin ? <AdminSettings /> : <LearnerSettings signedIn={!!user} />;
+}
+
+function LearnerSettings({ signedIn }: { signedIn: boolean }) {
+  return (
+    <div className="lesson">
+      <div className="lesson-bar">
+        <strong style={{ flex: 1 }}>Settings</strong>
+      </div>
+      <div className="lesson-body">
+        <p className="dsub">
+          Your learning level is in the header, and on Today. The AI model, API keys and the reference library
+          are managed by this server&rsquo;s administrator.
+        </p>
+        {!signedIn && (
+          <p className="set-hint" style={{ margin: "0 0 8px" }}>
+            Running this server yourself? <a href="#login">Create an account</a>. The first account registered
+            becomes the administrator (or set <code>ADMIN_EMAIL</code>).
+          </p>
+        )}
+        <GuestProfile />
+      </div>
+    </div>
+  );
+}
+
+function AdminSettings() {
   const [s, setS] = useState<AppSettings | null>(null);
   // GET /api/settings returns *effective* settings — with fast mode on, the
   // backend substitutes a fast local_llm_model into the response. Writing the
@@ -302,7 +337,7 @@ export default function Settings() {
                       {installed ? (
                         <span className="set-ok">installed</span>
                       ) : (
-                        <button className="link" onClick={() => void pull(name)} disabled={!!pulling}>
+                        <button className="link" onClick={() => void pull(name)} disabled={!!pulling} aria-label={`Download the model ${name}`}>
                           {pulling === name ? "pulling…" : "pull"}
                         </button>
                       )}

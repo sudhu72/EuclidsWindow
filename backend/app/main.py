@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from .config import get_settings
 from .content import TopicCatalog
 from .db import Concept, EvalRun, Resource, User, get_db, init_db
-from .deps import get_current_user, get_learner, require_user
+from .deps import get_current_user, get_learner, require_admin, require_user
 from .logging_config import logger
 from .metrics import metrics
 from .middleware import MetricsMiddleware, RateLimitMiddleware
@@ -431,6 +431,22 @@ async def get_metrics():
 # =============================================================================
 # Auth endpoints
 # =============================================================================
+def _maybe_make_admin(db: Session, user: User, registering: bool) -> None:
+    """ADMIN_EMAIL names the administrator; without it, the first account
+    registered while no administrator exists becomes one."""
+    if user.is_admin:
+        return
+    admin_email = (settings.admin_email or "").strip().lower()
+    if admin_email:
+        promote = user.email.lower() == admin_email
+    else:
+        promote = registering and db.query(User.id).filter(User.is_admin.is_(True)).first() is None
+    if promote:
+        user.is_admin = True
+        db.commit()
+        logger.info(f"Administrator: {user.email}")
+
+
 def _adopt_guest_work(request: Request, db: Session, user_id: str) -> None:
     """Whatever this browser did as a guest becomes the account's."""
     from .services import guests
@@ -451,12 +467,14 @@ async def register(payload: UserRegisterRequest, request: Request, db: Session =
         raise HTTPException(status_code=400, detail=str(e))
 
     token = service.create_token(user)
+    _maybe_make_admin(db, user, registering=True)
     _adopt_guest_work(request, db, user.id)
     logger.info(f"User registered: {user.email}")
     return TokenResponse(
         access_token=token,
         user=UserResponse(
             id=user.id,
+            is_admin=bool(user.is_admin),
             email=user.email,
             name=user.name,
             learning_level=user.learning_level,
@@ -471,6 +489,7 @@ async def login(payload: UserLoginRequest, request: Request, db: Session = Depen
     user = service.authenticate(payload.email, payload.password)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    _maybe_make_admin(db, user, registering=False)
     _adopt_guest_work(request, db, user.id)
 
     token = service.create_token(user)
@@ -479,6 +498,7 @@ async def login(payload: UserLoginRequest, request: Request, db: Session = Depen
         access_token=token,
         user=UserResponse(
             id=user.id,
+            is_admin=bool(user.is_admin),
             email=user.email,
             name=user.name,
             learning_level=user.learning_level,
@@ -491,6 +511,7 @@ async def login(payload: UserLoginRequest, request: Request, db: Session = Depen
 async def get_me(user: User = Depends(require_user)) -> UserResponse:
     return UserResponse(
         id=user.id,
+        is_admin=bool(user.is_admin),
         email=user.email,
         name=user.name,
         learning_level=user.learning_level,
@@ -512,6 +533,7 @@ async def update_me(
     )
     return UserResponse(
         id=user.id,
+        is_admin=bool(user.is_admin),
         email=user.email,
         name=user.name,
         learning_level=user.learning_level,
@@ -1378,13 +1400,13 @@ async def get_app_settings() -> AppSettingsResponse:
     return _settings_response()
 
 
-@app.put("/api/settings", response_model=AppSettingsResponse)
+@app.put("/api/settings", response_model=AppSettingsResponse, dependencies=[Depends(require_admin)])
 async def update_app_settings(payload: AppSettingsUpdate) -> AppSettingsResponse:
     settings_store.update(payload.model_dump(exclude_unset=True))
     return _settings_response()
 
 
-@app.post("/api/settings/test-llm", response_model=ModelCheckResponse)
+@app.post("/api/settings/test-llm", response_model=ModelCheckResponse, dependencies=[Depends(require_admin)])
 async def test_llm_provider() -> ModelCheckResponse:
     """Verify the currently selected model provider actually responds."""
     from .ai.engine import LocalLLMEngine
@@ -1418,7 +1440,7 @@ async def validate_app_settings() -> SettingsValidationResponse:
     )
 
 
-@app.post("/api/settings/test", response_model=SettingsTestResponse)
+@app.post("/api/settings/test", response_model=SettingsTestResponse, dependencies=[Depends(require_admin)])
 async def test_app_settings(payload: SettingsTestRequest) -> SettingsTestResponse:
     target = payload.target
     effective = settings_store.get_effective_settings()
@@ -1569,7 +1591,7 @@ async def list_ollama_models() -> OllamaModelsResponse:
     )
 
 
-@app.post("/api/settings/models/pull", response_model=OllamaPullResponse)
+@app.post("/api/settings/models/pull", response_model=OllamaPullResponse, dependencies=[Depends(require_admin)])
 async def pull_ollama_model(payload: OllamaPullRequest) -> OllamaPullResponse:
     """Pull (download) a model into Ollama."""
     base_url = settings.local_llm_base_url
@@ -2235,7 +2257,7 @@ async def search_resources(
     )
 
 
-@app.post("/api/resources/import/awesome-math", response_model=AwesomeMathImportResponse)
+@app.post("/api/resources/import/awesome-math", response_model=AwesomeMathImportResponse, dependencies=[Depends(require_admin)])
 async def import_awesome_math_resources(
     payload: AwesomeMathImportRequest,
     db: Session = Depends(get_db),

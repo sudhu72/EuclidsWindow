@@ -15,6 +15,10 @@ import app.settings_store as settings_store_module
 from app.main import app, settings_store
 
 
+# Behaviour of admin-only endpoints; the admin gate itself is in test_admin.py.
+pytestmark = pytest.mark.usefixtures("as_admin")
+
+
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     """Point the store at a scratch file so tests never touch real settings.

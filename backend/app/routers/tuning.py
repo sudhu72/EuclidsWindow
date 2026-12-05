@@ -14,12 +14,13 @@ import urllib.error
 import urllib.request
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from ..ai.library import get_library
 from ..ai.providers import CLOUD_PROVIDERS
 from ..settings_store import SettingsStore
+from ..deps import require_admin
 
 router = APIRouter(tags=["tuning"])
 
@@ -87,7 +88,7 @@ class TuningStart(BaseModel):
     eval_n: int = Field(40, ge=10, le=120)
 
 
-@router.post("/api/tuning/start")
+@router.post("/api/tuning/start", dependencies=[Depends(require_admin)])
 async def tuning_start(req: TuningStart) -> Dict[str, Any]:
     eff = SettingsStore().get_effective_settings()
     uses_claude = req.teacher.startswith("claude") or any(j.startswith("claude") for j in req.judges)
@@ -98,12 +99,12 @@ async def tuning_start(req: TuningStart) -> Dict[str, Any]:
     return await asyncio.to_thread(_agent, "POST", "/start", body)
 
 
-@router.post("/api/tuning/cancel")
+@router.post("/api/tuning/cancel", dependencies=[Depends(require_admin)])
 async def tuning_cancel() -> Dict[str, Any]:
     return await asyncio.to_thread(_agent, "POST", "/cancel", {})
 
 
-@router.post("/api/tuning/promote")
+@router.post("/api/tuning/promote", dependencies=[Depends(require_admin)])
 async def tuning_promote() -> Dict[str, Any]:
     """Switch the tutor to the last run's model — only if its test gate said PROMOTE."""
     status = await asyncio.to_thread(_agent, "GET", "/status")

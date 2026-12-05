@@ -75,6 +75,9 @@ class Settings(BaseSettings):
 
     # Auth
     jwt_secret: str = "change-this-secret-in-production"
+    # The administrator's email. Unset: the first account registered while
+    # no administrator exists becomes it.
+    admin_email: Optional[str] = None
     jwt_expire_hours: int = 24
 
 

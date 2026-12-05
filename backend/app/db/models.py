@@ -40,6 +40,8 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     # A browser's guest profile (no login): id from the ew_guest cookie.
     is_guest = Column(Boolean, nullable=False, default=False)
+    # Can change server-wide things: settings, the shared library, tuning.
+    is_admin = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

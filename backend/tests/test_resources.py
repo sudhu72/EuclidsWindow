@@ -57,7 +57,7 @@ class TestResourceEndpoints:
         # Pythagorean theorem should have resources linked
         assert len(data["resources"]) > 0
 
-    def test_import_awesome_math_dry_run(self, client):
+    def test_import_awesome_math_dry_run(self, client, as_admin):
         response = client.post(
             "/api/resources/import/awesome-math",
             json={"categories": ["graph_theory"], "dry_run": True},

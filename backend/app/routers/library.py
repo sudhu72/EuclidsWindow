@@ -2,11 +2,12 @@
 import asyncio
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from ..ai.crawler import get_crawler
 from ..ai.library import ORIGIN_CURATED, ORIGIN_UPLOAD, get_library
+from ..deps import require_admin
 
 router = APIRouter(tags=["library"])
 
@@ -37,7 +38,7 @@ class CrawlRequest(BaseModel):
     max_pages: int = Field(20, ge=1, le=100)
 
 
-@router.post("/api/library/upload", response_model=LibraryIngestResponse)
+@router.post("/api/library/upload", response_model=LibraryIngestResponse, dependencies=[Depends(require_admin)])
 async def library_upload(
     file: UploadFile = File(...),
     origin: str = Form(ORIGIN_UPLOAD),
@@ -65,7 +66,7 @@ async def library_upload(
     return LibraryIngestResponse(**result)
 
 
-@router.post("/api/library/url", response_model=LibraryIngestResponse)
+@router.post("/api/library/url", response_model=LibraryIngestResponse, dependencies=[Depends(require_admin)])
 async def library_ingest_url(req: IngestURLRequest) -> LibraryIngestResponse:
     """Fetch a single URL (a web page or a PDF) and index it into the library."""
     library = get_library()
@@ -82,7 +83,7 @@ async def library_ingest_url(req: IngestURLRequest) -> LibraryIngestResponse:
     return LibraryIngestResponse(**result)
 
 
-@router.post("/api/library/crawl")
+@router.post("/api/library/crawl", dependencies=[Depends(require_admin)])
 async def library_crawl(req: CrawlRequest) -> Dict[str, Any]:
     """Start a background crawl from a URL, ingesting linked pages/PDFs."""
     if not get_library().is_available():
@@ -104,7 +105,7 @@ async def library_docs() -> List[LibraryDoc]:
     return [LibraryDoc(**d) for d in get_library().list_docs()]
 
 
-@router.delete("/api/library/docs/{source}")
+@router.delete("/api/library/docs/{source}", dependencies=[Depends(require_admin)])
 async def library_delete(source: str) -> Dict[str, Any]:
     removed = get_library().delete_doc(source)
     if not removed:

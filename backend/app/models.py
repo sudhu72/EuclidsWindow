@@ -31,6 +31,7 @@ class UserResponse(BaseModel):
     name: Optional[str] = None
     learning_level: str
     created_at: str
+    is_admin: bool = False
 
 
 class TokenResponse(BaseModel):
