@@ -3,10 +3,8 @@ import { discover, type Discovery } from "./discoverApi";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
 import { announce } from "./announce";
-import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { useLevel } from "./level";
 
-const LEVELS = ["kids", "teen", "college", "adult"];
 
 const STAGES: [keyof Discovery, string][] = [
   ["know", "① What you already know"],
@@ -31,7 +29,7 @@ function Chips({ items, cls, onPick }: { items: string[]; cls: string; onPick: (
 
 export default function Discover() {
   const [topic, setTopic] = useState("");
-  const [level, setLevel] = useLevel();
+  const [level] = useLevel();
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [data, setData] = useState<Discovery | null>(null);
@@ -66,13 +64,6 @@ export default function Discover() {
           placeholder="Any topic, e.g. why a determinant measures area"
           onKeyDown={(e) => e.key === "Enter" && void run()}
         />
-        <select value={level} onChange={(e) => setLevel(e.target.value)} title={levelTitle(level)} aria-label="Learner level">
-          {LEVELS.map((l) => (
-            <option key={l} value={l} title={levelHint(l)}>
-              {levelLabel(l)}
-            </option>
-          ))}
-        </select>
         <button className="send" onClick={() => void run()} disabled={busy || !topic.trim()}>
           {busy ? "Discovering…" : "💡 Discover"}
         </button>

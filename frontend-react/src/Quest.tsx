@@ -13,6 +13,7 @@ import {
   markCheckpointPassed,
 } from "./questProgress";
 import { levelHint, levelLabel } from "./levelLabels";
+import { useLevel } from "./level";
 import { QUEST_STORIES, storyById, type QuestStory } from "./questStories";
 import { cluesForStory } from "./questClues";
 import { checkpointsForStory, type QuestCheckpoint as QuestCheckpointData } from "./questCheckpoints";
@@ -182,11 +183,20 @@ export default function Quest() {
 
 function QuestStartScreen({ onBegin }: { onBegin: (story: QuestStory, level: string) => void }) {
   const [storyId, setStoryId] = useState<string | null>(null);
-  const [level, setLevel] = useState<string | null>(null);
+  // Level comes first (it decides which stories suit), starting from the app-wide one.
+  const [appLevel] = useLevel();
+  const [level, setLevel] = useState<string>(appLevel);
   const story = storyId ? storyById(storyId) : undefined;
 
   const mysteries = QUEST_STORIES.filter((s) => s.theme === "mystery");
   const treasures = QUEST_STORIES.filter((s) => s.theme === "treasure");
+  // Murder mysteries aren't offered to 8-12 year olds; treasure hunts lead for everyone.
+  const kids = level === "kids";
+
+  function pickLevel(l: string) {
+    setLevel(l);
+    if (l === "kids" && story?.theme === "mystery") setStoryId(null);
+  }
 
   return (
     <div className="qst-start">
@@ -195,21 +205,26 @@ function QuestStartScreen({ onBegin }: { onBegin: (story: QuestStory, level: str
         Learn mathematics as a puzzle-story. {QUEST_STORIES.filter((s) => s.status === "ready").length} full cases are ready to play now — more are on the way.
       </p>
 
-      <StoryGroup title="🕵️ Murder mysteries" skin="detective" stories={mysteries} selected={storyId} onPick={setStoryId} />
-      <StoryGroup title="🗺️ Treasure hunts" skin="explorer" stories={treasures} selected={storyId} onPick={setStoryId} />
-
-      <p className="qst-level-prompt">Choose your level:</p>
+      <p className="qst-level-prompt">1. Choose your level:</p>
       <div className="chips">
         {LEVELS.map((l) => (
           <button
             key={l}
             className={`chip ${level === l ? "active" : ""}`} title={levelHint(l)}
-            onClick={() => setLevel(l)}
+            onClick={() => pickLevel(l)}
           >
             {levelLabel(l)}
           </button>
         ))}
       </div>
+
+      <p className="qst-level-prompt">2. Pick a story:</p>
+      <StoryGroup title="🗺️ Treasure hunts" skin="explorer" stories={treasures} selected={storyId} onPick={setStoryId} />
+      {kids ? (
+        <p className="set-hint">The murder mysteries open from the High school level up.</p>
+      ) : (
+        <StoryGroup title="🕵️ Murder mysteries" skin="detective" stories={mysteries} selected={storyId} onPick={setStoryId} />
+      )}
 
       <button
         className="send"

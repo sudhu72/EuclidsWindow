@@ -12,7 +12,6 @@ import Animation from "./Animation";
 import VizPanel from "./VizPanel";
 import Scratchpad from "./Scratchpad";
 import { exportLesson } from "./exportLesson";
-import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { useLevel } from "./level";
 import { checkRecall, recordEvent } from "./learningApi";
 import { SaveCard } from "./SaveCard";
@@ -20,7 +19,6 @@ import { voice } from "./voice";
 import { announce, focusNew, plainText } from "./announce";
 
 const TYPE_ICON: Record<string, string> = { explain: "📖", example: "🧮", quiz: "❓" };
-const LEVELS = ["kids", "teen", "college", "adult"];
 
 // A curated ladder of self-learning concepts — good "aha" topics that make
 // strong Feynman lessons, from everyday intuition to deeper ideas.
@@ -526,13 +524,6 @@ export default function Lesson({
           placeholder="Topic, e.g. why negative times negative is positive"
           onKeyDown={(e) => e.key === "Enter" && void build()}
         />
-        <select value={level} onChange={(e) => setLevel(e.target.value)} title={levelTitle(level)} aria-label="Learner level">
-          {LEVELS.map((l) => (
-            <option key={l} value={l} title={levelHint(l)}>
-              {levelLabel(l)}
-            </option>
-          ))}
-        </select>
         <button className="send" onClick={() => void build()} disabled={building || !topic.trim()}>
           {building ? "Building…" : "Build Lesson"}
         </button>

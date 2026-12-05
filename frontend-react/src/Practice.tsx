@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "./Markdown";
 import { MicButton, SpeakButton } from "./VoiceControls";
-import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { getLevel, useLevel } from "./level";
 import {
   fetchPrereqs, fetchProgress, fetchSources, nextProblem, ownProblem, review,
@@ -11,7 +10,6 @@ import { AREA_INFO, EXAMPLES, HABITS, LOOP } from "./practiceGuide";
 import { announce, focusNew, plainText } from "./announce";
 
 const AREAS: Area[] = ["want", "have", "plan", "execute"];
-const LEVELS = ["kids", "teen", "college", "adult"];
 const EMPTY: Boxes = { want: "", have: "", plan: "", work: "", answer: "", check: "" };
 const PREFS_KEY = "ew.practice.prefs";
 /** Source value for "bring your own problem" (client-side: nothing to fetch). */
@@ -59,7 +57,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
   onSeedUsed?: () => void;
 }) {
   const [prefs, setPrefs] = useState<Prefs>(() => ({ ...loadPrefs(), ...(seedSource ? { source: seedSource } : {}) }));
-  const [level, setLevel] = useLevel();
+  const [level] = useLevel();
   const [ownText, setOwnText] = useState("");
 
   function startOwn() {
@@ -243,18 +241,15 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
   return (
     <div className="lesson practice">
       <div className="lesson-bar">
-        <select value={prefs.source} onChange={(e) => changePref("source", e.target.value)} title="Where problems come from">
+        <select value={prefs.source} onChange={(e) => changePref("source", e.target.value)} title="Where problems come from" aria-label="Where problems come from">
           <option value={OWN}>✍️ Your own problem</option>
           {Object.entries(sources).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <select value={prefs.difficulty} onChange={(e) => changePref("difficulty", e.target.value)} title="Difficulty (MATH levels)">
+        <select value={prefs.difficulty} onChange={(e) => changePref("difficulty", e.target.value)} title="Difficulty (MATH levels)" aria-label="Difficulty">
           <option value="any">Any difficulty</option>
           <option value="easy">Easy</option>
           <option value="medium">Medium</option>
           <option value="hard">Hard</option>
-        </select>
-        <select value={level} onChange={(e) => setLevel(e.target.value)} title={levelTitle(level)} aria-label="Learner level">
-          {LEVELS.map((l) => <option key={l} value={l} title={levelHint(l)}>{levelLabel(l)}</option>)}
         </select>
         <div className="pr-mode" role="group" aria-label="Mode">
           <button className={tutor ? "on" : ""} onClick={() => changePref("mode", "tutor")}
@@ -299,7 +294,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
           </p>
         )}
 
-        <details className="pr-guide" open={progress?.total === 0}>
+        <details className="pr-guide" open={progress?.total === 0 && window.matchMedia("(min-width: 761px)").matches}>
           <summary>How it works: Pólya&rsquo;s loop and the Want / Have / Plan grid</summary>
           <p>
             Overcomplicating a problem rarely comes from missing knowledge. It happens when working memory tries to

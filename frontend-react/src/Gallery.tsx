@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GALLERY, GALLERY_BASE, type GalleryItem } from "./cogitoData";
 import { streamTutor } from "./api";
 import Markdown from "./Markdown";
-import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { useLevel } from "./level";
 
-const LEVELS = ["kids", "teen", "college", "adult"];
 
 /**
  * Live level-adapted explanation for a gallery item. The 39 visualizations
@@ -61,7 +59,7 @@ function LevelExplain({ item, level }: { item: GalleryItem; level: string }) {
 export default function Gallery({ onAsk }: { onAsk: (question: string) => void }) {
   const [open, setOpen] = useState<GalleryItem | null>(null);
   const [query, setQuery] = useState("");
-  const [level, setLevel] = useLevel();
+  const [level] = useLevel();
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -87,11 +85,6 @@ export default function Gallery({ onAsk }: { onAsk: (question: string) => void }
             ‹ Back to gallery
           </button>
           <strong style={{ flex: 1 }}>{open.title}</strong>
-          <select value={level} onChange={(e) => setLevel(e.target.value)} title={levelTitle(level)} aria-label="Learner level">
-            {LEVELS.map((l) => (
-              <option key={l} value={l} title={levelHint(l)}>{levelLabel(l)}</option>
-            ))}
-          </select>
           <a
             className="btn-ghost"
             href={`${GALLERY_BASE}${open.file}`}
@@ -128,11 +121,6 @@ export default function Gallery({ onAsk }: { onAsk: (question: string) => void }
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search the gallery…"
         />
-        <select value={level} onChange={(e) => setLevel(e.target.value)} title={levelTitle(level)} aria-label="Learner level">
-          {LEVELS.map((l) => (
-            <option key={l} value={l} title={levelHint(l)}>{levelLabel(l)}</option>
-          ))}
-        </select>
         <span className="status">
           {query.trim()
             ? `${shown.reduce((n, c) => n + c.items.length, 0)} of ${total}`
