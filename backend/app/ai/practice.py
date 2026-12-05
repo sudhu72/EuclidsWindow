@@ -196,6 +196,16 @@ def _math_problem(subject: str, split: str, row_idx: int, row: dict) -> Dict[str
     }
 
 
+def custom_problem(problem_id: str, text: str) -> Optional[Dict[str, Any]]:
+    """A problem the learner brought: no answer key, so the tutor judges the
+    grid on the rubric and its own working, and nothing is checked mechanically."""
+    text = (text or "").strip()
+    if not problem_id.startswith("custom/") or not text:
+        return None
+    return {"id": problem_id[:200], "source": "custom", "source_label": "Your own problem", "source_url": "",
+            "subject": "", "difficulty": "", "text": text[:1500], "answer": "", "solution": ""}
+
+
 def _classic_problem(key: str) -> Dict[str, Any]:
     c = CLASSICS[key]
     return {
@@ -588,8 +598,11 @@ class PracticeTutor:
         user = (
             LEVEL_INSTRUCTIONS.get(level, "")
             + f"PROBLEM:\n{problem['text'][:1500]}\n\n"
-            + f"REFERENCE SOLUTION (private):\n{problem.get('solution', '')[:1800]}\n"
-            + f"REFERENCE ANSWER (private): {problem.get('answer', '')}\n\n"
+            + (f"REFERENCE SOLUTION (private):\n{problem.get('solution', '')[:1800]}\n"
+               f"REFERENCE ANSWER (private): {problem.get('answer', '')}\n\n"
+               if problem.get("solution") else
+               "REFERENCE SOLUTION: none. The student brought this problem; solve it yourself, "
+               "carefully and privately, before judging their boxes.\n\n")
             + "STUDENT'S BOXES:\n"
             + f"WANT: {boxes.get('want', '')[:600]}\n"
             + f"HAVE: {boxes.get('have', '')[:1000]}\n"

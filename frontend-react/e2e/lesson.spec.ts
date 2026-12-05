@@ -1,8 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("Learn tab shows the lesson builder", async ({ page }) => {
-  await page.goto("/app/");
-  // Learn is the default tab.
+  await page.goto("/app/#learn");
   await expect(page.locator(".lesson-bar input")).toBeVisible();
   await expect(page.locator("button.send", { hasText: "Build Lesson" })).toBeVisible();
   await expect(page.locator(".lesson select")).toBeVisible();
@@ -11,7 +10,7 @@ test("Learn tab shows the lesson builder", async ({ page }) => {
 // Full build hits the local LLM (slow); give it room.
 test("builds a lesson and renders scenes with KaTeX", async ({ page }) => {
   test.setTimeout(180_000);
-  await page.goto("/app/");
+  await page.goto("/app/#learn");
   await page.locator(".lesson-bar input").fill("the Pythagorean theorem");
   await page.locator("button.send", { hasText: "Build Lesson" }).click();
 

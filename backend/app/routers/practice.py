@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from ..ai.practice import AREAS, DIFFICULTY_LEVELS, SOURCES, PracticeTutor, ProblemFeed, prerequisites
+from ..ai.practice import AREAS, DIFFICULTY_LEVELS, SOURCES, PracticeTutor, ProblemFeed, custom_problem, prerequisites
 from ..db import PracticeAttempt, User, get_db
 from ..deps import get_learner
 
@@ -46,6 +46,8 @@ class Boxes(BaseModel):
 
 class ReviewRequest(BaseModel):
     problem_id: str = Field(..., max_length=200)
+    # Only for the learner's own problems (id "custom/..."), which no feed can re-fetch.
+    problem_text: str = Field("", max_length=1500)
     area: str = Field("all", pattern="^(want|have|plan|execute|all)$")
     boxes: Boxes
     level: str = "teen"
@@ -161,11 +163,12 @@ _prereq_cache: Dict[str, List[Dict[str, object]]] = {}
 
 
 @router.get("/api/practice/prereqs", response_model=List[Prereq])
-async def practice_prereqs(problem_id: str, level: str = "teen") -> List[Prereq]:
-    """What to know before starting — shown as a hint, so it never names the method's steps."""
+async def practice_prereqs(problem_id: str, level: str = "teen", text: str = "") -> List[Prereq]:
+    """What to know before starting — shown as a hint, so it never names the method's steps.
+    `text` carries the learner's own problem (id "custom/...")."""
     key = f"{problem_id}|{level}"
     if key not in _prereq_cache:
-        problem = await asyncio.to_thread(feed.get, problem_id)
+        problem = custom_problem(problem_id, text[:1500]) or await asyncio.to_thread(feed.get, problem_id)
         if not problem:
             raise HTTPException(status_code=404, detail="Problem not found.")
         _prereq_cache[key] = await asyncio.to_thread(prerequisites, problem, tutor._engine, level)
@@ -180,7 +183,7 @@ async def practice_review(
     user: Optional[User] = Depends(get_learner),
     db: Session = Depends(get_db),
 ) -> ReviewResponse:
-    problem = await asyncio.to_thread(feed.get, payload.problem_id)
+    problem = custom_problem(payload.problem_id, payload.problem_text) or await asyncio.to_thread(feed.get, payload.problem_id)
     if not problem:
         raise HTTPException(status_code=404, detail="That problem could not be found again; load a new one.")
     final = payload.area == "all"
@@ -214,7 +217,8 @@ def _record_mastery(db: Session, user: Optional[User], problem: dict, level: str
     uid = user.id if user else None
     concepts = [(p.get("concept_name") or p["concept"], p.get("concept_id"))
                 for p in _prereq_cache.get(f"{problem['id']}|{level}", [])]
-    concepts.append((problem.get("subject") or "", None))
+    if problem.get("subject"):  # a learner's own problem has none
+        concepts.append((problem["subject"], None))
     seen = set()
     for name, cid in concepts:
         key = mastery.resolve(name, cid)["key"] if name or cid else None

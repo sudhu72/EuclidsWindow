@@ -16,6 +16,7 @@ import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { useLevel } from "./level";
 import { checkRecall, recordEvent } from "./learningApi";
 import { SaveCard } from "./SaveCard";
+import { voice } from "./voice";
 
 const TYPE_ICON: Record<string, string> = { explain: "📖", example: "🧮", quiz: "❓" };
 const LEVELS = ["kids", "teen", "college", "adult"];
@@ -249,6 +250,8 @@ function AskBox({
   placeholder,
   onAnswer,
   onExchange,
+  thread = false,
+  autoSpeak = false,
 }: {
   context: string;
   level: string;
@@ -256,6 +259,10 @@ function AskBox({
   placeholder?: string;
   onAnswer?: (text: string) => void;
   onExchange?: (q: string, a: string) => void;
+  /** The parent shows finished exchanges as a thread; this box shows only the one streaming. */
+  thread?: boolean;
+  /** Read each finished answer aloud (for learners who listen rather than read). */
+  autoSpeak?: boolean;
 }) {
   const [q, setQ] = useState("");
   const [answer, setAnswer] = useState("");
@@ -290,6 +297,11 @@ function AskBox({
       );
       onAnswer?.(full);
       onExchange?.(text, full);
+      if (autoSpeak && full) void voice.speak(full);
+      if (thread) {
+        setAnswer("");
+        setQ("");
+      }
     } catch (e) {
       setAnswer(`⚠️ ${(e as Error).message}`);
     } finally {
@@ -363,9 +375,12 @@ function AskBox({
 export default function Lesson({
   seedTopic,
   onSeedUsed,
+  askMode = false,
 }: {
   seedTopic?: string | null;
   onSeedUsed?: () => void;
+  /** Open straight into Ask (where the old Chat tab's links now land). */
+  askMode?: boolean;
 }) {
   const [topic, setTopic] = useState("");
   const [level, setLevel] = useLevel();
@@ -375,7 +390,25 @@ export default function Lesson({
   const [idx, setIdx] = useState(0);
   const [building, setBuilding] = useState(false);
   const [lastAnswer, setLastAnswer] = useState("");
-  const [justAsk, setJustAsk] = useState(false);
+  const [justAsk, setJustAsk] = useState(askMode);
+  useEffect(() => {
+    if (askMode) setJustAsk(true);
+  }, [askMode]);
+  const [readAloud, setReadAloud] = useState(() => {
+    try {
+      return localStorage.getItem("ew.readAloud") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleReadAloud = () => {
+    const next = !readAloud;
+    setReadAloud(next);
+    if (!next) voice.cancel();
+    try {
+      localStorage.setItem("ew.readAloud", next ? "1" : "0");
+    } catch { /* remembered for this visit only */ }
+  };
   const [probing, setProbing] = useState(false);
   const [prior, setPrior] = useState<ProbeAssessment | null>(null);
   // One context session per visit: the tutor keeps the thread across questions,
@@ -478,7 +511,7 @@ export default function Lesson({
           disabled={building}
           title="Ask the tutor without building a whole lesson"
         >
-          Just ask
+          Ask
         </button>
         <button
           className={`btn-ghost${prior ? " active" : ""}`}
@@ -522,18 +555,40 @@ export default function Lesson({
 
       {!lesson && !building && justAsk && (
         <div className="lesson-body">
-          <h3 className="lesson-title">Ask the tutor</h3>
+          <div className="ask-head">
+            <h3 className="lesson-title">Ask the tutor</h3>
+            <label className="ask-aloud" title="Read each answer aloud as soon as it finishes">
+              <input type="checkbox" checked={readAloud} onChange={toggleReadAloud} /> 🔊 Read answers aloud
+            </label>
+          </div>
           <p className="dsub">
-            A direct question, no lesson scaffolding. Build a lesson above whenever you want the
-            full walkthrough.
+            A direct conversation, no lesson scaffolding. Type or tap 🎤 to talk. Build a lesson above
+            whenever you want the full walkthrough.
           </p>
+          <div className="ask-thread">
+            {qa.map((m, i) =>
+              m.role === "user" ? (
+                <div key={i} className="bubble user">{m.content}</div>
+              ) : (
+                <div key={i} className="bubble assistant ask-answer">
+                  <Markdown>{m.content}</Markdown>
+                  <SpeakButton text={m.content} />
+                  {!m.content.startsWith("⚠️") && (
+                    <SaveCard question={qa[i - 1]?.content || ""} answer={m.content} topic={qa[i - 1]?.content.slice(0, 200) || ""} source="chat" sourceRef={sessionId} />
+                  )}
+                </div>
+              )
+            )}
+          </div>
           <AskBox
             context=""
             level={level}
             sessionId={sessionId}
-            placeholder="Ask anything, e.g. why does a determinant measure area?"
+            placeholder={qa.length ? "Ask a follow-up…" : "Ask anything, e.g. why does a determinant measure area?"}
             onAnswer={setLastAnswer}
             onExchange={recordExchange}
+            thread
+            autoSpeak={readAloud}
           />
           <VizPanel topic={topic || lastAnswer.slice(0, 80)} answerText={lastAnswer} />
           {lastAnswer.trim() && (

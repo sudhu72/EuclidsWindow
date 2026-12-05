@@ -68,8 +68,14 @@ export async function nextProblem(source: string, level: string, difficulty: str
   return get(`/api/practice/next?${q}`);
 }
 
-export async function fetchPrereqs(problemId: string, level: string): Promise<Prereq[]> {
-  return get(`/api/practice/prereqs?${new URLSearchParams({ problem_id: problemId, level })}`);
+export async function fetchPrereqs(problemId: string, level: string, text = ""): Promise<Prereq[]> {
+  return get(`/api/practice/prereqs?${new URLSearchParams({ problem_id: problemId, level, text })}`);
+}
+
+/** The learner's own problem, solved in the same grid (no answer key). */
+export function ownProblem(text: string): Problem {
+  const id = `custom/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  return { id, source: "custom", source_label: "Your own problem", source_url: "", subject: "", difficulty: "", text };
 }
 
 export async function fetchProgress(): Promise<Progress> {
@@ -78,6 +84,7 @@ export async function fetchProgress(): Promise<Progress> {
 
 export async function review(args: {
   problem_id: string;
+  problem_text?: string;
   area: Area | "all";
   boxes: Boxes;
   level: string;

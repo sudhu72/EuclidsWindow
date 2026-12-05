@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import Chat from "./Chat";
 import Lesson from "./Lesson";
 import Discover from "./Discover";
-import Solve from "./Solve";
 import Practice from "./Practice";
 import Today from "./Today";
 import type { Step } from "./learningApi";
@@ -25,7 +23,7 @@ import Login from "./Login";
 import { useAuth } from "./auth";
 
 type Tab =
-  | "today" | "learn" | "discover" | "solve" | "practice" | "chat" | "labs" | "library" | "notebook"
+  | "today" | "learn" | "discover" | "practice" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
   | "gallery" | "euclid" | "quest" | "settings" | "eval" | "login";
 
@@ -34,9 +32,7 @@ const TABS: [Tab, string][] = [
   ["today", "Today"],
   ["learn", "Learn"],
   ["discover", "Discover"],
-  ["solve", "Solve"],
   ["practice", "Practice"],
-  ["chat", "Chat"],
   ["labs", "Labs"],
   ["library", "Library"],
   ["notebook", "Notebook"],
@@ -66,14 +62,27 @@ const UTILITY: [Tab, string, string][] = [
 const ALL_IDS = new Set<string>([...TABS, ...EXPLORE, ...UTILITY].map(([id]) => id));
 ALL_IDS.add("login");
 
-/** `/app#chat` opens straight into that tab, so links can deep-link here. */
+/**
+ * Retired tabs and where their links land now: Chat became Learn's Ask
+ * mode, Solve became Practice's "Your own problem".
+ */
+const RETIRED: Record<string, Tab> = { chat: "learn", solve: "practice" };
+
+/** `/app#notebook` opens straight into that tab, so links can deep-link here. */
 function tabFromHash(): Tab {
   const id = window.location.hash.replace(/^#/, "");
-  return ALL_IDS.has(id) ? (id as Tab) : "today";
+  return ALL_IDS.has(id) ? (id as Tab) : RETIRED[id] ?? "today";
+}
+
+function retiredFromHash(): string | null {
+  const id = window.location.hash.replace(/^#/, "");
+  return id in RETIRED ? id : null;
 }
 
 export default function App() {
   const [tab, setTabState] = useState<Tab>(tabFromHash);
+  // Arrived by an old #chat / #solve link: open the mode that replaced it.
+  const [askMode, setAskMode] = useState(() => retiredFromHash() === "chat");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -90,7 +99,7 @@ export default function App() {
   useEffect(() => {
     if (tab === "practice") setPracticeOpened(true); // however we got here: click, link or hash
   }, [tab]);
-  const [practiceSeed, setPracticeSeed] = useState<string | null>(null);
+  const [practiceSeed, setPracticeSeed] = useState<string | null>(() => (retiredFromHash() === "solve" ? "own" : null));
   const [returnTo, setReturnTo] = useState<Tab | null>(null);
 
   // A prompt, concept or visualization chosen elsewhere is handed to Learn.
@@ -112,7 +121,12 @@ export default function App() {
   };
 
   useEffect(() => {
-    const onHashChange = () => setTabState(tabFromHash());
+    const onHashChange = () => {
+      const retired = retiredFromHash();
+      if (retired === "chat") setAskMode(true);
+      if (retired === "solve") setPracticeSeed("own");
+      setTabState(tabFromHash());
+    };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
@@ -238,12 +252,8 @@ export default function App() {
         )}
         {tab === "practice" ? null : tab === "today" ? (
           <Today onStep={onStep} />
-        ) : tab === "chat" ? (
-          <Chat />
         ) : tab === "discover" ? (
           <Discover />
-        ) : tab === "solve" ? (
-          <Solve />
         ) : tab === "labs" ? (
           <Labs onAsk={askInLearn} />
         ) : tab === "notebook" ? (
@@ -273,7 +283,7 @@ export default function App() {
         ) : tab === "login" ? (
           <Login onDone={() => setTab("learn")} />
         ) : (
-          <Lesson seedTopic={seedTopic} onSeedUsed={() => setSeedTopic(null)} />
+          <Lesson seedTopic={seedTopic} onSeedUsed={() => setSeedTopic(null)} askMode={askMode} />
         )}
       </main>
     </div>

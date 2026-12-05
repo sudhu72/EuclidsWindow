@@ -4,7 +4,7 @@ import { MicButton, SpeakButton } from "./VoiceControls";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { getLevel, useLevel } from "./level";
 import {
-  fetchPrereqs, fetchProgress, fetchSources, nextProblem, review,
+  fetchPrereqs, fetchProgress, fetchSources, nextProblem, ownProblem, review,
   type Area, type Boxes, type Prereq, type Problem, type Progress, type Review,
 } from "./practiceApi";
 import { AREA_INFO, EXAMPLES, HABITS, LOOP } from "./practiceGuide";
@@ -13,6 +13,13 @@ const AREAS: Area[] = ["want", "have", "plan", "execute"];
 const LEVELS = ["kids", "teen", "college", "adult"];
 const EMPTY: Boxes = { want: "", have: "", plan: "", work: "", answer: "", check: "" };
 const PREFS_KEY = "ew.practice.prefs";
+/** Source value for "bring your own problem" (client-side: nothing to fetch). */
+export const OWN = "own";
+
+/** Own problems have no feed to re-fetch from, so their text rides along. */
+function ownTextOf(p: Problem): string | undefined {
+  return p.source === "custom" ? p.text : undefined;
+}
 
 type Mode = "tutor" | "drill";
 interface Prefs { source: string; difficulty: string; mode: Mode; cover: boolean }
@@ -52,6 +59,19 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
 }) {
   const [prefs, setPrefs] = useState<Prefs>(() => ({ ...loadPrefs(), ...(seedSource ? { source: seedSource } : {}) }));
   const [level, setLevel] = useLevel();
+  const [ownText, setOwnText] = useState("");
+
+  function startOwn() {
+    const p = ownProblem(ownText.trim());
+    setProblem(p);
+    setBoxes(EMPTY);
+    setChecks({});
+    setFinal(null);
+    setRevealed(false);
+    setSeconds(0);
+    setPrereqs(null);
+    fetchPrereqs(p.id, getLevel(), p.text).then(setPrereqs).catch(() => setPrereqs([]));
+  }
   const [sources, setSources] = useState<Record<string, string>>({ mixed: "Mixed (matches your level)" });
   const [problem, setProblem] = useState<Problem | null>(null);
   const [boxes, setBoxes] = useState<Boxes>(EMPTY);
@@ -97,6 +117,16 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
 
   const load = useCallback(
     async (p: Prefs, usePrefetched: boolean) => {
+      if (p.source === OWN) {
+        // Bring your own problem: clear the grid and wait for the learner's text.
+        setProblem(null);
+        setBoxes(EMPTY);
+        setChecks({});
+        setFinal(null);
+        setPrereqs(null);
+        setStatus("");
+        return;
+      }
       setLoading(true);
       setStatus("Fetching a problem…");
       try {
@@ -114,6 +144,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
         setSeconds(0);
         setStatus("");
         fetchPrereqs(next.id, getLevel()).then(setPrereqs).catch(() => setPrereqs([]));
+        setOwnText("");
         prefetch(p); // the stream: the next problem is ready before you ask
       } catch (e) {
         setStatus(`Couldn't fetch a problem: ${(e as Error).message}`);
@@ -146,6 +177,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
     if (level === firstLevel.current) return;
     firstLevel.current = level;
     prefetched.current = null;
+    if (prefs.source === OWN) return; // never discard the learner's own problem
     void load(prefs, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level]);
@@ -163,7 +195,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
     if (!problem || checking) return;
     setChecking(area);
     try {
-      const r = await review({ problem_id: problem.id, area, boxes, level, mode: prefs.mode });
+      const r = await review({ problem_id: problem.id, problem_text: ownTextOf(problem), area, boxes, level, mode: prefs.mode });
       setChecks((c) => ({ ...c, [area]: r.areas[area] }));
     } catch (e) {
       setStatus(`Check failed: ${(e as Error).message}`);
@@ -177,7 +209,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
     setGrading(true);
     setStatus("Your tutor is reviewing all four boxes…");
     try {
-      const r = await review({ problem_id: problem.id, area: "all", boxes, level, mode: prefs.mode, seconds });
+      const r = await review({ problem_id: problem.id, problem_text: ownTextOf(problem), area: "all", boxes, level, mode: prefs.mode, seconds });
       setFinal(r);
       setRevealed(true);
       setStatus("");
@@ -201,6 +233,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
     <div className="lesson practice">
       <div className="lesson-bar">
         <select value={prefs.source} onChange={(e) => changePref("source", e.target.value)} title="Where problems come from">
+          <option value={OWN}>✍️ Your own problem</option>
           {Object.entries(sources).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <select value={prefs.difficulty} onChange={(e) => changePref("difficulty", e.target.value)} title="Difficulty (MATH levels)">
@@ -219,7 +252,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
                   title="Fill all four boxes against the clock, then grade once">Drill</button>
         </div>
         <button className="send" onClick={() => void load(prefs, true)} disabled={loading}>
-          {loading ? "Loading…" : final ? "Next problem →" : "Skip →"}
+          {loading ? "Loading…" : prefs.source === OWN ? "New problem" : final ? "Next problem →" : "Skip →"}
         </button>
         <span className="status">{status}</span>
       </div>
@@ -289,6 +322,29 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
             </div>
           ))}
         </details>
+
+        {!problem && prefs.source === OWN && (
+          <div className="scene pr-own">
+            <h4>✍️ Your own problem</h4>
+            <p className="dsub">
+              Homework, a puzzle, something from a book: paste or dictate it, then work it through the same four
+              boxes. With no answer key, the tutor checks your reasoning instead of a final number.
+            </p>
+            <div className="ask-row">
+              <MicButton onDictate={(t) => setOwnText((v) => (v ? `${v} ${t}` : t))} />
+              <textarea
+                value={ownText}
+                onChange={(e) => setOwnText(e.target.value)}
+                rows={4}
+                placeholder="e.g. How many ways can you make change for a dollar with quarters, dimes and nickels?"
+                aria-label="Your problem"
+              />
+            </div>
+            <div className="nav">
+              <button className="send" onClick={startOwn} disabled={!ownText.trim()}>Start</button>
+            </div>
+          </div>
+        )}
 
         {problem && (
           <>

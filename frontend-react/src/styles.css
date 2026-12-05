@@ -1288,3 +1288,10 @@ body {
 .recall > .link { align-self: flex-start; font-size: 13px; }
 .recall .choice { cursor: default; }
 .recall-judge { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.pr-own { margin-bottom: 10px; }
+.pr-own textarea { flex: 1; padding: 10px 12px; border: 1px solid #d6d3d1; border-radius: 8px; font: inherit; font-size: 14px; resize: vertical; }
+.ask-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ask-head .lesson-title { margin: 0; }
+.ask-aloud { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #57534e; cursor: pointer; }
+.ask-thread { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 14px; }
+.ask-thread .bubble.user { align-self: flex-end; max-width: 80%; }

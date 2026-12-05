@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 // Uses a template-backed topic (Pythagorean) so the render is fast + reliable.
 test("a lesson scene can render an on-demand animation", async ({ page }) => {
   test.setTimeout(300_000);
-  await page.goto("/app/");
+  await page.goto("/app/#learn");
   await page.locator(".lesson-bar input").fill("the Pythagorean theorem");
   await page.locator('button.send:has-text("Build Lesson")').click();
   await page.locator(".scene").waitFor({ timeout: 200_000 });

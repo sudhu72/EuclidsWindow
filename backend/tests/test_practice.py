@@ -147,3 +147,18 @@ def test_missed_problem_comes_back_after_a_day():
         assert practice_router._due_retry(db, None, "mixed", [], chance=0.0) is None
     finally:
         db.close()
+
+
+def test_own_problem_is_reviewed_without_an_answer_key(monkeypatch):
+    engine = _Engine({"areas": {a: {"score": 2, "feedback": "ok"} for a in ("want", "have", "plan", "execute")},
+                      "summary": "s"})
+    monkeypatch.setattr(practice_router, "tutor", PracticeTutor(engine))
+    with TestClient(app) as client:
+        body = {"problem_id": "custom/abc123", "problem_text": "A train goes 120 km in 2 hours. What is its speed?",
+                "area": "all", "boxes": {"want": "speed", "have": "120 km, 2 h", "plan": "d/t", "work": "60", "answer": "60"}}
+        r = client.post("/api/practice/review", json=body)
+        assert r.status_code == 200
+        out = r.json()
+        assert out["answer_correct"] is None and not out["solution"]  # nothing to check against
+        assert "REFERENCE SOLUTION: none" in engine.calls[-1][1]["content"]
+        assert client.post("/api/practice/review", json={**body, "problem_text": ""}).status_code == 404
