@@ -46,3 +46,14 @@ export function recordEvent(concept: string, kind: "quiz", score: number, source
     body: JSON.stringify({ concept, kind, score, source_ref: sourceRef }),
   }).catch(() => {});
 }
+
+/** true / false when a typed answer can be checked mechanically, else null. */
+export async function checkRecall(answer: string, reference: string): Promise<boolean | null> {
+  const resp = await fetch("/api/learning/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ answer, reference }),
+  });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return (await resp.json()).correct;
+}

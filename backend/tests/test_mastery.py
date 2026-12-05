@@ -89,3 +89,12 @@ def test_hooks_record_evidence(monkeypatch):
             if p["id"]:
                 from tests.test_practice import _delete_latest_attempt
                 _delete_latest_attempt(p["id"])
+
+
+def test_recall_check_strips_option_letters_and_defers_on_words():
+    with TestClient(app) as client:
+        post = lambda a, ref: client.post("/api/learning/check", json={"answer": a, "reference": ref}).json()["correct"]
+        assert post("12", "B) 12") is True
+        assert post("about 13", "B) 12") is False
+        assert post("it reflects across zero", "C) Multiplying by -1 flips direction") is None
+        assert post("Multiplying by -1 flips direction", "C) Multiplying by -1 flips direction") is True

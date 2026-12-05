@@ -72,6 +72,26 @@ async def guest_profile(user: Optional[User] = Depends(get_learner)) -> GuestOut
     return GuestOut(guest_id=user.id if user.is_guest else None, logged_in=not user.is_guest)
 
 
+class CheckIn(BaseModel):
+    answer: str = Field(..., max_length=400)
+    reference: str = Field(..., max_length=400)
+
+
+@router.post("/api/learning/check")
+async def learning_check(payload: CheckIn) -> dict:
+    """Does a typed answer match the correct option? true / false when it can
+    be told mechanically (numbers by value, else exact wording), null when the
+    learner should judge for themselves."""
+    import re
+
+    from ..ai.practice import check_answer
+
+    reference = re.sub(r"^\s*\(?[A-Ea-e][).:]\s+", "", payload.reference)  # "B) 12" -> "12"
+    verdict = check_answer(payload.answer, reference)
+    # A wrong *number* is a real miss; a different wording of words is not.
+    return {"correct": verdict if verdict is not False or re.search(r"\d", reference) else None}
+
+
 @router.post("/api/learning/event", status_code=204)
 async def learning_event(payload: EventIn, user: Optional[User] = Depends(get_learner),
                          db: Session = Depends(get_db)) -> None:

@@ -14,7 +14,7 @@ import Scratchpad from "./Scratchpad";
 import { exportLesson } from "./exportLesson";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { useLevel } from "./level";
-import { recordEvent } from "./learningApi";
+import { checkRecall, recordEvent } from "./learningApi";
 import { SaveCard } from "./SaveCard";
 
 const TYPE_ICON: Record<string, string> = { explain: "📖", example: "🧮", quiz: "❓" };
@@ -33,33 +33,105 @@ const STARTERS = [
   "How does modular arithmetic power cryptography?",
 ];
 
+/**
+ * Recall before recognition: for a short answer, the learner writes it before
+ * seeing the options (retrieval builds memory; recognising a choice mostly
+ * doesn't).
+ * Numbers are checked automatically; otherwise they compare their answer with
+ * the correct option and say honestly whether they had it. "Just show me the
+ * options" keeps the plain multiple choice.
+ */
 function Quiz({ scene, topic }: { scene: LessonScene; topic: string }) {
   const [picked, setPicked] = useState<number | null>(null);
+  const [recall, setRecall] = useState("");
   const correct = scene.correct_index ?? 0;
+  const choices = scene.choices || [];
+  // Recall only suits a short answer (a number, a word, a formula); nobody can
+  // reproduce a paragraph-long option from memory, so those go straight to choice.
+  const recallable = (choices[correct] || "").length <= 60;
+  const [mode, setMode] = useState<"recall" | "revealed" | "choices">(recallable ? "recall" : "choices");
+  const [verdict, setVerdict] = useState<boolean | null>(null); // recall result, once known
+
   const pick = (i: number) => {
     setPicked(i);
     recordEvent(topic, "quiz", i === correct ? 1 : 0, "lesson-quiz"); // feeds the Today map
   };
+  const judge = (had: boolean) => {
+    setVerdict(had);
+    recordEvent(topic, "quiz", had ? 1 : 0, "lesson-recall");
+  };
+  async function check() {
+    setMode("revealed");
+    try {
+      const r = await checkRecall(recall, choices[correct] || "");
+      if (r !== null) judge(r);
+    } catch {
+      /* leave it to the learner's own judgement */
+    }
+  }
+
   return (
     <div>
       <p className="q">
         <Markdown>{scene.question || ""}</Markdown>
       </p>
-      <div className="choices">
-        {(scene.choices || []).map((c, i) => {
-          const state = picked === null ? "" : i === correct ? "right" : i === picked ? "wrong" : "";
-          return (
-            <button key={i} className={`choice ${state}`} onClick={() => pick(i)} disabled={picked !== null}>
-              {c}
-            </button>
-          );
-        })}
-      </div>
-      {picked !== null && (
-        <div className="feedback">
-          {picked === correct ? "✅ Correct! " : "❌ Not quite. "}
-          <Markdown>{scene.explanation || ""}</Markdown>
+      {mode === "recall" && (
+        <div className="recall">
+          <label className="set-hint" htmlFor="recall-input">Answer from memory first, before you see the options:</label>
+          <div className="ask-row">
+            <input
+              id="recall-input"
+              value={recall}
+              onChange={(e) => setRecall(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && recall.trim() && void check()}
+              placeholder="Your answer"
+            />
+            <button className="send" onClick={() => void check()} disabled={!recall.trim()}>Check</button>
+          </div>
+          <button className="link" onClick={() => setMode("choices")}>Just show me the options</button>
         </div>
+      )}
+      {mode === "revealed" && (
+        <div className="recall">
+          <div className="choices">
+            {choices.map((c, i) => (
+              <div key={i} className={`choice ${i === correct ? "right" : ""}`}>{c}</div>
+            ))}
+          </div>
+          <p className="set-hint">You wrote: <em>{recall}</em></p>
+          {verdict === null ? (
+            <div className="recall-judge">
+              <span>Did you have it?</span>
+              <button className="btn" onClick={() => judge(true)}>Yes, same idea</button>
+              <button className="btn" onClick={() => judge(false)}>No, I missed it</button>
+            </div>
+          ) : (
+            <div className="feedback">
+              {verdict ? "✅ Recalled it. That's the strongest kind of practice. " : "❌ Not this time; seeing why is the point. "}
+              <Markdown>{scene.explanation || ""}</Markdown>
+            </div>
+          )}
+        </div>
+      )}
+      {mode === "choices" && (
+        <>
+          <div className="choices">
+            {choices.map((c, i) => {
+              const state = picked === null ? "" : i === correct ? "right" : i === picked ? "wrong" : "";
+              return (
+                <button key={i} className={`choice ${state}`} onClick={() => pick(i)} disabled={picked !== null}>
+                  {c}
+                </button>
+              );
+            })}
+          </div>
+          {picked !== null && (
+            <div className="feedback">
+              {picked === correct ? "✅ Correct! " : "❌ Not quite. "}
+              <Markdown>{scene.explanation || ""}</Markdown>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -528,7 +600,7 @@ export default function Lesson({
                 </button>
               </div>
             ) : scene.type === "quiz" ? (
-              <Quiz scene={scene} topic={lesson.topic} />
+              <Quiz key={idx} scene={scene} topic={lesson.topic} />
             ) : (
               <>
                 <Markdown>{scene.narration || ""}</Markdown>

@@ -1283,3 +1283,8 @@ body {
 .pr-retry { margin: 4px 0 8px; padding: 6px 10px; font-size: 13px; background: #eff6ff; border-left: 3px solid #3b82f6; border-radius: 4px; }
 .lib-web { margin-top: 18px; }
 .lib-web > summary { font-weight: 600; }
+.recall { display: flex; flex-direction: column; gap: 8px; }
+.recall .set-hint { margin: 0; }
+.recall > .link { align-self: flex-start; font-size: 13px; }
+.recall .choice { cursor: default; }
+.recall-judge { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
