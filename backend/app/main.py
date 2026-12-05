@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -224,6 +225,20 @@ context_service = ContextWindowService(persist_dir=str(BASE_DIR / "data" / "cont
 
 app.add_middleware(MetricsMiddleware)
 app.add_middleware(RateLimitMiddleware)
+# Compress responses (the React bundle is ~1.4 MB raw, ~0.4 MB gzipped).
+# Starlette skips text/event-stream, so streamed tutor answers stay live.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+@app.middleware("http")
+async def cache_hashed_assets(request: Request, call_next):
+    """Vite fingerprints every asset file name, so a file at a given URL never
+    changes: let browsers keep it for a year instead of re-checking each load.
+    index.html stays no-cache, so a new build is picked up immediately."""
+    response = await call_next(request)
+    if request.url.path.startswith("/app/assets/") and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
 
 
 @app.middleware("http")

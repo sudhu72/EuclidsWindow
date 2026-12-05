@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import Lesson from "./Lesson";
 import Discover from "./Discover";
 import Practice from "./Practice";
@@ -6,21 +6,24 @@ import Today from "./Today";
 import type { Step } from "./learningApi";
 import { LEVELS, useLevel } from "./level";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
-import Library from "./Library";
-import Notebook from "./Notebook";
-import Labs from "./Labs";
-import Settings from "./Settings";
-import Evaluation from "./Evaluation";
-import Symbols from "./Symbols";
-import Resources from "./Resources";
-import Prompts from "./Prompts";
-import ConceptGraph from "./ConceptGraph";
-import MathMap from "./MathMap";
-import Gallery from "./Gallery";
-import Euclid from "./Euclid";
-import Quest from "./Quest";
-import Login from "./Login";
 import { useAuth } from "./auth";
+
+// Core destinations ship in the main bundle; everything else loads the first
+// time it is opened, so the first page load stays small on a phone.
+const Library = lazy(() => import("./Library"));
+const Notebook = lazy(() => import("./Notebook"));
+const Labs = lazy(() => import("./Labs"));
+const Settings = lazy(() => import("./Settings"));
+const Evaluation = lazy(() => import("./Evaluation"));
+const Symbols = lazy(() => import("./Symbols"));
+const Resources = lazy(() => import("./Resources"));
+const Prompts = lazy(() => import("./Prompts"));
+const ConceptGraph = lazy(() => import("./ConceptGraph"));
+const MathMap = lazy(() => import("./MathMap"));
+const Gallery = lazy(() => import("./Gallery"));
+const Euclid = lazy(() => import("./Euclid"));
+const Quest = lazy(() => import("./Quest"));
+const Login = lazy(() => import("./Login"));
 
 type Tab =
   | "today" | "learn" | "discover" | "practice" | "labs" | "library" | "notebook"
@@ -104,16 +107,28 @@ export default function App() {
 
   // A prompt, concept or visualization chosen elsewhere is handed to Learn.
   const [seedTopic, setSeedTopic] = useState<string | null>(null);
-  const askInLearn = (question: string) => {
+  const [seedProbe, setSeedProbe] = useState(false);
+  const askInLearn = (question: string, probeFirst = false) => {
     setSeedTopic(question);
+    setSeedProbe(probeFirst);
     setTab("learn");
   };
   const learnFromPractice = (question: string) => {
     askInLearn(question);
     setReturnTo("practice");
   };
+  /** From a finished lesson to problems on the same idea. */
+  const practiseTopic = async (topic: string) => {
+    let source = "mixed";
+    try {
+      const r = await fetch(`/api/practice/stream-for?${new URLSearchParams({ topic })}`);
+      if (r.ok) source = (await r.json()).source || "mixed";
+    } catch { /* the mixed stream still works */ }
+    setPracticeSeed(source);
+    setTab("practice");
+  };
   const onStep = (step: Step) => {
-    if (step.tab === "learn" && step.topic) askInLearn(step.topic);
+    if (step.tab === "learn" && step.topic) askInLearn(step.topic, step.kind === "probe");
     else if (step.tab === "practice") {
       setPracticeSeed(step.source || null);
       setTab("practice");
@@ -137,7 +152,14 @@ export default function App() {
     const onDown = (e: MouseEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        menuRef.current?.querySelector<HTMLElement>("button")?.focus(); // back to "Explore"
+      }
+    };
+    // Keyboard users land on the first item.
+    menuRef.current?.querySelector<HTMLElement>(".tab-menu-item")?.focus();
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -162,7 +184,7 @@ export default function App() {
         <div className="brand">Euclid&rsquo;s Window</div>
         <nav className="tabs">
           {TABS.map(([id, label]) => (
-            <button key={id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)}>
+            <button key={id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined}>
               {label}
             </button>
           ))}
@@ -178,10 +200,24 @@ export default function App() {
               <span className={`tab-caret ${menuOpen ? "open" : ""}`} aria-hidden="true" />
             </button>
             {menuOpen && (
-              <div className="tab-menu-list">
+              <div
+                className="tab-menu-list"
+                role="menu"
+                aria-label="Explore"
+                onKeyDown={(e) => {
+                  // Arrow keys move through the items; Home/End jump; focus wraps.
+                  const items = [...e.currentTarget.querySelectorAll<HTMLElement>(".tab-menu-item")];
+                  const at = items.indexOf(document.activeElement as HTMLElement);
+                  const go = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
+                  if (go === undefined) return;
+                  e.preventDefault();
+                  items[(go + items.length) % items.length]?.focus();
+                }}
+              >
                 {EXPLORE.map(([id, label, icon]) => (
                   <button
                     key={id}
+                    role="menuitem"
                     className={`tab-menu-item ${tab === id ? "on" : ""}`}
                     onClick={() => setTab(id)}
                   >
@@ -250,6 +286,7 @@ export default function App() {
             ↩ Back to your problem
           </button>
         )}
+        <Suspense fallback={<div className="status" role="status">Loading…</div>}>
         {tab === "practice" ? null : tab === "today" ? (
           <Today onStep={onStep} />
         ) : tab === "discover" ? (
@@ -283,8 +320,9 @@ export default function App() {
         ) : tab === "login" ? (
           <Login onDone={() => setTab("learn")} />
         ) : (
-          <Lesson seedTopic={seedTopic} onSeedUsed={() => setSeedTopic(null)} askMode={askMode} />
+          <Lesson seedTopic={seedTopic} seedProbe={seedProbe} onSeedUsed={() => setSeedTopic(null)} askMode={askMode} onPractice={(t) => void practiseTopic(t)} />
         )}
+        </Suspense>
       </main>
     </div>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { discover, type Discovery } from "./discoverApi";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
+import { announce } from "./announce";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import { useLevel } from "./level";
 
@@ -46,8 +47,10 @@ export default function Discover() {
       const d = await discover(q, level);
       setData(d);
       setStatus("");
+      announce(`Discovery path ready for ${q}. It has stages from what you already know to deriving the rule yourself.`);
     } catch (e) {
       setStatus(`Discovery failed: ${(e as Error).message}`);
+      announce(`Discovery failed: ${(e as Error).message}`, true);
     } finally {
       setBusy(false);
     }

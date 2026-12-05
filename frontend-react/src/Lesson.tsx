@@ -17,6 +17,7 @@ import { useLevel } from "./level";
 import { checkRecall, recordEvent } from "./learningApi";
 import { SaveCard } from "./SaveCard";
 import { voice } from "./voice";
+import { announce, focusNew, plainText } from "./announce";
 
 const TYPE_ICON: Record<string, string> = { explain: "📖", example: "🧮", quiz: "❓" };
 const LEVELS = ["kids", "teen", "college", "adult"];
@@ -55,14 +56,17 @@ function Quiz({ scene, topic }: { scene: LessonScene; topic: string }) {
 
   const pick = (i: number) => {
     setPicked(i);
+    announce(i === correct ? `Correct. ${plainText(scene.explanation || "", 300)}` : `Not quite. The answer is ${plainText(choices[correct] || "", 200)}. ${plainText(scene.explanation || "", 300)}`);
     recordEvent(topic, "quiz", i === correct ? 1 : 0, "lesson-quiz"); // feeds the Today map
   };
   const judge = (had: boolean) => {
     setVerdict(had);
+    announce(`${had ? "Recalled it." : "Missed this time."} ${plainText(scene.explanation || "", 300)}`);
     recordEvent(topic, "quiz", had ? 1 : 0, "lesson-recall");
   };
   async function check() {
     setMode("revealed");
+    announce(`The answer is ${plainText(choices[correct] || "", 200)}. Did you have it?`);
     try {
       const r = await checkRecall(recall, choices[correct] || "");
       if (r !== null) judge(r);
@@ -145,11 +149,14 @@ function ProbeCheck({
   level,
   onDone,
   onClose,
+  onBuild,
 }: {
   topic: string;
   level: string;
   onDone: (a: ProbeAssessment) => void;
   onClose: () => void;
+  /** Go straight on to the lesson, built on what the check found. */
+  onBuild?: () => void;
 }) {
   const [probes, setProbes] = useState<Probe[] | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -222,6 +229,11 @@ function ProbeCheck({
           {result.known.length ? ` (${result.known.join(", ")})` : ""}
           {result.gaps.length ? `, review ${result.gaps.join(" and ")} first` : ""}
           {result.misconceptions.length ? ", and tackle the tempting wrong answer head-on" : ""}.
+          {onBuild && (
+            <div className="nav">
+              <button className="send" onClick={onBuild}>Build my lesson →</button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -269,6 +281,7 @@ function AskBox({
   const [meta, setMeta] = useState<TutorMeta | null>(null);
   const [aids, setAids] = useState<TutorAids | null>(null);
   const [busy, setBusy] = useState(false);
+  const answerRef = useRef<HTMLDivElement>(null);
 
   async function ask(override?: string) {
     const text = (override ?? q).trim();
@@ -298,12 +311,15 @@ function AskBox({
       onAnswer?.(full);
       onExchange?.(text, full);
       if (autoSpeak && full) void voice.speak(full);
+      else announce(`Answer ready. ${plainText(full)}`);
+      if (!thread) window.setTimeout(() => focusNew(answerRef.current), 0);
       if (thread) {
         setAnswer("");
         setQ("");
       }
     } catch (e) {
       setAnswer(`⚠️ ${(e as Error).message}`);
+      announce(`The tutor couldn't answer: ${(e as Error).message}`, true);
     } finally {
       setBusy(false);
     }
@@ -335,7 +351,7 @@ function AskBox({
         </button>
       </form>
       {answer && (
-        <div className="bubble assistant ask-answer">
+        <div className="bubble assistant ask-answer" ref={answerRef} aria-label="Tutor's answer">
           <Markdown>{answer}</Markdown>
           <SpeakButton text={answer} />
           {meta && (
@@ -374,10 +390,16 @@ function AskBox({
 
 export default function Lesson({
   seedTopic,
+  seedProbe = false,
   onSeedUsed,
   askMode = false,
+  onPractice,
 }: {
+  /** Hand the lesson's topic to Practice (problems on the same idea). */
+  onPractice?: (topic: string) => void;
   seedTopic?: string | null;
+  /** Open the "Check what I know" questions for the seed instead of building at once. */
+  seedProbe?: boolean;
   onSeedUsed?: () => void;
   /** Open straight into Ask (where the old Chat tab's links now land). */
   askMode?: boolean;
@@ -415,6 +437,11 @@ export default function Lesson({
   // and Reset starts a clean one.
   const [sessionId, setSessionId] = useState(() => `learn-${Date.now().toString(36)}`);
   const [qa, setQa] = useState<{ role: string; content: string }[]>([]);
+  const threadRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The newest answer takes focus so a screen reader reads it next.
+    if (qa.length) focusNew(threadRef.current?.querySelector<HTMLElement>(".bubble.assistant:last-of-type") ?? null);
+  }, [qa.length]);
   const [sessionCount, setSessionCount] = useState(0);
 
   const recordExchange = (question: string, answer: string) => {
@@ -443,8 +470,10 @@ export default function Lesson({
       setScenes(built.scenes.slice());
       setIdx(0);
       setStatus("");
+      announce(`Lesson ready: ${built.title}. ${built.sections.length} scenes. Use Next to move through them.`);
     } catch (e) {
       setStatus(`Lesson failed: ${(e as Error).message}`);
+      announce(`Lesson failed: ${(e as Error).message}`, true);
     } finally {
       setBuilding(false);
     }
@@ -457,7 +486,8 @@ export default function Lesson({
     if (!seedTopic || seedRef.current === seedTopic) return;
     seedRef.current = seedTopic;
     setTopic(seedTopic);
-    void build(seedTopic);
+    if (seedProbe) setProbing(true);
+    else void build(seedTopic);
     onSeedUsed?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seedTopic]);
@@ -475,6 +505,7 @@ export default function Lesson({
       setStatus("");
     } catch (e) {
       setStatus(`Scene failed: ${(e as Error).message}`);
+      announce(`Scene failed: ${(e as Error).message}`, true);
     }
   }
 
@@ -546,6 +577,7 @@ export default function Lesson({
           topic={topic.trim()}
           level={level}
           onClose={() => setProbing(false)}
+          onBuild={() => void build()}
           onDone={(a) => {
             setPrior(a);
             setLevel(a.level);
@@ -565,7 +597,7 @@ export default function Lesson({
             A direct conversation, no lesson scaffolding. Type or tap 🎤 to talk. Build a lesson above
             whenever you want the full walkthrough.
           </p>
-          <div className="ask-thread">
+          <div className="ask-thread" ref={threadRef} aria-label="Conversation with the tutor">
             {qa.map((m, i) =>
               m.role === "user" ? (
                 <div key={i} className="bubble user">{m.content}</div>
@@ -697,6 +729,17 @@ export default function Lesson({
               Next →
             </button>
           </div>
+
+          {onPractice && idx >= lesson.sections.length - 1 && (
+            <section className="lesson-next" aria-labelledby="lesson-next-h">
+              <h4 id="lesson-next-h">Now try it yourself</h4>
+              <p className="set-hint">
+                Understanding sticks when you use it. Work a couple of problems on this idea in the Want / Have /
+                Plan / Execute grid.
+              </p>
+              <button className="send" onClick={() => onPractice(lesson.topic)}>Practise problems on this →</button>
+            </section>
+          )}
 
           <AskBox
             context={context}

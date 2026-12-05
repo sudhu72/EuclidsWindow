@@ -1295,3 +1295,33 @@ body {
 .ask-aloud { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #57534e; cursor: pointer; }
 .ask-thread { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 14px; }
 .ask-thread .bubble.user { align-self: flex-end; max-width: 80%; }
+
+/* --- Accessibility ------------------------------------------------------ */
+/* Visually hidden but read by screen readers (live regions, extra labels). */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+/* A visible focus ring on everything you can reach with the keyboard, not
+   only the header tabs. Mouse clicks don't show it (focus-visible). */
+:where(button, a, input, select, textarea, summary, video, [tabindex]):focus-visible {
+  outline: 2px solid #b45309; outline-offset: 2px; border-radius: 6px;
+}
+.topbar :where(button, a, select):focus-visible { outline-color: #d9a62e; }
+/* New content that receives focus for screen readers needs no ring. */
+[tabindex="-1"]:focus { outline: none; }
+/* Respect "reduce motion": no animated menus, transitions or smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+}
+.welcome { border: 1px solid var(--accent); border-radius: 12px; background: #fff7ed; padding: 16px 18px; }
+.welcome h3 { margin: 0 0 6px; }
+.welcome .set-hint { margin: 0 0 10px; }
+.welcome .chips { margin: 10px 0 0; }
+.welcome .nav { margin: 12px 0 0; flex-wrap: wrap; }
+.lesson-next { margin: 6px 0 16px; padding: 14px 16px; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 10px; }
+.lesson-next h4 { margin: 0 0 4px; }
+.lesson-next .set-hint { margin: 0 0 10px; }

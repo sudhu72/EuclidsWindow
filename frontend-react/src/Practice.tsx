@@ -8,6 +8,7 @@ import {
   type Area, type Boxes, type Prereq, type Problem, type Progress, type Review,
 } from "./practiceApi";
 import { AREA_INFO, EXAMPLES, HABITS, LOOP } from "./practiceGuide";
+import { announce, focusNew, plainText } from "./announce";
 
 const AREAS: Area[] = ["want", "have", "plan", "execute"];
 const LEVELS = ["kids", "teen", "college", "adult"];
@@ -136,6 +137,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
         const next = await pending;
         seen.current = [...seen.current, next.id];
         setProblem(next);
+        announce(`New problem${next.note ? ", a second try" : ""}: ${plainText(next.text, 300)}`);
         setBoxes(EMPTY);
         setChecks({});
         setFinal(null);
@@ -148,6 +150,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
         prefetch(p); // the stream: the next problem is ready before you ask
       } catch (e) {
         setStatus(`Couldn't fetch a problem: ${(e as Error).message}`);
+        announce(`Couldn't fetch a problem: ${(e as Error).message}`, true);
       } finally {
         setLoading(false);
       }
@@ -197,8 +200,11 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
     try {
       const r = await review({ problem_id: problem.id, problem_text: ownTextOf(problem), area, boxes, level, mode: prefs.mode });
       setChecks((c) => ({ ...c, [area]: r.areas[area] }));
+      const a = r.areas[area];
+      if (a) announce(`${AREA_INFO[area].title}: ${a.score} of 3. ${plainText(a.feedback, 300)}`);
     } catch (e) {
       setStatus(`Check failed: ${(e as Error).message}`);
+      announce(`Check failed: ${(e as Error).message}`, true);
     } finally {
       setChecking(null);
     }
@@ -211,11 +217,16 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
     try {
       const r = await review({ problem_id: problem.id, problem_text: ownTextOf(problem), area: "all", boxes, level, mode: prefs.mode, seconds });
       setFinal(r);
+      const total = AREAS.reduce((n, k) => n + (r.areas[k]?.score ?? 0), 0);
+      const verdict = r.answer_correct === true ? " Answer correct." : r.answer_correct === false ? " The answer differs from the reference." : "";
+      announce(`Grid score ${total} of 12.${verdict} ${plainText(r.summary || "", 300)}`);
+      window.setTimeout(() => focusNew(document.querySelector<HTMLElement>(".pr-final h4")), 0);
       setRevealed(true);
       setStatus("");
       refreshProgress();
     } catch (e) {
       setStatus(`Grading failed: ${(e as Error).message}`);
+      announce(`Grading failed: ${(e as Error).message}`, true);
     } finally {
       setGrading(false);
     }
