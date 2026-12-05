@@ -13,6 +13,8 @@ import VizPanel from "./VizPanel";
 import Scratchpad from "./Scratchpad";
 import { exportLesson } from "./exportLesson";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
+import { useLevel } from "./level";
+import { recordEvent } from "./learningApi";
 import { SaveCard } from "./SaveCard";
 
 const TYPE_ICON: Record<string, string> = { explain: "📖", example: "🧮", quiz: "❓" };
@@ -31,9 +33,13 @@ const STARTERS = [
   "How does modular arithmetic power cryptography?",
 ];
 
-function Quiz({ scene }: { scene: LessonScene }) {
+function Quiz({ scene, topic }: { scene: LessonScene; topic: string }) {
   const [picked, setPicked] = useState<number | null>(null);
   const correct = scene.correct_index ?? 0;
+  const pick = (i: number) => {
+    setPicked(i);
+    recordEvent(topic, "quiz", i === correct ? 1 : 0, "lesson-quiz"); // feeds the Today map
+  };
   return (
     <div>
       <p className="q">
@@ -43,7 +49,7 @@ function Quiz({ scene }: { scene: LessonScene }) {
         {(scene.choices || []).map((c, i) => {
           const state = picked === null ? "" : i === correct ? "right" : i === picked ? "wrong" : "";
           return (
-            <button key={i} className={`choice ${state}`} onClick={() => setPicked(i)} disabled={picked !== null}>
+            <button key={i} className={`choice ${state}`} onClick={() => pick(i)} disabled={picked !== null}>
               {c}
             </button>
           );
@@ -290,7 +296,7 @@ export default function Lesson({
   onSeedUsed?: () => void;
 }) {
   const [topic, setTopic] = useState("");
-  const [level, setLevel] = useState("teen");
+  const [level, setLevel] = useLevel();
   const [status, setStatus] = useState("");
   const [lesson, setLesson] = useState<LessonBuild | null>(null);
   const [scenes, setScenes] = useState<(LessonScene | null)[]>([]);
@@ -523,7 +529,7 @@ export default function Lesson({
                 </button>
               </div>
             ) : scene.type === "quiz" ? (
-              <Quiz scene={scene} />
+              <Quiz scene={scene} topic={lesson.topic} />
             ) : (
               <>
                 <Markdown>{scene.narration || ""}</Markdown>

@@ -3,6 +3,7 @@ import { GALLERY, GALLERY_BASE, type GalleryItem } from "./cogitoData";
 import { streamTutor } from "./api";
 import Markdown from "./Markdown";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
+import { useLevel } from "./level";
 
 const LEVELS = ["kids", "teen", "college", "adult"];
 
@@ -60,7 +61,7 @@ function LevelExplain({ item, level }: { item: GalleryItem; level: string }) {
 export default function Gallery({ onAsk }: { onAsk: (question: string) => void }) {
   const [open, setOpen] = useState<GalleryItem | null>(null);
   const [query, setQuery] = useState("");
-  const [level, setLevel] = useState("teen");
+  const [level, setLevel] = useLevel();
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();

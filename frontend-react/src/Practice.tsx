@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "./Markdown";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
+import { getLevel, useLevel } from "./level";
 import {
   fetchPrereqs, fetchProgress, fetchSources, nextProblem, review,
   type Area, type Boxes, type Prereq, type Problem, type Progress, type Review,
@@ -14,10 +15,10 @@ const EMPTY: Boxes = { want: "", have: "", plan: "", work: "", answer: "", check
 const PREFS_KEY = "ew.practice.prefs";
 
 type Mode = "tutor" | "drill";
-interface Prefs { source: string; difficulty: string; level: string; mode: Mode; cover: boolean }
+interface Prefs { source: string; difficulty: string; mode: Mode; cover: boolean }
 
 function loadPrefs(): Prefs {
-  const base: Prefs = { source: "mixed", difficulty: "any", level: "teen", mode: "tutor", cover: true };
+  const base: Prefs = { source: "mixed", difficulty: "any", mode: "tutor", cover: true };
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") };
   } catch {
@@ -43,8 +44,14 @@ function fmtTime(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export default function Practice({ onAsk }: { onAsk: (q: string) => void }) {
-  const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+export default function Practice({ onAsk, seedSource, onSeedUsed }: {
+  onAsk: (q: string) => void;
+  /** A stream chosen elsewhere (the Today screen), e.g. "focus" for weak spots. */
+  seedSource?: string | null;
+  onSeedUsed?: () => void;
+}) {
+  const [prefs, setPrefs] = useState<Prefs>(() => ({ ...loadPrefs(), ...(seedSource ? { source: seedSource } : {}) }));
+  const [level, setLevel] = useLevel();
   const [sources, setSources] = useState<Record<string, string>>({ mixed: "Mixed (matches your level)" });
   const [problem, setProblem] = useState<Problem | null>(null);
   const [boxes, setBoxes] = useState<Boxes>(EMPTY);
@@ -81,7 +88,7 @@ export default function Practice({ onAsk }: { onAsk: (q: string) => void }) {
 
   const prefetch = useCallback(
     (p: Prefs) => {
-      const pending = nextProblem(p.source, p.level, p.difficulty, seen.current);
+      const pending = nextProblem(p.source, getLevel(), p.difficulty, seen.current);
       pending.catch(() => {});
       prefetched.current = pending;
     },
@@ -95,7 +102,7 @@ export default function Practice({ onAsk }: { onAsk: (q: string) => void }) {
       try {
         const pending = usePrefetched && prefetched.current
           ? prefetched.current
-          : nextProblem(p.source, p.level, p.difficulty, seen.current);
+          : nextProblem(p.source, getLevel(), p.difficulty, seen.current);
         const next = await pending;
         seen.current = [...seen.current, next.id];
         setProblem(next);
@@ -106,7 +113,7 @@ export default function Practice({ onAsk }: { onAsk: (q: string) => void }) {
         setRevealed(false);
         setSeconds(0);
         setStatus("");
-        fetchPrereqs(next.id, p.level).then(setPrereqs).catch(() => setPrereqs([]));
+        fetchPrereqs(next.id, getLevel()).then(setPrereqs).catch(() => setPrereqs([]));
         prefetch(p); // the stream: the next problem is ready before you ask
       } catch (e) {
         setStatus(`Couldn't fetch a problem: ${(e as Error).message}`);
@@ -121,13 +128,32 @@ export default function Practice({ onAsk }: { onAsk: (q: string) => void }) {
     fetchSources().then((s) => setSources(s.sources)).catch(() => {});
     refreshProgress();
     void load(prefs, false);
+    if (seedSource) onSeedUsed?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A new stream chosen elsewhere while this tab stays mounted.
+  useEffect(() => {
+    if (!seedSource || seedSource === prefs.source) return;
+    changePref("source", seedSource);
+    onSeedUsed?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seedSource]);
+
+  // The level is app-wide: a change anywhere brings a problem that suits it.
+  const firstLevel = useRef(level);
+  useEffect(() => {
+    if (level === firstLevel.current) return;
+    firstLevel.current = level;
+    prefetched.current = null;
+    void load(prefs, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [level]);
 
   function changePref<K extends keyof Prefs>(key: K, value: Prefs[K]) {
     const next = { ...prefs, [key]: value };
     setPrefs(next);
-    if (key === "source" || key === "difficulty" || key === "level") {
+    if (key === "source" || key === "difficulty") {
       prefetched.current = null;
       void load(next, false);
     }
@@ -137,7 +163,7 @@ export default function Practice({ onAsk }: { onAsk: (q: string) => void }) {
     if (!problem || checking) return;
     setChecking(area);
     try {
-      const r = await review({ problem_id: problem.id, area, boxes, level: prefs.level, mode: prefs.mode });
+      const r = await review({ problem_id: problem.id, area, boxes, level, mode: prefs.mode });
       setChecks((c) => ({ ...c, [area]: r.areas[area] }));
     } catch (e) {
       setStatus(`Check failed: ${(e as Error).message}`);
@@ -151,7 +177,7 @@ export default function Practice({ onAsk }: { onAsk: (q: string) => void }) {
     setGrading(true);
     setStatus("Your tutor is reviewing all four boxes…");
     try {
-      const r = await review({ problem_id: problem.id, area: "all", boxes, level: prefs.level, mode: prefs.mode, seconds });
+      const r = await review({ problem_id: problem.id, area: "all", boxes, level, mode: prefs.mode, seconds });
       setFinal(r);
       setRevealed(true);
       setStatus("");
@@ -183,7 +209,7 @@ export default function Practice({ onAsk }: { onAsk: (q: string) => void }) {
           <option value="medium">Medium</option>
           <option value="hard">Hard</option>
         </select>
-        <select value={prefs.level} onChange={(e) => changePref("level", e.target.value)} title={levelTitle(prefs.level)} aria-label="Learner level">
+        <select value={level} onChange={(e) => setLevel(e.target.value)} title={levelTitle(level)} aria-label="Learner level">
           {LEVELS.map((l) => <option key={l} value={l} title={levelHint(l)}>{levelLabel(l)}</option>)}
         </select>
         <div className="pr-mode" role="group" aria-label="Mode">

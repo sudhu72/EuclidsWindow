@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import Markdown from "./Markdown";
 import { levelHint, levelLabel } from "./levelLabels";
+import { useLevel } from "./level";
 import { safeEvaluator, truthTable, type TruthTable } from "./logic";
 import {
   ARGUMENT_EXAMPLES,
@@ -44,7 +45,8 @@ function GameShell({
   children: React.ReactNode;
 }) {
   const copy = COPY[game];
-  const [level, setLevel] = useState<Level>("kids");
+  const [sharedLevel, setLevel] = useLevel();
+  const level = sharedLevel as Level;
   if (!copy) return <>{children}</>;
   return (
     <>

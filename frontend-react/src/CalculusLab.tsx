@@ -17,6 +17,7 @@ import {
 } from "./calculus";
 import { COPY, LEVELS, type Level } from "./calculusData";
 import { levelHint, levelLabel } from "./levelLabels";
+import { useLevel } from "./level";
 
 type Game = "slope" | "riemann" | "optimize" | "diffeq" | "projectile" | "orbital";
 
@@ -44,7 +45,8 @@ function GameShell({
   children: React.ReactNode;
 }) {
   const copy = COPY[game];
-  const [level, setLevel] = useState<Level>("kids");
+  const [sharedLevel, setLevel] = useLevel();
+  const level = sharedLevel as Level;
   if (!copy) return <>{children}</>;
   return (
     <>

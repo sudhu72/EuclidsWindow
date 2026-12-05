@@ -4,6 +4,7 @@ import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
 import { SaveCard } from "./SaveCard";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
+import { useLevel } from "./level";
 
 /**
  * The four phases, each with Pólya's own guiding questions from *How to Solve
@@ -66,7 +67,7 @@ const LEVELS = ["kids", "teen", "college", "adult"];
 
 export default function Solve() {
   const [problem, setProblem] = useState("");
-  const [level, setLevel] = useState("teen");
+  const [level, setLevel] = useLevel();
   const [difficulty, setDifficulty] = useState("basic");
   const [start, setStart] = useState<PolyaStart | null>(null);
   const [phase, setPhase] = useState(0);

@@ -4,6 +4,10 @@ import Lesson from "./Lesson";
 import Discover from "./Discover";
 import Solve from "./Solve";
 import Practice from "./Practice";
+import Today from "./Today";
+import type { Step } from "./learningApi";
+import { LEVELS, useLevel } from "./level";
+import { levelHint, levelLabel, levelTitle } from "./levelLabels";
 import Library from "./Library";
 import Notebook from "./Notebook";
 import Labs from "./Labs";
@@ -21,12 +25,13 @@ import Login from "./Login";
 import { useAuth } from "./auth";
 
 type Tab =
-  | "learn" | "discover" | "solve" | "practice" | "chat" | "labs" | "library" | "notebook"
+  | "today" | "learn" | "discover" | "solve" | "practice" | "chat" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
   | "gallery" | "euclid" | "quest" | "settings" | "eval" | "login";
 
 /** Primary destinations, always visible as labelled tabs. */
 const TABS: [Tab, string][] = [
+  ["today", "Today"],
   ["learn", "Learn"],
   ["discover", "Discover"],
   ["solve", "Solve"],
@@ -64,7 +69,7 @@ ALL_IDS.add("login");
 /** `/app#chat` opens straight into that tab, so links can deep-link here. */
 function tabFromHash(): Tab {
   const id = window.location.hash.replace(/^#/, "");
-  return ALL_IDS.has(id) ? (id as Tab) : "learn";
+  return ALL_IDS.has(id) ? (id as Tab) : "today";
 }
 
 export default function App() {
@@ -75,14 +80,35 @@ export default function App() {
   const setTab = (next: Tab) => {
     setTabState(next);
     setMenuOpen(false);
-    window.history.replaceState(null, "", next === "learn" ? " " : `#${next}`);
+    window.history.replaceState(null, "", next === "today" ? " " : `#${next}`);
+    if (next !== "learn") setReturnTo(null);
   };
+
+  const [level, setLevel] = useLevel();
+  // Practice keeps its problem and boxes while you look something up.
+  const [practiceOpened, setPracticeOpened] = useState(false);
+  useEffect(() => {
+    if (tab === "practice") setPracticeOpened(true); // however we got here: click, link or hash
+  }, [tab]);
+  const [practiceSeed, setPracticeSeed] = useState<string | null>(null);
+  const [returnTo, setReturnTo] = useState<Tab | null>(null);
 
   // A prompt, concept or visualization chosen elsewhere is handed to Learn.
   const [seedTopic, setSeedTopic] = useState<string | null>(null);
   const askInLearn = (question: string) => {
     setSeedTopic(question);
     setTab("learn");
+  };
+  const learnFromPractice = (question: string) => {
+    askInLearn(question);
+    setReturnTo("practice");
+  };
+  const onStep = (step: Step) => {
+    if (step.tab === "learn" && step.topic) askInLearn(step.topic);
+    else if (step.tab === "practice") {
+      setPracticeSeed(step.source || null);
+      setTab("practice");
+    } else if (ALL_IDS.has(step.tab)) setTab(step.tab as Tab);
   };
 
   useEffect(() => {
@@ -163,6 +189,17 @@ export default function App() {
           ))}
         </nav>
         <nav className="links">
+          <select
+            className="level-pick"
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+            title={levelTitle(level)}
+            aria-label="Learner level, used by every tab"
+          >
+            {LEVELS.map((l) => (
+              <option key={l} value={l} title={levelHint(l)}>{levelLabel(l)}</option>
+            ))}
+          </select>
           {authLoading ? null : user ? (
             <>
               <span className="badge">{user.name || user.email}</span>
@@ -182,14 +219,24 @@ export default function App() {
         </nav>
       </header>
       <main className="main">
-        {tab === "chat" ? (
+        {(practiceOpened || tab === "practice") && (
+          <div className="tab-keepalive" hidden={tab !== "practice"}>
+            <Practice onAsk={learnFromPractice} seedSource={practiceSeed} onSeedUsed={() => setPracticeSeed(null)} />
+          </div>
+        )}
+        {returnTo && tab === "learn" && (
+          <button className="return-bar" onClick={() => setTab(returnTo)}>
+            ↩ Back to your problem
+          </button>
+        )}
+        {tab === "practice" ? null : tab === "today" ? (
+          <Today onStep={onStep} />
+        ) : tab === "chat" ? (
           <Chat />
         ) : tab === "discover" ? (
           <Discover />
         ) : tab === "solve" ? (
           <Solve />
-        ) : tab === "practice" ? (
-          <Practice onAsk={askInLearn} />
         ) : tab === "labs" ? (
           <Labs onAsk={askInLearn} />
         ) : tab === "notebook" ? (

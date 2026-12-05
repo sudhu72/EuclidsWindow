@@ -11,6 +11,7 @@ import {
 } from "./crypto";
 import { COPY, LEVELS, SAMPLE_TEXTS, type Level } from "./cryptoData";
 import { levelHint, levelLabel } from "./levelLabels";
+import { useLevel } from "./level";
 
 type Game = "caesar" | "frequency" | "rsa" | "diffiehellman";
 
@@ -31,7 +32,8 @@ function GameShell({
   children: React.ReactNode;
 }) {
   const copy = COPY[game];
-  const [level, setLevel] = useState<Level>("kids");
+  const [sharedLevel, setLevel] = useLevel();
+  const level = sharedLevel as Level;
   if (!copy) return <>{children}</>;
   return (
     <>

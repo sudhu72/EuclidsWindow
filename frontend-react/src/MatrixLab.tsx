@@ -17,6 +17,7 @@ import {
 } from "./matrix";
 import { LEVELS, LEVEL_PROSE, PREREQ, type Level } from "./matrixData";
 import { levelHint, levelLabel } from "./levelLabels";
+import { useLevel } from "./level";
 
 const DIMS = [2, 3, 4];
 
@@ -130,7 +131,8 @@ export default function MatrixLab({ onAsk }: { onAsk: (question: string) => void
   const [revealed, setRevealed] = useState(false);
   const [anim, setAnim] = useState<{ state: "idle" | "running" | "done" | "error"; url?: string; format?: string; message?: string; seconds: number }>({ state: "idle", seconds: 0 });
   const [animWhich, setAnimWhich] = useState<"A" | "B" | "C">("A");
-  const [level, setLevel] = useState<Level>("kids");
+  const [sharedLevel, setLevel] = useLevel();
+  const level = sharedLevel as Level;
 
   // Keep the grids in step with the chosen dimensions.
   useEffect(() => setA((m) => resize(m, aRows, aCols)), [aRows, aCols]);

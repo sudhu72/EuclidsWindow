@@ -4,6 +4,7 @@ import { voice, type VoiceStatus } from "./voice";
 import { MicButton } from "./VoiceControls";
 import Markdown from "./Markdown";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
+import { useLevel } from "./level";
 import { SaveCard } from "./SaveCard";
 
 const LEVELS = ["kids", "teen", "college", "adult"];
@@ -25,7 +26,7 @@ export default function Chat() {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [speak, setSpeak] = useState(false);
-  const [level, setLevel] = useState("teen");
+  const [level, setLevel] = useLevel();
   const [vstatus, setVstatus] = useState<VoiceStatus | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 

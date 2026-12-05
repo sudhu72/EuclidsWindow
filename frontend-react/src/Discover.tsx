@@ -3,6 +3,7 @@ import { discover, type Discovery } from "./discoverApi";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
+import { useLevel } from "./level";
 
 const LEVELS = ["kids", "teen", "college", "adult"];
 
@@ -29,7 +30,7 @@ function Chips({ items, cls, onPick }: { items: string[]; cls: string; onPick: (
 
 export default function Discover() {
   const [topic, setTopic] = useState("");
-  const [level, setLevel] = useState("teen");
+  const [level, setLevel] = useLevel();
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [data, setData] = useState<Discovery | null>(null);
