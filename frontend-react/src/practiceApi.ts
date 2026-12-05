@@ -12,6 +12,8 @@ export interface Problem {
   subject: string;
   difficulty: string;
   text: string;
+  /** Set when this is a second try at a problem missed earlier. */
+  note?: string;
 }
 
 export interface Boxes {

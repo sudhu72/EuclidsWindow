@@ -18,6 +18,8 @@ feed = ProblemFeed()
 tutor = PracticeTutor()
 
 DAILY_GOAL = 3
+RETRY_AFTER = timedelta(days=1)
+RETRY_CHANCE = 0.4  # share of draws that bring back a missed problem, when one is due
 
 
 class ProblemOut(BaseModel):
@@ -29,6 +31,8 @@ class ProblemOut(BaseModel):
     subject: str
     difficulty: str
     text: str
+    # Set when this is a second try at a problem the learner missed earlier.
+    note: str = ""
 
 
 class Boxes(BaseModel):
@@ -106,16 +110,51 @@ async def practice_next(source: str = "mixed", level: str = "teen", difficulty: 
                         db: Session = Depends(get_db)) -> ProblemOut:
     if source not in SOURCES:
         raise HTTPException(status_code=422, detail=f"Unknown source '{source}'.")
+    excluded = [e for e in exclude.split(",") if e][:50]
+    retry = _due_retry(db, user, source, excluded)
+    if retry:
+        return retry
     if source == "focus":
         # The weakest concept that maps to a MATH subject; no history yet → mixed.
         from ..services import mastery
 
         concepts = mastery.mastery(mastery.events_for(db, user.id if user else None))
         source = mastery.weakest_subject(concepts) or "mixed"
-    problem = await asyncio.to_thread(
-        feed.next, source, level, difficulty, [e for e in exclude.split(",") if e][:50]
-    )
+    problem = await asyncio.to_thread(feed.next, source, level, difficulty, excluded)
     return ProblemOut(**{k: problem.get(k, "") for k in ProblemOut.model_fields})
+
+
+def _due_retry(db: Session, user: Optional[User], source: str, exclude: List[str],
+               now: Optional[datetime] = None, chance: Optional[float] = None) -> Optional[ProblemOut]:
+    """Sometimes, a problem missed at least a day ago: wrong answer or a grid
+    of 6/12 or less on the latest attempt. Retrying after a gap is what turns
+    a miss into learning. Only from the chosen stream (mixed/focus take any)."""
+    import random
+
+    if random.random() >= (RETRY_CHANCE if chance is None else chance):
+        return None
+    now = now or datetime.utcnow()
+    q = db.query(PracticeAttempt)
+    q = q.filter(PracticeAttempt.user_id == user.id) if user else q.filter(PracticeAttempt.user_id.is_(None))
+    latest: Dict[str, PracticeAttempt] = {}
+    for a in q.order_by(PracticeAttempt.created_at).all():
+        latest[a.problem_id] = a
+    due = [
+        a for a in latest.values()
+        if a.problem_id not in exclude
+        and a.created_at <= now - RETRY_AFTER
+        and (a.answer_correct is False or a.want_score + a.have_score + a.plan_score + a.execute_score <= 6)
+        and (source in ("mixed", "focus") or a.source == source)
+    ]
+    for a in sorted(due, key=lambda a: a.created_at):
+        problem = feed.get(a.problem_id)
+        if problem:
+            days = (now - a.created_at).days
+            when = "yesterday" if days <= 1 else f"{days} days ago"
+            out = ProblemOut(**{k: problem.get(k, "") for k in ProblemOut.model_fields if k != "note"})
+            out.note = f"Second try: this one got away from you {when}. Fresh eyes often see the plan."
+            return out
+    return None
 
 
 _prereq_cache: Dict[str, List[Dict[str, object]]] = {}

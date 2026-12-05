@@ -302,6 +302,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
                 <span className="pr-timer" title="Time on this problem">⏱ {fmtTime(seconds)}</span>
                 <SpeakButton text={problem.text} />
               </div>
+              {problem.note && <p className="pr-retry">🔁 {problem.note}</p>}
               <Markdown>{setup}</Markdown>
               {question && (
                 <div className={`pr-question ${covered ? "covered" : ""}`}>

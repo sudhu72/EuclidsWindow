@@ -124,3 +124,26 @@ def _delete_latest_attempt(problem_id):
             db.commit()
     finally:
         db.close()
+
+
+def test_missed_problem_comes_back_after_a_day():
+    from datetime import datetime, timedelta
+
+    from app.db import PracticeAttempt
+    from app.db.base import SessionLocal
+
+    db = SessionLocal()
+    try:
+        now = datetime.utcnow()
+        db.add(PracticeAttempt(problem_id="classic/handshakes", source="classic", want_score=1, have_score=1,
+                               plan_score=1, execute_score=0, answer_correct=False, created_at=now - timedelta(days=3)))
+        db.add(PracticeAttempt(problem_id="classic/ladder", source="classic", want_score=1, have_score=0,
+                               plan_score=0, execute_score=0, answer_correct=False, created_at=now - timedelta(hours=2)))
+        db.commit()
+        out = practice_router._due_retry(db, None, "mixed", [], chance=1.0)
+        assert out and out.id == "classic/handshakes" and "3 days ago" in out.note  # ladder is too recent
+        assert practice_router._due_retry(db, None, "algebra", [], chance=1.0) is None  # other stream
+        assert practice_router._due_retry(db, None, "mixed", ["classic/handshakes"], chance=1.0) is None
+        assert practice_router._due_retry(db, None, "mixed", [], chance=0.0) is None
+    finally:
+        db.close()
