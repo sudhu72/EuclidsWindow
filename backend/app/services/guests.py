@@ -44,3 +44,19 @@ def get_or_create(db: Session, gid: str) -> Optional[User]:
     except IntegrityError:  # the page's parallel first requests raced to create it
         db.rollback()
     return db.get(User, gid)
+
+
+def merge_into(db: Session, gid: Optional[str], user_id: str) -> dict:
+    """Move a guest's rows to the account they just logged in to or created
+    from the same browser, so signing up never loses the work done before."""
+    if not valid_guest_id(gid) or gid == user_id:
+        return {}
+    guest = db.get(User, gid)
+    if guest is None or not guest.is_guest:
+        return {}
+    moved = {t.__tablename__: db.query(t).filter(t.user_id == gid)
+             .update({t.user_id: user_id}, synchronize_session=False) for t in LEGACY_TABLES}
+    db.commit()
+    if any(moved.values()):
+        logger.info(f"Moved guest data into account {user_id}: {moved}")
+    return moved

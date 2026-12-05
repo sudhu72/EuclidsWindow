@@ -366,8 +366,15 @@ async def get_metrics():
 # =============================================================================
 # Auth endpoints
 # =============================================================================
+def _adopt_guest_work(request: Request, db: Session, user_id: str) -> None:
+    """Whatever this browser did as a guest becomes the account's."""
+    from .services import guests
+
+    guests.merge_into(db, request.cookies.get(guests.GUEST_COOKIE), user_id)
+
+
 @app.post("/api/auth/register", response_model=TokenResponse)
-async def register(payload: UserRegisterRequest, db: Session = Depends(get_db)) -> TokenResponse:
+async def register(payload: UserRegisterRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
     service = UserService(db)
     try:
         user = service.create_user(
@@ -379,6 +386,7 @@ async def register(payload: UserRegisterRequest, db: Session = Depends(get_db)) 
         raise HTTPException(status_code=400, detail=str(e))
 
     token = service.create_token(user)
+    _adopt_guest_work(request, db, user.id)
     logger.info(f"User registered: {user.email}")
     return TokenResponse(
         access_token=token,
@@ -393,11 +401,12 @@ async def register(payload: UserRegisterRequest, db: Session = Depends(get_db)) 
 
 
 @app.post("/api/auth/login", response_model=TokenResponse)
-async def login(payload: UserLoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+async def login(payload: UserLoginRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
     service = UserService(db)
     user = service.authenticate(payload.email, payload.password)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    _adopt_guest_work(request, db, user.id)
 
     token = service.create_token(user)
     logger.info(f"User logged in: {user.email}")

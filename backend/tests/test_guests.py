@@ -51,3 +51,17 @@ def test_page_load_sets_cookie_and_browsers_are_separate():
         theirs = [c["claim"] for c in two.get("/api/cards").json()]
         assert "zz guest card from browser one" in mine and "zz guest card from browser one" not in theirs
         one.delete(f"/api/cards/{r.json()['id']}")
+
+
+def test_guest_work_moves_into_the_account_on_register():
+    email = f"zz-{uuid.uuid4().hex[:8]}@example.com"
+    with TestClient(app) as browser:
+        browser.get("/")
+        card = browser.post("/api/cards", json={"claim": "zz made as a guest"}).json()
+        r = browser.post("/api/auth/register", json={"email": email, "password": "correct horse 9", "name": "Z"})
+        assert r.status_code == 200, r.text
+        token = r.json()["access_token"]
+        mine = browser.get("/api/cards", headers={"Authorization": f"Bearer {token}"}).json()
+        assert any(c["id"] == card["id"] for c in mine)
+        assert browser.post("/api/auth/register", json={"email": "x@guest.local", "password": "correct horse 9"}).status_code in (400, 422)
+        browser.delete(f"/api/cards/{card['id']}", headers={"Authorization": f"Bearer {token}"})

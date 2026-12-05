@@ -15,6 +15,8 @@ class UserService:
 
     def create_user(self, email: str, password: str, name: Optional[str] = None) -> User:
         """Create a new user account."""
+        if email.lower().endswith("@guest.local"):
+            raise ValueError("That email domain is reserved")
         if self.get_by_email(email):
             raise ValueError("Email already registered")
         
@@ -37,7 +39,7 @@ class UserService:
     def authenticate(self, email: str, password: str) -> Optional[User]:
         """Authenticate user and return user if valid."""
         user = self.get_by_email(email)
-        if not user or not user.is_active:
+        if not user or not user.is_active or user.is_guest:  # guests have no password
             return None
         if not verify_password(password, user.hashed_password):
             return None
