@@ -639,8 +639,13 @@ export default function Lesson({
       {!lesson && !building && !justAsk && (
         <div className="starters">
           <div className="empty" style={{ margin: "8px auto 14px" }}>
-            Learn any idea the Feynman way — a concrete example, one idea at a time, then a quiz —
-            with math typeset live. Ask a follow-up on any scene. Or start with one of these:
+            <strong>Be taught an idea.</strong> A guided lesson: a concrete example, one step at a time,
+            then a quiz. Ask a follow-up on any scene, or press Ask for a quick answer. Start with one
+            of these:
+            <p className="mode-switch">
+              Rather work it out yourself from what you already know?{" "}
+              <a href="#discover">Try Discover →</a>
+            </p>
           </div>
           <div className="starter-chips">
             {STARTERS.map((s) => (

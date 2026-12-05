@@ -65,3 +65,21 @@ def test_guest_work_moves_into_the_account_on_register():
         assert any(c["id"] == card["id"] for c in mine)
         assert browser.post("/api/auth/register", json={"email": "x@guest.local", "password": "correct horse 9"}).status_code in (400, 422)
         browser.delete(f"/api/cards/{card['id']}", headers={"Authorization": f"Bearer {token}"})
+
+
+def test_prune_removes_only_old_empty_guests():
+    from datetime import datetime, timedelta
+
+    db = _db()
+    old_empty, old_busy, new_empty = (uuid.uuid4().hex for _ in range(3))
+    long_ago = datetime.utcnow() - timedelta(days=40)
+    for gid, created in ((old_empty, long_ago), (old_busy, long_ago), (new_empty, datetime.utcnow())):
+        db.add(User(id=gid, email=f"{gid}@guest.local", hashed_password="!", is_guest=True, created_at=created))
+    db.add(Card(claim="kept", source="manual", user_id=old_busy))
+    db.commit()
+    first = uuid.uuid4().hex  # the oldest guest is never pruned, even when empty
+    db.add(User(id=first, email=f"{first}@guest.local", hashed_password="!", is_guest=True,
+                created_at=long_ago - timedelta(days=1)))
+    db.commit()
+    assert guests.prune_empty(db) == 1
+    assert db.get(User, old_empty) is None and db.get(User, old_busy) and db.get(User, new_empty) and db.get(User, first)

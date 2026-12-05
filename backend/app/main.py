@@ -168,8 +168,22 @@ async def lifespan(app: FastAPI):
         )
 
     _cleanup_generated_media()
+    _prune_empty_guests()
     yield
     logger.info("Shutting down...")
+
+
+def _prune_empty_guests() -> None:
+    from .db.base import SessionLocal
+    from .services.guests import prune_empty
+
+    db = SessionLocal()
+    try:
+        prune_empty(db)
+    except Exception as exc:  # noqa: BLE001 - housekeeping must never block startup
+        logger.warning(f"Guest pruning skipped: {exc}")
+    finally:
+        db.close()
 
 
 def _cleanup_generated_media(ttl_days: int = 14) -> None:
@@ -359,6 +373,42 @@ async def serve_favicon_ico():
 @app.get("/health", response_model=HealthResponse)
 async def health_check() -> HealthResponse:
     return HealthResponse(status="healthy", version=settings.app_version)
+
+
+_tutor_status: dict = {"at": 0.0, "value": None}
+
+
+@app.get("/api/ai/status")
+async def tutor_status() -> dict:
+    """Is the tutor's language model reachable right now? A cloud provider
+    counts as online; local Ollama is pinged (2 s), cached for 15 s so every
+    open tab can poll it cheaply. The UI uses this for one shared offline
+    notice instead of each feature failing on its own."""
+    import time
+
+    import httpx
+
+    from .ai.engine import LocalLLMEngine
+
+    now = time.monotonic()
+    if _tutor_status["value"] is not None and now - _tutor_status["at"] < 15:
+        return _tutor_status["value"]
+    engine = LocalLLMEngine()
+    if engine._cloud_route() is not None:
+        value = {"online": True, "provider": "cloud"}
+    elif not engine.base_url:
+        value = {"online": False, "provider": "ollama", "detail": "No model server is configured."}
+    else:
+        try:
+            async with httpx.AsyncClient(timeout=2.0) as client:
+                r = await client.get(engine.base_url.rstrip("/") + "/api/tags")
+            value = {"online": r.status_code == 200, "provider": "ollama"}
+            if r.status_code != 200:
+                value["detail"] = f"The model server answered {r.status_code}."
+        except Exception:  # noqa: BLE001 - unreachable is the answer
+            value = {"online": False, "provider": "ollama", "detail": "The model server isn't reachable."}
+    _tutor_status.update(at=now, value=value)
+    return value
 
 
 @app.get("/ready", response_model=HealthResponse)

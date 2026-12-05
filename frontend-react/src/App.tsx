@@ -3,6 +3,7 @@ import Lesson from "./Lesson";
 import Discover from "./Discover";
 import Practice from "./Practice";
 import Today from "./Today";
+import TutorStatus from "./TutorStatus";
 import type { Step } from "./learningApi";
 import { LEVELS, useLevel } from "./level";
 import { levelHint, levelLabel, levelTitle } from "./levelLabels";
@@ -275,6 +276,7 @@ export default function App() {
           )}
         </nav>
       </header>
+      <TutorStatus />
       <main className="main">
         {(practiceOpened || tab === "practice") && (
           <div className="tab-keepalive" hidden={tab !== "practice"}>

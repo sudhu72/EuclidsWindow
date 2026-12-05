@@ -116,3 +116,18 @@ class TestVisualizationEndpoints:
     def test_viz_not_found(self, client):
         response = client.get("/api/visualizations/unknown")
         assert response.status_code == 404
+
+
+def test_tutor_status_reports_unreachable_model(monkeypatch):
+    import app.main as main_module
+    from app.ai.engine import LocalLLMEngine
+
+    main_module._tutor_status.update(at=0.0, value=None)
+    monkeypatch.setattr(LocalLLMEngine, "_cloud_route", lambda self: None)
+    monkeypatch.setattr(LocalLLMEngine, "__init__", lambda self: setattr(self, "base_url", "http://127.0.0.1:9"))
+    from fastapi.testclient import TestClient
+
+    with TestClient(main_module.app) as client:
+        body = client.get("/api/ai/status").json()
+    assert body["online"] is False and "reachable" in body["detail"]
+    main_module._tutor_status.update(at=0.0, value=None)

@@ -8,6 +8,7 @@ the app keeps their history. Requests with no guest id at all (curl, tools)
 still use the shared NULL pool.
 """
 import re
+from datetime import datetime, timedelta
 from typing import Optional
 
 from sqlalchemy.exc import IntegrityError
@@ -60,3 +61,23 @@ def merge_into(db: Session, gid: Optional[str], user_id: str) -> dict:
     if any(moved.values()):
         logger.info(f"Moved guest data into account {user_id}: {moved}")
     return moved
+
+
+def prune_empty(db: Session, older_than_days: int = 30) -> int:
+    """Delete guest profiles that never saved anything (a visit that only
+    looked around, or a test browser). Any guest with data is kept."""
+    cutoff = datetime.utcnow() - timedelta(days=older_than_days)
+    owned = set()
+    for t in LEGACY_TABLES:
+        owned.update(uid for (uid,) in db.query(t.user_id).filter(t.user_id.isnot(None)).distinct())
+    # The oldest guest always stays: "no guests yet" is what lets the first
+    # browser adopt the pre-guest data, and that must happen only once.
+    oldest = db.query(User.id).filter(User.is_guest.is_(True)).order_by(User.created_at).first()
+    keep = owned | ({oldest[0]} if oldest else set())
+    stale = [u for u in db.query(User).filter(User.is_guest.is_(True), User.created_at < cutoff) if u.id not in keep]
+    for u in stale:
+        db.delete(u)
+    db.commit()
+    if stale:
+        logger.info(f"Removed {len(stale)} empty guest profiles")
+    return len(stale)

@@ -81,9 +81,13 @@ export default function Discover() {
 
       {!data && !busy && (
         <div className="empty">
-          Rebuild any idea the Feynman way — from what you already know, to a tiny example worked
-          by hand, to deriving the rule yourself, with connections up and down the map of
-          mathematics. Click any connection to keep climbing.
+          <strong>Work an idea out yourself.</strong> Start from what you already know, try a tiny
+          example by hand, derive the rule on your own, then climb to the ideas it connects to.
+          Click any connection to keep going.
+          <p className="mode-switch">
+            Rather be taught it step by step, with a quiz at the end?{" "}
+            <a href="#learn">Use Learn →</a>
+          </p>
         </div>
       )}
 

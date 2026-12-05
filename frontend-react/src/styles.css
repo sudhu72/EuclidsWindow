@@ -1325,3 +1325,9 @@ body {
 .lesson-next { margin: 6px 0 16px; padding: 14px 16px; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 10px; }
 .lesson-next h4 { margin: 0 0 4px; }
 .lesson-next .set-hint { margin: 0 0 10px; }
+.mode-switch { margin: 10px 0 0; font-size: 13px; }
+.mode-switch a { color: var(--accent); }
+.tutor-offline {
+  padding: 8px 16px; font-size: 13px; line-height: 1.5; background: #fef3c7;
+  border-bottom: 1px solid #fcd34d; color: #78350f; text-align: center;
+}
