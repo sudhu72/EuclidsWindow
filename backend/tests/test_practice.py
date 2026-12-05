@@ -1,0 +1,126 @@
+"""Practice tab: answer checking, the Have-box givens check, the tutor's
+deterministic bounds, prerequisites, and progress stats."""
+from datetime import datetime, timedelta
+from types import SimpleNamespace
+
+from fastapi.testclient import TestClient
+
+import app.routers.practice as practice_router
+from app.ai.practice import (PracticeTutor, _classic_problem, check_answer, extract_boxed,
+                             missing_givens, prerequisites)
+from app.main import app
+
+
+class _Engine:
+    def __init__(self, reply=None, up=True):
+        self.reply, self.up, self.calls = reply, up, []
+
+    def is_available(self):
+        return self.up
+
+    def chat_json(self, messages, **kwargs):
+        self.calls.append(messages)
+        return self.reply
+
+
+def test_check_answer_compares_values():
+    assert check_answer("$64", "64") is True
+    assert check_answer("20/3 liters", "\\frac{20}{3}") is True
+    assert check_answer("about 6.67", "\\frac{20}{3}") is True
+    assert check_answer("-1.5 ft/s", "-3/2") is True
+    assert check_answer("\\sqrt{2}/2", "\\frac{\\sqrt{2}}{2}") is True
+    assert check_answer("7", "5") is False
+    assert check_answer("", "5") is None
+    assert check_answer("(1, 4.5)", "\\left(1, \\frac{9}{2}\\right)") is None  # not a single value → tutor decides
+
+
+def test_tex_quotes_become_plain():
+    from app.ai.practice import _tex_quotes
+    assert _tex_quotes("the word ``COPYRIGHT'' be") == 'the word "COPYRIGHT" be'
+
+
+def test_extract_boxed_matches_braces():
+    assert extract_boxed("so $\\boxed{\\frac{\\sqrt{51}}{7}}$.") == "\\frac{\\sqrt{51}}{7}"
+    assert extract_boxed("no box") == ""
+
+
+def test_missing_givens_accepts_percent_as_decimal():
+    text = "A chemist has 20 liters of a 10% acid solution. Add 30% acid to reach 15% acid."
+    assert missing_givens(text, "20 L at 0.10, x L at 30%") == ["15"]
+    assert missing_givens(text, "20 L, 10%, 30%, 15%") == []
+
+
+def test_review_bounds_model_scores_and_hides_answer():
+    problem = _classic_problem("acid-mixture")
+    engine = _Engine({"areas": {"WANT": {"score": 3, "feedback": "Great, x is 20/3 so you're done.", "hint": ""}}})
+    out = PracticeTutor(engine).review(problem, {"want": "x liters of 30% solution"}, ["want"])
+    assert out["areas"]["want"]["score"] == 3
+    assert "20/3" not in out["areas"]["want"]["feedback"]  # mid-solve: no answer leak
+    assert "REFERENCE SOLUTION" in engine.calls[0][1]["content"]
+
+
+def test_final_review_caps_wrong_answer_and_flags_missing_givens():
+    problem = _classic_problem("acid-mixture")
+    reply = {"areas": {a: {"score": 3, "feedback": "ok"} for a in ("want", "have", "plan", "execute")},
+             "summary": "s", "model_grid": {"want": "x", "have": ["20 L at 10%"], "plan": "acid balance"}}
+    boxes = {"want": "x", "have": "20 L at 10%", "plan": "acid balance", "work": "0.15x = 2", "answer": "13", "check": ""}
+    out = PracticeTutor(_Engine(reply)).review(problem, boxes, ["want", "have", "plan", "execute"], final=True)
+    assert out["answer_correct"] is False
+    assert out["areas"]["execute"]["score"] == 1
+    assert out["areas"]["have"]["score"] <= 1 and "30" in out["areas"]["have"]["feedback"]
+    assert out["reference_answer"] == "20/3" and out["model_grid"]["have"] == ["20 L at 10%"]
+
+
+def test_empty_boxes_score_zero_without_model():
+    engine = _Engine(up=False)
+    out = PracticeTutor(engine).review(_classic_problem("handshakes"), {}, ["want", "plan"])
+    assert out["areas"]["want"]["score"] == 0 and out["areas"]["plan"]["score"] == 0
+    assert not engine.calls
+
+
+def test_prerequisites_fall_back_to_subject_list():
+    items = prerequisites(_classic_problem("handshakes"), _Engine(up=False))
+    assert items and all(i["concept"] for i in items)
+    items = prerequisites(_classic_problem("ladder"), _Engine({"prereqs": [{"concept": "Pythagorean theorem", "refresher": "a²+b²=c²"}]}))
+    assert items[0]["concept"] == "Pythagorean theorem"
+
+
+def test_progress_stats_streak_and_focus():
+    now = datetime(2026, 12, 5, 12)
+    mk = lambda days, w, h, p, e: SimpleNamespace(created_at=now - timedelta(days=days), want_score=w, have_score=h,
+                                                  plan_score=p, execute_score=e, answer_correct=e >= 2)
+    stats = practice_router.progress_stats([mk(2, 3, 2, 1, 3), mk(1, 3, 3, 1, 2), mk(0, 3, 3, 2, 3)], now)
+    assert stats["streak_days"] == 3 and stats["today"] == 1
+    assert stats["focus"] == "plan"
+    assert len(stats["history"]) == 14
+
+
+def test_practice_endpoints(monkeypatch):
+    monkeypatch.setattr(practice_router, "tutor", PracticeTutor(_Engine(up=False)))
+    with TestClient(app) as client:
+        r = client.get("/api/practice/next", params={"source": "classic"})
+        assert r.status_code == 200
+        p = r.json()
+        assert "answer" not in p and "solution" not in p
+        r = client.post("/api/practice/review", json={"problem_id": p["id"], "area": "all",
+                                                      "boxes": {"want": "w", "have": "h", "plan": "p", "work": "x", "answer": "1"}})
+        assert r.status_code == 200 and r.json()["solution"]
+        _delete_latest_attempt(p["id"])  # the suite shares the app database
+        assert client.get("/api/practice/progress").json()["total"] >= 0
+        assert client.get("/api/practice/prereqs", params={"problem_id": p["id"]}).status_code == 200
+        assert client.get("/api/practice/next", params={"source": "nope"}).status_code == 422
+
+
+def _delete_latest_attempt(problem_id):
+    from app.db import PracticeAttempt
+    from app.db.base import SessionLocal
+
+    db = SessionLocal()
+    try:
+        row = (db.query(PracticeAttempt).filter(PracticeAttempt.problem_id == problem_id)
+               .order_by(PracticeAttempt.created_at.desc()).first())
+        if row:
+            db.delete(row)
+            db.commit()
+    finally:
+        db.close()

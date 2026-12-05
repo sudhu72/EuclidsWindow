@@ -184,3 +184,24 @@ class Card(Base):
     last_grade = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class PracticeAttempt(Base):
+    """One graded Want / Have / Plan / Execute grid from the Practice tab.
+    Per-area scores (0-3) let the learner see which habit is improving."""
+
+    __tablename__ = "practice_attempts"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=True, index=True)
+    problem_id = Column(String(200), nullable=False)
+    source = Column(String(32), nullable=False)
+    subject = Column(String(64), nullable=True)
+    mode = Column(String(16), nullable=False, default="tutor")  # tutor | drill
+    want_score = Column(Integer, nullable=False, default=0)
+    have_score = Column(Integer, nullable=False, default=0)
+    plan_score = Column(Integer, nullable=False, default=0)
+    execute_score = Column(Integer, nullable=False, default=0)
+    answer_correct = Column(Boolean, nullable=True)
+    seconds = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)

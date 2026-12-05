@@ -1,6 +1,6 @@
 """Database package."""
 from .base import Base, get_db, init_db
-from .models import Card, Concept, Conversation, EuclidEntry, EvalRun, Message, Resource, User, UserProgress
+from .models import Card, Concept, Conversation, EuclidEntry, EvalRun, Message, PracticeAttempt, Resource, User, UserProgress
 
 __all__ = [
     "Base",
@@ -12,6 +12,7 @@ __all__ = [
     "EuclidEntry",
     "EvalRun",
     "Message",
+    "PracticeAttempt",
     "Resource",
     "User",
     "UserProgress",

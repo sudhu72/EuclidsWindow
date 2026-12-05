@@ -3,6 +3,7 @@ import Chat from "./Chat";
 import Lesson from "./Lesson";
 import Discover from "./Discover";
 import Solve from "./Solve";
+import Practice from "./Practice";
 import Library from "./Library";
 import Notebook from "./Notebook";
 import Labs from "./Labs";
@@ -20,7 +21,7 @@ import Login from "./Login";
 import { useAuth } from "./auth";
 
 type Tab =
-  | "learn" | "discover" | "solve" | "chat" | "labs" | "library" | "notebook"
+  | "learn" | "discover" | "solve" | "practice" | "chat" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
   | "gallery" | "euclid" | "quest" | "settings" | "eval" | "login";
 
@@ -29,6 +30,7 @@ const TABS: [Tab, string][] = [
   ["learn", "Learn"],
   ["discover", "Discover"],
   ["solve", "Solve"],
+  ["practice", "Practice"],
   ["chat", "Chat"],
   ["labs", "Labs"],
   ["library", "Library"],
@@ -186,6 +188,8 @@ export default function App() {
           <Discover />
         ) : tab === "solve" ? (
           <Solve />
+        ) : tab === "practice" ? (
+          <Practice onAsk={askInLearn} />
         ) : tab === "labs" ? (
           <Labs onAsk={askInLearn} />
         ) : tab === "notebook" ? (

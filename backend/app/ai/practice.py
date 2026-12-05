@@ -1,0 +1,747 @@
+"""Practice: a continuous stream of real problems, solved with a fixed grid.
+
+Every problem is broken into the same four boxes before any calculation:
+
+    want    — the exact target quantity or decision
+    have    — every given number, rule and condition, with units
+    plan    — the bridge (formula, law, schema) from Have to Want
+    execute — carry it out, state the answer, and verify it
+
+(Pólya's loop: Understand = Want + Have, Plan, Execute, Look back = the
+verify line inside Execute.) Doing it on every problem, even easy ones, is
+what turns the grid into a habit.
+
+Problems come from open datasets on the web through the Hugging Face
+datasets-server API — GSM8K word problems and the MATH competition set by
+subject and level — each with a reference solution. The solution is never
+sent to the browser before the learner submits; it grounds the tutor's
+review and the deterministic answer check. A small built-in set keeps the
+tab working offline.
+"""
+from __future__ import annotations
+
+import json
+import random
+import re
+import textwrap
+import urllib.parse
+import urllib.request
+from typing import Any, Dict, List, Optional, Tuple
+
+from ..logging_config import logger
+from .prompts import LEVEL_INSTRUCTIONS
+
+AREAS = ("want", "have", "plan", "execute")
+HF_API = "https://datasets-server.huggingface.co"
+GSM8K = "openai/gsm8k"
+MATH = "EleutherAI/hendrycks_math"
+
+MATH_SUBJECTS = {
+    "prealgebra": "Prealgebra",
+    "algebra": "Algebra",
+    "counting_and_probability": "Counting & Probability",
+    "geometry": "Geometry",
+    "number_theory": "Number Theory",
+    "intermediate_algebra": "Intermediate Algebra",
+    "precalculus": "Precalculus",
+}
+
+# Choosable streams. "mixed" draws from a level-appropriate blend.
+SOURCES = {
+    "mixed": "Mixed (matches your level)",
+    "word": "Word problems (GSM8K)",
+    **{k: f"{v} (MATH)" for k, v in MATH_SUBJECTS.items()},
+    "classic": "Classic examples (offline)",
+}
+
+DIFFICULTY_LEVELS = {"easy": (1, 2), "medium": (3,), "hard": (4, 5), "any": (1, 2, 3, 4, 5)}
+
+# Learner level → which streams "mixed" draws from, and the MATH levels that suit it.
+LEVEL_MIX = {
+    "kids": (["word", "word", "prealgebra"], (1, 2)),
+    "teen": (["word", "prealgebra", "algebra", "counting_and_probability", "geometry"], (1, 2, 3)),
+    "college": (list(MATH_SUBJECTS), (3, 4, 5)),
+    "adult": (["word", *MATH_SUBJECTS], (2, 3, 4)),
+}
+
+# The three worked examples from the Want / Have / Plan guide, plus a few
+# classics, so the stream never runs dry without a network.
+CLASSICS: Dict[str, Dict[str, str]] = {
+    "monty-hall": {
+        "subject": "Probability",
+        "text": "You are on a game show with 3 doors: 1 hides a car and 2 hide goats. You pick Door 1. "
+                "The host (Monty) — who knows what is behind every door — opens Door 3 to reveal a goat. "
+                "Should you switch to Door 2, or stay with Door 1? Give the probability of winning if you switch.",
+        "answer": "2/3",
+        "solution": "Assume you pick Door 1. The car is equally likely behind each door (1/3 each). "
+                    "Car behind Door 1: switching loses. Car behind Door 2: Monty must open Door 3, switching wins. "
+                    "Car behind Door 3: Monty must open Door 2, switching wins. Switching wins in 2 of 3 cases, "
+                    "so switch: P(win | switch) = 2/3, P(win | stay) = 1/3.",
+    },
+    "acid-mixture": {
+        "subject": "Algebra",
+        "text": "A chemist has 20 liters of a 10% acid solution. How many liters of a 30% acid solution "
+                "must be added to create a final mixture that is 15% acid?",
+        "answer": "20/3",
+        "solution": "Track pure acid: $0.10(20) + 0.30x = 0.15(20 + x)$, so $2 + 0.30x = 3 + 0.15x$, "
+                    "$0.15x = 1$, $x = \\frac{20}{3} \\approx 6.67$ liters. Check: 15% is much closer to 10% "
+                    "than to 30%, so we need less than the 20 L we started with.",
+    },
+    "ladder": {
+        "subject": "Calculus (related rates)",
+        "text": "A 10-foot ladder leans against a vertical wall. The bottom of the ladder slides away from the "
+                "wall at 2 ft/s. How fast is the top of the ladder sliding down the wall when the bottom is "
+                "6 feet from the wall? (Give dy/dt in ft/s.)",
+        "answer": "-3/2",
+        "solution": "$x^2 + y^2 = 100$. At $x = 6$, $y = 8$. Differentiate: $2x\\,\\frac{dx}{dt} + 2y\\,\\frac{dy}{dt} = 0$. "
+                    "Substitute: $2(6)(2) + 2(8)\\frac{dy}{dt} = 0$, so $\\frac{dy}{dt} = -\\frac{24}{16} = -1.5$ ft/s. "
+                    "The negative sign means the top is sliding down.",
+    },
+    "train-meet": {
+        "subject": "Rates",
+        "text": "Two trains leave stations 300 km apart at the same time and travel toward each other, one at "
+                "70 km/h and the other at 80 km/h. After how many hours do they meet?",
+        "answer": "2",
+        "solution": "They close the gap at 70 + 80 = 150 km/h. Time = 300 / 150 = 2 hours. "
+                    "Check: 70·2 + 80·2 = 140 + 160 = 300 km.",
+    },
+    "handshakes": {
+        "subject": "Counting",
+        "text": "At a party, every one of the 12 guests shakes hands exactly once with every other guest. "
+                "How many handshakes take place?",
+        "answer": "66",
+        "solution": "Each handshake is a pair of guests: $\\binom{12}{2} = \\frac{12 \\cdot 11}{2} = 66$. "
+                    "Check with a small case: 3 guests give 3 handshakes = 3·2/2.",
+    },
+    "rectangle": {
+        "subject": "Geometry",
+        "text": "A rectangle's length is 3 cm more than twice its width. Its perimeter is 36 cm. "
+                "What is its area in square centimetres?",
+        "answer": "65",
+        "solution": "Width $w$, length $2w + 3$. Perimeter $2(w + 2w + 3) = 36$ so $6w + 6 = 36$, $w = 5$, "
+                    "length 13. Area $= 5 \\cdot 13 = 65$ cm². Check: 2(5 + 13) = 36.",
+    },
+}
+
+
+# --------------------------------------------------------------------------
+# Problem feed
+# --------------------------------------------------------------------------
+
+def _http_json(path: str, params: Dict[str, Any], timeout: int = 10) -> Optional[dict]:
+    url = f"{HF_API}/{path}?{urllib.parse.urlencode(params)}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "EuclidsWindow/1.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 - offline / rate-limited → caller falls back
+        logger.warning(f"practice feed: {path} failed ({exc})")
+        return None
+
+
+def extract_boxed(solution: str) -> str:
+    """The contents of the last \\boxed{...} (brace-matched) in a MATH solution."""
+    idx = max(solution.rfind("\\boxed"), solution.rfind("\\fbox"))
+    if idx < 0:
+        return ""
+    start = solution.find("{", idx)
+    if start < 0:
+        return ""
+    depth = 0
+    for i in range(start, len(solution)):
+        if solution[i] == "{":
+            depth += 1
+        elif solution[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return solution[start + 1:i].strip()
+    return ""
+
+
+def _gsm8k_problem(split: str, row_idx: int, row: dict) -> Dict[str, Any]:
+    answer_text = row.get("answer", "")
+    solution, _, final = answer_text.rpartition("####")
+    solution = re.sub(r"<<[^>]*>>", "", solution).strip()
+    return {
+        "id": f"word/{split}/{row_idx}",
+        "source": "word",
+        "source_label": "GSM8K (grade-school word problems)",
+        "source_url": f"https://huggingface.co/datasets/{GSM8K}/viewer/main/{split}?row={row_idx}",
+        "subject": "Word problem",
+        "difficulty": "",
+        "text": row.get("question", "").strip(),
+        "answer": final.strip().replace(",", ""),
+        "solution": solution,
+    }
+
+
+def _tex_quotes(text: str) -> str:
+    """MATH writes quotes TeX-style (``word''); show them as plain quotes."""
+    return re.sub(r"``(.*?)''", r'"\1"', text)
+
+
+def _math_problem(subject: str, split: str, row_idx: int, row: dict) -> Dict[str, Any]:
+    solution = _tex_quotes(row.get("solution", ""))
+    return {
+        "id": f"{subject}/{split}/{row_idx}",
+        "source": subject,
+        "source_label": "MATH competition dataset",
+        "source_url": f"https://huggingface.co/datasets/{MATH}/viewer/{subject}/{split}?row={row_idx}",
+        "subject": MATH_SUBJECTS.get(subject, subject),
+        "difficulty": row.get("level", ""),
+        "text": _tex_quotes(row.get("problem", "")).strip(),
+        "answer": extract_boxed(solution),
+        "solution": solution.strip(),
+    }
+
+
+def _classic_problem(key: str) -> Dict[str, Any]:
+    c = CLASSICS[key]
+    return {
+        "id": f"classic/{key}",
+        "source": "classic",
+        "source_label": "Want / Have / Plan guide & classics",
+        "source_url": "",
+        "subject": c["subject"],
+        "difficulty": "",
+        "text": c["text"],
+        "answer": c["answer"],
+        "solution": c["solution"],
+    }
+
+
+def _usable(problem: Dict[str, Any]) -> bool:
+    """Skip problems a text grid can't hold: diagrams, missing answers, walls of text."""
+    text = problem.get("text", "")
+    return bool(text and problem.get("answer")) and "[asy]" not in text and len(text) < 1500
+
+
+class ProblemFeed:
+    """Random problems from the web datasets, with a per-filter row-count cache."""
+
+    def __init__(self) -> None:
+        self._totals: Dict[Tuple[str, str, str, str], int] = {}
+        self._cache: Dict[str, Dict[str, Any]] = {}
+
+    def next(self, source: str = "mixed", level: str = "teen", difficulty: str = "any",
+             exclude: Optional[List[str]] = None) -> Dict[str, Any]:
+        exclude_set = set(exclude or [])
+        levels = DIFFICULTY_LEVELS.get(difficulty, DIFFICULTY_LEVELS["any"])
+        for _ in range(5):
+            stream = source
+            if source == "mixed":
+                streams, level_levels = LEVEL_MIX.get(level, LEVEL_MIX["teen"])
+                stream = random.choice(streams)
+                if difficulty == "any":
+                    levels = level_levels
+            problem = None
+            if stream == "word":
+                problem = self._random_gsm8k()
+            elif stream in MATH_SUBJECTS:
+                problem = self._random_math(stream, levels)
+            if stream == "classic" or problem is None:
+                problem = self._random_classic(exclude_set)
+            if problem["id"] not in exclude_set and _usable(problem):
+                self._cache[problem["id"]] = problem
+                return problem
+        return self._random_classic(exclude_set)
+
+    def get(self, problem_id: str) -> Optional[Dict[str, Any]]:
+        """Look a problem up by id: the cache, else re-fetch the exact row."""
+        if problem_id in self._cache:
+            return self._cache[problem_id]
+        parts = problem_id.split("/")
+        problem = None
+        if parts[0] == "classic" and len(parts) == 2 and parts[1] in CLASSICS:
+            problem = _classic_problem(parts[1])
+        elif len(parts) == 3 and parts[2].isdigit() and parts[1] in ("train", "test"):
+            source, split, idx = parts[0], parts[1], int(parts[2])
+            if source == "word":
+                row = self._row(GSM8K, "main", split, idx)
+                problem = _gsm8k_problem(split, idx, row) if row else None
+            elif source in MATH_SUBJECTS:
+                row = self._row(MATH, source, split, idx)
+                problem = _math_problem(source, split, idx, row) if row else None
+        if problem:
+            self._cache[problem_id] = problem
+        return problem
+
+    # ------------------------------------------------------------------
+
+    def _random_classic(self, exclude: set) -> Dict[str, Any]:
+        keys = [k for k in CLASSICS if f"classic/{k}" not in exclude] or list(CLASSICS)
+        return _classic_problem(random.choice(keys))
+
+    def _random_gsm8k(self) -> Optional[Dict[str, Any]]:
+        split = random.choice(["train", "test"])
+        total = self._total(GSM8K, "main", split, "")
+        if not total:
+            return None
+        idx = random.randrange(total)
+        row = self._row(GSM8K, "main", split, idx)
+        return _gsm8k_problem(split, idx, row) if row else None
+
+    def _random_math(self, subject: str, levels) -> Optional[Dict[str, Any]]:
+        split = random.choice(["train", "test"])
+        where = " OR ".join(f"\"level\"='Level {n}'" for n in levels)
+        total = self._total(MATH, subject, split, where)
+        if not total:
+            return None
+        data = _http_json("filter", {"dataset": MATH, "config": subject, "split": split,
+                                     "where": where, "offset": random.randrange(total), "length": 1})
+        rows = (data or {}).get("rows") or []
+        if not rows:
+            return None
+        return _math_problem(subject, split, rows[0]["row_idx"], rows[0]["row"])
+
+    def _total(self, dataset: str, config: str, split: str, where: str) -> int:
+        key = (dataset, config, split, where)
+        if key not in self._totals:
+            params = {"dataset": dataset, "config": config, "split": split, "offset": 0, "length": 1}
+            if where:
+                params["where"] = where
+            data = _http_json("filter" if where else "rows", params)
+            total = int((data or {}).get("num_rows_total") or 0)
+            if not total:
+                return 0
+            self._totals[key] = total
+        return self._totals[key]
+
+    @staticmethod
+    def _row(dataset: str, config: str, split: str, idx: int) -> Optional[dict]:
+        data = _http_json("rows", {"dataset": dataset, "config": config, "split": split,
+                                   "offset": idx, "length": 1})
+        rows = (data or {}).get("rows") or []
+        return rows[0]["row"] if rows else None
+
+
+# --------------------------------------------------------------------------
+# Deterministic checks
+# --------------------------------------------------------------------------
+
+_NUM_RE = re.compile(r"-?\d[\d,]*(?:\.\d+)?|-?\.\d+")
+
+
+def numbers_in(text: str) -> List[str]:
+    """Numbers as written, commas dropped, de-duplicated in order."""
+    out: List[str] = []
+    for m in _NUM_RE.findall(text or ""):
+        n = m.replace(",", "").rstrip(".")
+        if n and n not in out:
+            out.append(n)
+    return out
+
+
+def missing_givens(problem_text: str, have: str) -> List[str]:
+    """Numbers stated in the problem that the Have box never mentions.
+
+    The guide's rule is "list every given number with its units" — this is
+    the one part of the Have box a machine can check without judgement.
+    "10%" in Have also counts for "0.10", and "20" for "20.0".
+    """
+    have_vals = set()
+    for n in numbers_in(have):
+        try:
+            v = float(n)
+            have_vals.update({v, v / 100, v * 100})
+        except ValueError:
+            pass
+    missing = []
+    for n in numbers_in(problem_text):
+        try:
+            if float(n) not in have_vals:
+                missing.append(n)
+        except ValueError:
+            continue
+    return missing[:8]
+
+
+def _latex_to_sympy(s: str) -> str:
+    s = s.strip().strip("$").strip()
+    s = re.sub(r"\\text\{[^}]*\}|\\mbox\{[^}]*\}", "", s)
+    s = re.sub(r"\\(left|right|displaystyle|,|;|!|\s)", "", s)
+    s = s.replace("\\dfrac", "\\frac").replace("\\tfrac", "\\frac")
+    s = s.replace("^\\circ", "").replace("^{\\circ}", "").replace("\\%", "").replace("%", "")
+    for _ in range(6):
+        s = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", r"((\1)/(\2))", s)
+        s = re.sub(r"\\frac(\d)(\d)", r"((\1)/(\2))", s)
+        s = re.sub(r"\\sqrt\[([^\]]*)\]\{([^{}]*)\}", r"((\2)**(1/(\1)))", s)
+        s = re.sub(r"\\sqrt\{([^{}]*)\}", r"sqrt(\1)", s)
+    s = re.sub(r"\\sqrt(\d+)", r"sqrt(\1)", s)
+    s = s.replace("\\pi", "pi").replace("\\cdot", "*").replace("\\times", "*")
+    s = s.replace("^", "**").replace("{", "(").replace("}", ")")
+    s = re.sub(r"(\d),(\d{3})", r"\1\2", s)
+    return s
+
+
+def _to_number(s: str):
+    """A SymPy value for an answer string, or None when it isn't a single value."""
+    try:
+        from sympy import nsimplify
+        from sympy.parsing.sympy_parser import (implicit_multiplication_application, parse_expr,
+                                                standard_transformations)
+    except ImportError:
+        return None
+    expr = _latex_to_sympy(s)
+    if not expr or "\\" in expr or "=" in expr or len(expr) > 120:
+        return None
+    try:
+        val = parse_expr(expr, transformations=standard_transformations + (implicit_multiplication_application,),
+                         evaluate=True)
+        if val.free_symbols:
+            return None
+        return nsimplify(val)
+    except Exception:  # noqa: BLE001 - not a plain value
+        return None
+
+
+def _norm_text(s: str) -> str:
+    s = re.sub(r"\\text\{([^}]*)\}", r"\1", s or "")
+    s = re.sub(r"[\s$\\{}]|left|right|dfrac|tfrac", "", s.lower())
+    return s.replace("frac", "").strip(".")
+
+
+def check_answer(student: str, reference: str) -> Optional[bool]:
+    """True/False when the final answer can be compared mechanically, else None.
+
+    Numbers are compared as values (so 20/3, 6.67-ish rounding aside, and
+    \\frac{20}{3} agree); otherwise normalised text must match exactly.
+    """
+    student, reference = (student or "").strip(), (reference or "").strip()
+    if not student or not reference:
+        return None
+    ref_val = _to_number(reference)
+    if ref_val is not None:
+        candidates = [student, *reversed(re.findall(r"-?\d+(?:\.\d+)?\s*/\s*\d+|-?\d[\d,]*(?:\.\d+)?", student))]
+        for cand in candidates:
+            val = _to_number(cand)
+            if val is None:
+                continue
+            try:
+                a, b = complex(val), complex(ref_val)
+                if abs(a - b) <= 1e-6 * max(1.0, abs(b)):
+                    return True
+                # Accept a decimal rounded to 2+ places for an irrational/fraction reference.
+                if "." in cand and abs(a - b) <= 0.006 * max(1.0, abs(b)):
+                    return True
+            except (TypeError, ValueError):
+                continue
+        return False if any(_to_number(c) is not None for c in candidates) else None
+    if _norm_text(student) == _norm_text(reference):
+        return True
+    return None
+
+
+# --------------------------------------------------------------------------
+# The tutor
+# --------------------------------------------------------------------------
+
+RUBRIC = textwrap.dedent("""\
+    The four boxes and what a 3/3 looks like (from Polya's loop and the
+    Want / Have / Plan grid):
+    - WANT: names the exact target quantity or decision, with its unit or
+      form ("x = liters of 30% solution to add"; "dy/dt at the instant x = 6").
+      Short. Not a copy of the whole problem, not a method.
+    - HAVE: every given number, rule and condition, each with its units,
+      including hidden constraints the story implies (e.g. "the host must open
+      a goat door"). Separates snapshot values from general relations. No
+      calculations.
+    - PLAN: ONE chosen strategy that names the bridge from Have to Want — the
+      formula, law, conservation idea or case split — as ordered steps, before
+      any arithmetic. Working backward from Want is a good plan.
+    - EXECUTE: follows the plan cleanly, reaches a final answer, and VERIFIES
+      it (units, sign, plug back in, sanity / boundary check).
+    Scores: 0 = empty or wrong, 1 = major gap, 2 = mostly there with one gap,
+    3 = complete.
+    """)
+
+REVIEW_SYSTEM = textwrap.dedent("""\
+    You are a patient problem-solving tutor training a student to externalise
+    every problem into four boxes — WANT, HAVE, PLAN, EXECUTE — before and
+    while solving it. You are given the problem, a REFERENCE SOLUTION that only
+    you can see, and the student's boxes.
+
+    {rubric}
+    Review ONLY these boxes: {areas}. Respond with JSON only:
+    {{
+      "areas": {{
+        "<box>": {{"score": 0-3, "feedback": "1-3 sentences: what is good and the single most important fix, quoting the student's words",
+                   "hint": "one Polya-style question that would lead them to the fix (empty if score is 3)"}}
+      }},
+      "summary": "one encouraging sentence naming the habit to work on next"{model_field}
+    }}
+
+    Rules:
+    - Judge the boxes against the rubric and the reference solution. A
+      different but valid plan is fine — don't demand the reference's method.
+    - {reveal_rule}
+    - Speak to the student directly ("you"), warmly and concretely.
+    """)
+
+MODEL_FIELD = (',\n      "model_grid": {"want": "the target in one line", '
+               '"have": ["each given, with units"], "plan": "the bridge as short numbered steps"}')
+
+
+class PracticeTutor:
+    def __init__(self, engine=None) -> None:
+        if engine is None:
+            from .engine import LocalLLMEngine
+            engine = LocalLLMEngine()
+        self._engine = engine
+
+    def is_available(self) -> bool:
+        return self._engine.is_available()
+
+    def review(self, problem: Dict[str, Any], boxes: Dict[str, str], areas: List[str],
+               level: str = "teen", final: bool = False) -> Dict[str, Any]:
+        """Score the requested boxes; `final` adds the answer check and a model grid.
+
+        Deterministic results come first and bound the model: an empty box is
+        a 0, missing givens are listed, and a wrong final answer caps Execute.
+        """
+        areas = [a for a in areas if a in AREAS] or list(AREAS)
+        answer_ok = check_answer(boxes.get("answer", ""), problem.get("answer", "")) if "execute" in areas else None
+        missing = missing_givens(problem.get("text", ""), boxes.get("have", "")) if "have" in areas else []
+
+        results: Dict[str, Dict[str, Any]] = {}
+        to_ask = []
+        for area in areas:
+            text = boxes.get(area, "") if area != "execute" else (boxes.get("work", "") + boxes.get("answer", ""))
+            if not text.strip():
+                results[area] = {"score": 0, "feedback": EMPTY_FEEDBACK[area], "hint": STARTER_HINT[area]}
+            else:
+                to_ask.append(area)
+
+        summary = ""
+        model_grid = None
+        if to_ask and self.is_available():
+            raw = self._ask(problem, boxes, to_ask, level, final, answer_ok, missing)
+            if raw:
+                # Small models echo the prompt's "PLAN" casing; match boxes case-insensitively.
+                got = {str(k).strip().lower(): v for k, v in raw["areas"].items()}
+                for area in to_ask:
+                    r = got.get(area) if isinstance(got.get(area), dict) else None
+                    if r and str(r.get("feedback") or "").strip():
+                        results[area] = {
+                            "score": _clamp_score(r.get("score")),
+                            "feedback": str(r["feedback"]).strip(),
+                            "hint": str(r.get("hint") or "").strip(),
+                        }
+                summary = str(raw.get("summary") or "").strip()
+                mg = raw.get("model_grid")
+                if final and isinstance(mg, dict):
+                    have = mg.get("have")
+                    model_grid = {
+                        "want": str(mg.get("want") or ""),
+                        "have": [str(h) for h in have] if isinstance(have, list) else [str(have or "")],
+                        "plan": str(mg.get("plan") or ""),
+                    }
+        for area in to_ask:
+            results.setdefault(area, self._fallback(area, boxes, missing, answer_ok))
+
+        # Deterministic bounds on what the model said.
+        if "have" in results and missing:
+            r = results["have"]
+            r["score"] = min(r["score"], 2 if len(missing) <= 1 else 1)
+            note = f"Givens not in your Have box yet: {', '.join(missing)}."
+            if note not in r["feedback"]:
+                r["feedback"] = f"{r['feedback']} {note}".strip()
+        if "execute" in results and to_ask.count("execute"):
+            r = results["execute"]
+            if answer_ok is False:
+                r["score"] = min(r["score"], 1)
+            elif answer_ok is True:
+                r["score"] = max(r["score"], 2)
+            if not boxes.get("check", "").strip():
+                r["score"] = min(r["score"], 2)
+                r["feedback"] = (r["feedback"] + " Add a Verify line: check units, the sign, or plug the answer back in.").strip()
+        if not final:
+            for area, r in results.items():
+                r["feedback"] = _redact(r["feedback"], problem)
+                r["hint"] = _redact(r["hint"], problem)
+
+        out: Dict[str, Any] = {"areas": results, "summary": summary, "missing_givens": missing}
+        if final:
+            out.update({
+                "answer_correct": answer_ok,
+                "reference_answer": problem.get("answer", ""),
+                "solution": problem.get("solution", ""),
+                "model_grid": model_grid,
+            })
+        return out
+
+    def _ask(self, problem, boxes, areas, level, final, answer_ok, missing) -> Optional[dict]:
+        reveal_rule = (
+            "The student has submitted; you may refer to the correct answer."
+            if final else
+            "The student is still working: NEVER state the final answer or any "
+            "intermediate result from the reference solution. Point, don't solve."
+        )
+        system = REVIEW_SYSTEM.format(rubric=RUBRIC, areas=", ".join(a.upper() for a in areas),
+                                      model_field=MODEL_FIELD if final else "", reveal_rule=reveal_rule)
+        facts = []
+        if missing:
+            facts.append(f"Numbers in the problem missing from HAVE: {', '.join(missing)}.")
+        if answer_ok is not None:
+            facts.append(f"A mechanical check found the final answer {'CORRECT' if answer_ok else 'WRONG'}.")
+        user = (
+            LEVEL_INSTRUCTIONS.get(level, "")
+            + f"PROBLEM:\n{problem['text'][:1500]}\n\n"
+            + f"REFERENCE SOLUTION (private):\n{problem.get('solution', '')[:1800]}\n"
+            + f"REFERENCE ANSWER (private): {problem.get('answer', '')}\n\n"
+            + "STUDENT'S BOXES:\n"
+            + f"WANT: {boxes.get('want', '')[:600]}\n"
+            + f"HAVE: {boxes.get('have', '')[:1000]}\n"
+            + f"PLAN: {boxes.get('plan', '')[:1000]}\n"
+            + f"EXECUTE (working): {boxes.get('work', '')[:1500]}\n"
+            + f"FINAL ANSWER: {boxes.get('answer', '')[:200]}\n"
+            + f"VERIFY: {boxes.get('check', '')[:500]}\n\n"
+            + ("\n".join(facts) + "\n\n" if facts else "")
+            + "Output the JSON now."
+        )
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        for attempt in range(2):
+            try:
+                raw = self._engine.chat_json(
+                    messages, task="polya", timeout_seconds=120,
+                    num_predict=1400 if final else 600, num_ctx=6144,
+                    temperature=0.3 if attempt == 0 else 0.5,
+                )
+            except Exception as exc:  # noqa: BLE001 - fall back to the deterministic review
+                logger.warning(f"practice review failed: {exc}")
+                return None
+            if isinstance(raw, dict) and isinstance(raw.get("areas"), dict):
+                return raw
+        return None
+
+    @staticmethod
+    def _fallback(area, boxes, missing, answer_ok) -> Dict[str, Any]:
+        """A review that needs no model: enough to keep the habit loop going."""
+        if area == "have":
+            score = 3 if not missing else (2 if len(missing) <= 1 else 1)
+            fb = "Every number in the problem appears in your Have box." if not missing else ""
+            return {"score": score, "feedback": fb, "hint": "" if not missing else STARTER_HINT["have"]}
+        if area == "execute":
+            if answer_ok is True:
+                return {"score": 3 if boxes.get("check", "").strip() else 2, "feedback": "Your final answer is correct.", "hint": ""}
+            if answer_ok is False:
+                return {"score": 1, "feedback": "Your final answer doesn't match the reference.", "hint": STARTER_HINT["execute"]}
+        return {"score": 2, "feedback": "The tutor couldn't review this box just now, so it was only checked for being filled in.",
+                "hint": STARTER_HINT[area]}
+
+
+EMPTY_FEEDBACK = {
+    "want": "Your Want box is empty. Before anything else, write the exact thing you're asked to find.",
+    "have": "Your Have box is empty. List every given number, rule and condition, with units.",
+    "plan": "Your Plan box is empty. Pick one strategy that links what you have to what you want, before calculating.",
+    "execute": "Nothing in Execute yet. Carry out your plan and state a final answer.",
+}
+
+STARTER_HINT = {
+    "want": "Cover everything except the last sentence: what single quantity or decision does it ask for, and in what units?",
+    "have": "Read the setup line by line: which numbers, units and rules does each sentence give you?",
+    "plan": "Work backward: what is the one quantity you'd need right before you could write the answer?",
+    "execute": "Follow your plan one step per line, then check the result: units, sign, and does it fit the story?",
+}
+
+
+def _clamp_score(v) -> int:
+    try:
+        return max(0, min(3, int(round(float(v)))))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _redact(text: str, problem: Dict[str, Any]) -> str:
+    """Keep the reference answer out of mid-solve feedback.
+
+    Only redacts an answer that isn't already one of the problem's own
+    numbers (a "2" that is also a given is fair game to mention).
+    """
+    ans = (problem.get("answer") or "").strip()
+    if not text or not ans or len(ans) > 40:
+        return text
+    if ans in numbers_in(problem.get("text", "")):
+        return text
+    pattern = r"(?<![\w.])" + re.escape(ans) + r"(?![\w.])"
+    return re.sub(pattern, "…", text)
+
+
+# --------------------------------------------------------------------------
+# Prerequisites: what to know before starting
+# --------------------------------------------------------------------------
+
+PREREQ_SYSTEM = textwrap.dedent("""\
+    A student is about to solve the problem below. List the 2-4 pieces of
+    PRIOR KNOWLEDGE they need before starting — definitions, facts or
+    formulas they should already be comfortable with. Respond with JSON only:
+    {"prereqs": [{"concept": "standard name of the concept, 1-4 words",
+                  "refresher": "one sentence reminding what it is or states, with a tiny example"}]}
+    Rules: name general concepts (e.g. "percent", "Pythagorean theorem",
+    "implicit differentiation"), never the solution steps, never the answer,
+    and never numbers taken from this problem.
+    """)
+
+# When no model is available: the basics each stream leans on.
+SUBJECT_PREREQS = {
+    "word": [("Arithmetic operations", "Know when a story calls for adding, subtracting, multiplying or dividing."),
+             ("Percent", "p% of a quantity is p/100 times it: 60% of $5 is $3."),
+             ("Units", "Carry units through every step: (km/h) × h = km.")],
+    "prealgebra": [("Fractions", "a/b × c/d = ac/bd; to add, use a common denominator."),
+                   ("Order of operations", "Brackets, powers, × and ÷, then + and −.")],
+    "algebra": [("Linear equations", "Do the same thing to both sides to isolate the unknown."),
+                ("Factoring", "x² + 5x + 6 = (x + 2)(x + 3).")],
+    "counting_and_probability": [("Counting principle", "If one choice has m ways and the next n, together they have m·n."),
+                                 ("Combinations", "C(n, k) = n! / (k!(n − k)!) counts unordered selections."),
+                                 ("Probability", "P = favourable outcomes / equally likely outcomes.")],
+    "geometry": [("Pythagorean theorem", "In a right triangle, a² + b² = c²."),
+                 ("Area formulas", "Triangle ½bh, rectangle lw, circle πr²."),
+                 ("Similar triangles", "Matching sides of similar triangles share one ratio.")],
+    "number_theory": [("Divisibility", "a divides b when b = a·k for an integer k."),
+                      ("Prime factorization", "Every integer > 1 is a unique product of primes: 60 = 2²·3·5."),
+                      ("Modular arithmetic", "a ≡ b (mod n) when n divides a − b.")],
+    "intermediate_algebra": [("Polynomials", "A degree-n polynomial has at most n roots."),
+                             ("Vieta's formulas", "For x² + bx + c, the roots sum to −b and multiply to c."),
+                             ("Inequalities", "Multiplying by a negative flips the inequality.")],
+    "precalculus": [("Trigonometric identities", "sin²θ + cos²θ = 1."),
+                    ("Vectors", "Dot product u·v = |u||v|cos θ."),
+                    ("Complex numbers", "i² = −1; a + bi plots as the point (a, b).")],
+    "classic": [("Breaking a problem into cases", "List every possibility once, then count or combine.")],
+}
+
+
+def prerequisites(problem: Dict[str, Any], engine=None, level: str = "teen") -> List[Dict[str, Any]]:
+    """[{concept, refresher, concept_id, concept_name}] — each concept is
+    resolved against the concept graph so the UI can link to a real lesson."""
+    from .concept_graph import get_concept_graph
+
+    items: List[Tuple[str, str]] = []
+    if engine is not None and engine.is_available():
+        user = (LEVEL_INSTRUCTIONS.get(level, "") + f"Subject: {problem.get('subject', '')}\n"
+                f"PROBLEM:\n{problem['text'][:1500]}\n\nOutput the JSON now.")
+        try:
+            raw = engine.chat_json(
+                [{"role": "system", "content": PREREQ_SYSTEM}, {"role": "user", "content": user}],
+                task="polya", timeout_seconds=60, num_predict=500, temperature=0.2,
+            )
+        except Exception as exc:  # noqa: BLE001 - fall back to the subject list
+            logger.warning(f"practice prereqs failed: {exc}")
+            raw = None
+        for p in (raw or {}).get("prereqs") or []:
+            if isinstance(p, dict) and str(p.get("concept") or "").strip():
+                items.append((str(p["concept"]).strip()[:60], str(p.get("refresher") or "").strip()[:300]))
+    if not items:
+        items = SUBJECT_PREREQS.get(problem.get("source", ""), SUBJECT_PREREQS["classic"])
+
+    graph = get_concept_graph()
+    out = []
+    for concept, refresher in items[:4]:
+        nid = graph.resolve(concept)
+        node = graph.node(nid) if nid else None
+        out.append({
+            "concept": concept,
+            "refresher": _redact(refresher, problem),
+            "concept_id": nid,
+            "concept_name": node.get("name") if node else None,
+        })
+    return out

@@ -1,0 +1,213 @@
+"""Practice tab: a stream of web problems solved with the Want / Have / Plan /
+Execute grid, a tutor that reviews each box, and day-by-day progress."""
+import asyncio
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from ..ai.practice import AREAS, DIFFICULTY_LEVELS, SOURCES, PracticeTutor, ProblemFeed, prerequisites
+from ..db import PracticeAttempt, User, get_db
+from ..deps import get_current_user
+
+router = APIRouter(tags=["practice"])
+
+feed = ProblemFeed()
+tutor = PracticeTutor()
+
+DAILY_GOAL = 3
+
+
+class ProblemOut(BaseModel):
+    """A problem as the browser sees it: never the answer or the solution."""
+    id: str
+    source: str
+    source_label: str
+    source_url: str
+    subject: str
+    difficulty: str
+    text: str
+
+
+class Boxes(BaseModel):
+    want: str = Field("", max_length=2000)
+    have: str = Field("", max_length=4000)
+    plan: str = Field("", max_length=4000)
+    work: str = Field("", max_length=8000)
+    answer: str = Field("", max_length=400)
+    check: str = Field("", max_length=2000)
+
+
+class ReviewRequest(BaseModel):
+    problem_id: str = Field(..., max_length=200)
+    area: str = Field("all", pattern="^(want|have|plan|execute|all)$")
+    boxes: Boxes
+    level: str = "teen"
+    mode: str = Field("tutor", pattern="^(tutor|drill)$")
+    seconds: Optional[int] = Field(None, ge=0, le=86400)
+
+
+class AreaReview(BaseModel):
+    score: int
+    feedback: str
+    hint: str = ""
+
+
+class ModelGrid(BaseModel):
+    want: str
+    have: List[str]
+    plan: str
+
+
+class ReviewResponse(BaseModel):
+    areas: Dict[str, AreaReview]
+    summary: str = ""
+    missing_givens: List[str] = []
+    # Only on the final ("all") review, once the student has committed.
+    answer_correct: Optional[bool] = None
+    reference_answer: Optional[str] = None
+    solution: Optional[str] = None
+    model_grid: Optional[ModelGrid] = None
+
+
+class Prereq(BaseModel):
+    concept: str
+    refresher: str
+    concept_id: Optional[str] = None
+    concept_name: Optional[str] = None
+
+
+class AreaTrend(BaseModel):
+    recent: Optional[float]   # mean score, last 7 days
+    previous: Optional[float]  # mean score, the 7 days before
+
+
+class Progress(BaseModel):
+    total: int
+    today: int
+    daily_goal: int
+    streak_days: int
+    correct_rate: Optional[float]
+    areas: Dict[str, AreaTrend]
+    focus: Optional[str]
+    history: List[Dict[str, object]]  # last 14 days: date, count, mean grid score
+
+
+@router.get("/api/practice/sources")
+async def practice_sources() -> Dict[str, object]:
+    return {"sources": SOURCES, "difficulties": list(DIFFICULTY_LEVELS)}
+
+
+@router.get("/api/practice/next", response_model=ProblemOut)
+async def practice_next(source: str = "mixed", level: str = "teen", difficulty: str = "any",
+                        exclude: str = "") -> ProblemOut:
+    if source not in SOURCES:
+        raise HTTPException(status_code=422, detail=f"Unknown source '{source}'.")
+    problem = await asyncio.to_thread(
+        feed.next, source, level, difficulty, [e for e in exclude.split(",") if e][:50]
+    )
+    return ProblemOut(**{k: problem.get(k, "") for k in ProblemOut.model_fields})
+
+
+_prereq_cache: Dict[str, List[Dict[str, object]]] = {}
+
+
+@router.get("/api/practice/prereqs", response_model=List[Prereq])
+async def practice_prereqs(problem_id: str, level: str = "teen") -> List[Prereq]:
+    """What to know before starting — shown as a hint, so it never names the method's steps."""
+    key = f"{problem_id}|{level}"
+    if key not in _prereq_cache:
+        problem = await asyncio.to_thread(feed.get, problem_id)
+        if not problem:
+            raise HTTPException(status_code=404, detail="Problem not found.")
+        _prereq_cache[key] = await asyncio.to_thread(prerequisites, problem, tutor._engine, level)
+        if len(_prereq_cache) > 500:
+            _prereq_cache.pop(next(iter(_prereq_cache)))
+    return [Prereq(**p) for p in _prereq_cache[key]]
+
+
+@router.post("/api/practice/review", response_model=ReviewResponse)
+async def practice_review(
+    payload: ReviewRequest,
+    user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ReviewResponse:
+    problem = await asyncio.to_thread(feed.get, payload.problem_id)
+    if not problem:
+        raise HTTPException(status_code=404, detail="That problem could not be found again; load a new one.")
+    final = payload.area == "all"
+    areas = list(AREAS) if final else [payload.area]
+    result = await asyncio.to_thread(
+        tutor.review, problem, payload.boxes.model_dump(), areas, payload.level, final
+    )
+    if final:
+        scores = {a: result["areas"][a]["score"] for a in AREAS}
+        db.add(PracticeAttempt(
+            user_id=user.id if user else None,
+            problem_id=problem["id"], source=problem["source"], subject=problem.get("subject"),
+            mode=payload.mode, want_score=scores["want"], have_score=scores["have"],
+            plan_score=scores["plan"], execute_score=scores["execute"],
+            answer_correct=result.get("answer_correct"), seconds=payload.seconds,
+        ))
+        db.commit()
+    return ReviewResponse(**result)
+
+
+@router.get("/api/practice/progress", response_model=Progress)
+async def practice_progress(
+    user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Progress:
+    q = db.query(PracticeAttempt)
+    q = q.filter(PracticeAttempt.user_id == user.id) if user else q.filter(PracticeAttempt.user_id.is_(None))
+    attempts = q.order_by(PracticeAttempt.created_at).all()
+    return Progress(**progress_stats(attempts, datetime.utcnow()))
+
+
+def progress_stats(attempts: List[PracticeAttempt], now: datetime) -> Dict[str, object]:
+    today = now.date()
+    by_day: Dict[object, List[PracticeAttempt]] = {}
+    for a in attempts:
+        by_day.setdefault(a.created_at.date(), []).append(a)
+
+    # A streak counts back from today, or from yesterday if today is still open.
+    streak, day = 0, today if today in by_day else today - timedelta(days=1)
+    while day in by_day:
+        streak += 1
+        day -= timedelta(days=1)
+
+    def mean(xs):
+        return round(sum(xs) / len(xs), 2) if xs else None
+
+    recent = [a for a in attempts if a.created_at >= now - timedelta(days=7)]
+    previous = [a for a in attempts if now - timedelta(days=14) <= a.created_at < now - timedelta(days=7)]
+    areas = {
+        area: {"recent": mean([getattr(a, f"{area}_score") for a in recent]),
+               "previous": mean([getattr(a, f"{area}_score") for a in previous])}
+        for area in AREAS
+    }
+    scored = {k: v["recent"] for k, v in areas.items() if v["recent"] is not None}
+    focus = min(scored, key=scored.get) if scored and min(scored.values()) < 3 else None
+    checked = [a.answer_correct for a in attempts if a.answer_correct is not None]
+
+    history = []
+    for i in range(13, -1, -1):
+        d = today - timedelta(days=i)
+        day_attempts = by_day.get(d, [])
+        history.append({
+            "date": d.isoformat(),
+            "count": len(day_attempts),
+            "score": mean([a.want_score + a.have_score + a.plan_score + a.execute_score for a in day_attempts]),
+        })
+    return {
+        "total": len(attempts),
+        "today": len(by_day.get(today, [])),
+        "daily_goal": DAILY_GOAL,
+        "streak_days": streak,
+        "correct_rate": mean([1.0 if c else 0.0 for c in checked]),
+        "areas": areas,
+        "focus": focus,
+        "history": history,
+    }
