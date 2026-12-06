@@ -1355,3 +1355,82 @@ body {
 .waiting-usual { color: var(--muted); }
 .waiting-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: waitingPulse 1.2s ease-in-out infinite; }
 @keyframes waitingPulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+/* --- Write: maths without a pen ---------------------------------------- */
+.write { max-width: 980px; }
+.writer-voice { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
+.say {
+  min-height: 56px; padding: 12px 22px; border-radius: 14px; border: 2px solid var(--accent);
+  background: #fff7ed; color: #9a3412; font-size: 17px; font-weight: 700; cursor: pointer;
+}
+.say.on { background: var(--accent); color: #fff; }
+.say.small { min-height: 44px; padding: 8px 14px; font-size: 14px; }
+.writer-heard { margin: 4px 0; font-size: 13px; color: var(--muted); }
+.writer-note { margin: 4px 0 8px; font-size: 14px; color: #9a3412; }
+.writer-lines { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.writer-lines li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.writer-lines li.active { border-color: var(--accent); box-shadow: 0 0 0 2px #fed7aa; }
+.line-no { width: 22px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mline-field { flex: 1; min-width: 0; }
+.mline-field math-field { width: 100%; font-size: 24px; padding: 6px 8px; border: none; outline: none; background: transparent; }
+.mline-field math-field::part(virtual-keyboard-toggle) { display: none; }
+.writer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+
+.keypad { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--paper); display: flex; flex-direction: column; gap: 6px; }
+.keypad-scan { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 13px; color: #57534e; margin-bottom: 4px; }
+.keypad-scan select { padding: 6px; border: 1px solid #d6d3d1; border-radius: 8px; }
+.keypad-check { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: #57534e; }
+.keypad-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px; border-radius: 10px; }
+/* Keys are big on purpose: 52px is well over the 44px minimum touch target. */
+.key {
+  min-width: 52px; min-height: 52px; padding: 6px 10px; border: 1px solid #d6d3d1; border-radius: 10px;
+  background: #fff; font-size: 20px; cursor: pointer; color: var(--ink);
+}
+.key.wide { min-width: 112px; font-size: 15px; }
+.key:hover { border-color: var(--ink); }
+.key:active { background: #f5f5f4; }
+/* Switch scanning: an unmistakable highlight on the current row or key. */
+.keypad-row.scan-on { outline: 4px solid #2563eb; background: #dbeafe; }
+.key.scan-on { outline: 4px solid #2563eb; background: #dbeafe; transform: scale(1.06); }
+
+.gridpaper { margin-bottom: 10px; }
+.gridpaper-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.gridpaper-grid { display: grid; gap: 0; border: 1px solid #a8a29e; max-width: 640px; background: #fff; }
+.gp-row { display: contents; }
+.gp-cell {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 22px;
+  font-variant-numeric: tabular-nums; border-right: 1px solid #e7e5e4; border-bottom: 1px solid #e7e5e4; cursor: pointer;
+}
+.gp-cell.lined { border-bottom: 3px solid var(--ink); }
+.gridpaper-grid:focus-within .gp-cell.active, .gp-cell.active { background: #dbeafe; outline: 2px solid #2563eb; outline-offset: -2px; }
+
+.diagram { margin: 10px 0; }
+.diagram svg { width: 100%; max-width: 560px; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.diagram figcaption { font-size: 13px; color: #57534e; margin-top: 6px; max-width: 560px; line-height: 1.5; }
+.diagram .grid { stroke: #f0efed; stroke-width: 1; }
+.diagram .axis { stroke: #78716c; stroke-width: 1.5; }
+.diagram .tick { font-size: 10px; fill: #a8a29e; text-anchor: middle; }
+.diagram .curve { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.diagram .shape { fill: rgba(194, 65, 12, 0.06); stroke: var(--ink); stroke-width: 2; }
+.diagram line.shape { fill: none; }
+.diagram .angle { fill: none; stroke: #2563eb; stroke-width: 1.5; }
+.diagram .pt { fill: var(--accent); }
+.diagram .pt-label { font-size: 15px; font-weight: 700; fill: var(--ink); }
+.diagram .measure { font-size: 12px; fill: #57534e; }
+.diagram .measure.strong { font-weight: 700; fill: #9a3412; }
+.geo .chips { margin: 8px 0; }
+.geo-steps { font-size: 14px; }
+.geo-steps summary { cursor: pointer; font-weight: 600; }
+
+.dialog-backdrop { position: fixed; inset: 0; background: rgba(28, 25, 23, 0.45); z-index: 950; display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; }
+.dialog { background: #fff; border-radius: 14px; padding: 16px 18px; width: 100%; max-width: 860px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); }
+.dialog:focus { outline: none; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.dialog-head h3 { margin: 0; }
+@media (max-width: 760px) {
+  .key { min-width: 46px; min-height: 48px; font-size: 18px; }
+  .mline-field math-field { font-size: 20px; }
+}
+.writer-note.ok { color: #15803d; }
+/* MathLive's own menu duplicates the keypad; one way in is less to learn. */
+.mline-field math-field::part(menu-toggle) { display: none; }

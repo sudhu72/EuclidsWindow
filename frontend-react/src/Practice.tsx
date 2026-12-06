@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { blankLines } from "./writerLines";
+
+const LazyMathWriter = lazy(() => import("./MathWriter"));
 import Markdown from "./Markdown";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import { getLevel, useLevel } from "./level";
@@ -59,6 +62,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
   const [prefs, setPrefs] = useState<Prefs>(() => ({ ...loadPrefs(), ...(seedSource ? { source: seedSource } : {}) }));
   const [level] = useLevel();
   const [ownText, setOwnText] = useState("");
+  const [writing, setWriting] = useState(false);
 
   function startOwn() {
     const p = ownProblem(ownText.trim());
@@ -450,6 +454,11 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
               </div>
               <div className="pr-cell-actions">
                 <MicButton onDictate={append("work")} disabled={!!final} />
+                {!final && (
+                  <button className="btn" onClick={() => setWriting(true)} title="Write maths by voice, keypad or switch, then insert it here">
+                    ✎ Write with voice or keypad
+                  </button>
+                )}
                 {tutor && !final && (
                   <button className="btn" onClick={() => void checkArea("execute")}
                           disabled={!!checking || !(boxes.work.trim() || boxes.answer.trim())}>
@@ -459,6 +468,17 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
               </div>
               <AreaFeedback r={final?.areas.execute ?? checks.execute} />
             </div>
+
+            {writing && (
+              <WriterDialog
+                level={level}
+                onClose={() => setWriting(false)}
+                onInsert={(latexLines) => {
+                  setBoxes((b) => ({ ...b, work: [b.work.trim(), ...latexLines.map((l) => `$${l}$`)].filter(Boolean).join("\n") }));
+                  setWriting(false);
+                }}
+              />
+            )}
 
             {!final && (
               <div className="nav">
@@ -531,6 +551,31 @@ function FinalReview({ r, boxes, onNext }: { r: Review; boxes: Boxes; onNext: ()
       )}
       <div className="nav">
         <button className="send" onClick={onNext}>Next problem →</button>
+      </div>
+    </div>
+  );
+}
+
+/** The maths writer in a dialog: write by voice, keypad or switch, then insert into Execute. */
+function WriterDialog({ level, onClose, onInsert }: { level: string; onClose: () => void; onInsert: (lines: string[]) => void }) {
+  const [lines, setLines] = useState(blankLines);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="writer-h" tabIndex={-1} ref={box}>
+        <div className="dialog-head">
+          <h3 id="writer-h">Write your working</h3>
+          <button className="link" onClick={onClose}>Close</button>
+        </div>
+        <Suspense fallback={<p className="status">Loading the maths writer…</p>}>
+          <LazyMathWriter level={level} lines={lines} onLines={setLines} onInsert={onInsert} />
+        </Suspense>
       </div>
     </div>
   );

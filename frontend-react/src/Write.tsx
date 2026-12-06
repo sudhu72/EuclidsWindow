@@ -1,0 +1,191 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import MathWriter from "./MathWriter";
+import { blankLines, type WriterLine } from "./writerLines";
+import GridPaper, { newGrid, type GridHandle, type GridState } from "./GridPaper";
+import Keypad, { type Key } from "./Keypad";
+import { GeometryView } from "./Diagrams";
+import { applyCommand, type Figure } from "./geometry";
+import { useLevel } from "./level";
+import { voice } from "./voice";
+import { announce } from "./announce";
+
+type Panel = "working" | "grid" | "geometry";
+const DRAFT_KEY = "ew.write.v1";
+
+interface Draft {
+  lines: WriterLine[];
+  grid: GridState;
+  commands: string[];
+}
+
+function loadDraft(): Draft {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+    if (d?.lines?.length && d?.grid?.cells) return { lines: d.lines, grid: d.grid, commands: d.commands ?? [] };
+  } catch { /* a fresh page */ }
+  return { lines: blankLines(), grid: newGrid(), commands: [] };
+}
+
+const GEO_EXAMPLES = ["point A at 0 0", "point B at 4 0", "point C at 0 3", "triangle A B C", "angle B A C", "circle A 2", "midpoint M of B C"];
+const GRID_CHAR: Record<string, string> = { "\\times ": "×", "\\div ": "÷", "-": "−" };
+
+/**
+ * Write: maths without a pen. Lines of working (voice, keypad with switch
+ * scanning, or keyboard), grid paper for column arithmetic, and geometry
+ * built from spoken or typed commands. The draft stays in this browser.
+ */
+export default function Write({ onAsk }: { onAsk: (q: string) => void }) {
+  const [level] = useLevel();
+  const [panel, setPanel] = useState<Panel>("working");
+  const initial = useMemo(loadDraft, []);
+  const [lines, setLines] = useState<WriterLine[]>(initial.lines);
+  const [grid, setGrid] = useState<GridState>(initial.grid);
+  const [commands, setCommands] = useState<string[]>(initial.commands);
+  const gridRef = useRef<GridHandle>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ lines, grid, commands }));
+    } catch { /* draft just isn't kept */ }
+  }, [lines, grid, commands]);
+
+  return (
+    <div className="lesson write">
+      <div className="lesson-bar">
+        <strong style={{ flex: 1 }}>Write maths, no pen needed</strong>
+        <div className="pr-mode" role="tablist" aria-label="Writing tools">
+          {([["working", "Working"], ["grid", "Grid paper"], ["geometry", "Geometry"]] as [Panel, string][]).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={panel === id} className={panel === id ? "on" : ""} onClick={() => setPanel(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="lesson-body">
+        {panel === "working" && (
+          <>
+            <p className="dsub">
+              Say it (&ldquo;x squared plus three x equals ten&rdquo;), use the keypad, or type. Say &ldquo;new
+              line&rdquo;, &ldquo;read it&rdquo;, &ldquo;graph it&rdquo; or &ldquo;undo&rdquo; to edit by voice.
+            </p>
+            <MathWriter level={level} lines={lines} onLines={setLines} onAsk={onAsk} />
+          </>
+        )}
+        {panel === "grid" && (
+          <>
+            <p className="dsub">
+              Every digit gets its own square, so columns stay lined up. Use the arrow keys and digits, the keypad,
+              or say the digits.
+            </p>
+            <GridPaper ref={gridRef} grid={grid} onChange={setGrid} />
+            <GridVoice onDigits={(s) => { for (const ch of s) gridRef.current?.type(ch); }} />
+            <Keypad
+              level="kids"
+              onKey={(key: Key) => {
+                const a = key.action;
+                if ("insert" in a && a.insert.length <= 6 && !a.insert.includes("#")) gridRef.current?.type(GRID_CHAR[a.insert] ?? a.insert);
+                else if ("cmd" in a && a.cmd === "moveToPreviousChar") gridRef.current?.move(-1);
+                else if ("cmd" in a && a.cmd === "moveToNextChar") gridRef.current?.move(1);
+                else if ("cmd" in a && a.cmd === "deleteBackward") gridRef.current?.erase();
+                else if ("act" in a && a.act === "newline") gridRef.current?.move(0, 1);
+              }}
+            />
+          </>
+        )}
+        {panel === "geometry" && <GeometryPanel commands={commands} onCommands={setCommands} />}
+      </div>
+    </div>
+  );
+}
+
+/** Say digits into the grid ("three four five"). */
+function GridVoice({ onDigits }: { onDigits: (s: string) => void }) {
+  const [listening, setListening] = useState(false);
+  async function go() {
+    await voice.startDictation(
+      (t) => {
+        const s = t.toLowerCase()
+          .replace(/\b(zero|oh)\b/g, "0").replace(/\bone\b/g, "1").replace(/\btwo\b/g, "2").replace(/\bthree\b/g, "3")
+          .replace(/\bfour\b/g, "4").replace(/\bfive\b/g, "5").replace(/\bsix\b/g, "6").replace(/\bseven\b/g, "7")
+          .replace(/\beight\b/g, "8").replace(/\bnine\b/g, "9").replace(/\bplus\b/g, "+").replace(/\bminus\b/g, "−")
+          .replace(/\btimes\b/g, "×").replace(/\bequals\b/g, "=").replace(/[^0-9+−×÷=.]/g, "");
+        if (s) { onDigits(s); announce(`Wrote ${s.split("").join(" ")}`); }
+        else announce("Didn't hear any digits.", true);
+      },
+      setListening,
+      (m) => announce(m, true)
+    );
+  }
+  return (
+    <button className={`say small ${listening ? "on" : ""}`} onClick={() => void go()} aria-pressed={listening}>
+      {listening ? "■ Listening…" : "🎤 Say digits"}
+    </button>
+  );
+}
+
+function GeometryPanel({ commands, onCommands }: { commands: string[]; onCommands: (c: string[]) => void }) {
+  const [text, setText] = useState("");
+  const [message, setMessage] = useState("");
+  const [messageOk, setMessageOk] = useState(true);
+  const [listening, setListening] = useState(false);
+
+  // The figure is always rebuilt from the command list, so removing a command undoes it.
+  const fig = useMemo(() => {
+    const f: Figure = { points: {}, shapes: [] };
+    for (const c of commands) applyCommand(f, c);
+    return f;
+  }, [commands]);
+
+  function run(cmd: string) {
+    const c = cmd.trim();
+    if (!c) return;
+    const trial: Figure = { points: { ...fig.points }, shapes: [...fig.shapes] };
+    const r = applyCommand(trial, c);
+    setMessage(r.message);
+    setMessageOk(r.ok);
+    announce(r.message, !r.ok);
+    if (r.ok) {
+      onCommands([...commands, c]);
+      setText("");
+    }
+  }
+
+  async function listen() {
+    await voice.startDictation((t) => run(t), setListening, (m) => { setMessage(m); setMessageOk(false); announce(m, true); });
+  }
+
+  return (
+    <div className="geo">
+      <p className="dsub">
+        Build a figure by saying or typing what to construct. It&rsquo;s drawn to scale, and described in words with
+        every length and angle.
+      </p>
+      <form className="ask-row" onSubmit={(e) => { e.preventDefault(); run(text); }}>
+        <button type="button" className={`say small ${listening ? "on" : ""}`} onClick={() => void listen()} aria-pressed={listening}>
+          {listening ? "■ Listening…" : "🎤 Say it"}
+        </button>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder='e.g. "point A at 0 0" or "triangle A B C"' aria-label="Geometry command" />
+        <button type="submit" className="send" disabled={!text.trim()}>Add</button>
+      </form>
+      {message && <p className={`writer-note ${messageOk ? "ok" : ""}`} role="status">{message}</p>}
+      <div className="chips" aria-label="Examples">
+        {GEO_EXAMPLES.map((ex) => <button key={ex} className="chip" onClick={() => run(ex)}>{ex}</button>)}
+      </div>
+      <GeometryView fig={fig} />
+      {commands.length > 0 && (
+        <details className="geo-steps" open>
+          <summary>Construction steps ({commands.length})</summary>
+          <ol>
+            {commands.map((c, i) => (
+              <li key={i}>
+                {c}{" "}
+                <button className="link" onClick={() => onCommands(commands.filter((_, j) => j !== i))} aria-label={`Remove step ${i + 1}: ${c}`}>remove</button>
+              </li>
+            ))}
+          </ol>
+          <button className="btn" onClick={() => onCommands([])}>Start again</button>
+        </details>
+      )}
+    </div>
+  );
+}

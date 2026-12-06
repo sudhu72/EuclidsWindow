@@ -12,6 +12,7 @@ import { useAuth } from "./auth";
 // Core destinations ship in the main bundle; everything else loads the first
 // time it is opened, so the first page load stays small on a phone.
 const Library = lazy(() => import("./Library"));
+const Write = lazy(() => import("./Write"));
 const Notebook = lazy(() => import("./Notebook"));
 const Labs = lazy(() => import("./Labs"));
 const Settings = lazy(() => import("./Settings"));
@@ -27,7 +28,7 @@ const Quest = lazy(() => import("./Quest"));
 const Login = lazy(() => import("./Login"));
 
 type Tab =
-  | "today" | "learn" | "discover" | "practice" | "labs" | "library" | "notebook"
+  | "today" | "learn" | "discover" | "practice" | "write" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
   | "gallery" | "euclid" | "quest" | "settings" | "eval" | "login";
 
@@ -37,6 +38,7 @@ const TABS: [Tab, string][] = [
   ["learn", "Learn"],
   ["discover", "Discover"],
   ["practice", "Practice"],
+  ["write", "Write"],
   ["labs", "Labs"],
   ["library", "Library"],
   ["notebook", "Notebook"],
@@ -109,6 +111,12 @@ export default function App() {
   // A prompt, concept or visualization chosen elsewhere is handed to Learn.
   const [seedTopic, setSeedTopic] = useState<string | null>(null);
   const [seedProbe, setSeedProbe] = useState(false);
+  // A question for the tutor's Ask mode, asked at once on arrival.
+  const [seedAsk, setSeedAsk] = useState<string | null>(null);
+  const askTutor = (question: string) => {
+    setSeedAsk(question);
+    setTab("learn");
+  };
   const askInLearn = (question: string, probeFirst = false) => {
     setSeedTopic(question);
     setSeedProbe(probeFirst);
@@ -293,6 +301,8 @@ export default function App() {
           <Today onStep={onStep} />
         ) : tab === "discover" ? (
           <Discover />
+        ) : tab === "write" ? (
+          <Write onAsk={askTutor} />
         ) : tab === "labs" ? (
           <Labs onAsk={askInLearn} />
         ) : tab === "notebook" ? (
@@ -322,7 +332,7 @@ export default function App() {
         ) : tab === "login" ? (
           <Login onDone={() => setTab("learn")} />
         ) : (
-          <Lesson seedTopic={seedTopic} seedProbe={seedProbe} onSeedUsed={() => setSeedTopic(null)} askMode={askMode} onPractice={(t) => void practiseTopic(t)} />
+          <Lesson seedTopic={seedTopic} seedProbe={seedProbe} onSeedUsed={() => setSeedTopic(null)} askMode={askMode} onPractice={(t) => void practiseTopic(t)} seedAsk={seedAsk} onSeedAskUsed={() => setSeedAsk(null)} />
         )}
         </Suspense>
       </main>

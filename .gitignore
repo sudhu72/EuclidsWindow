@@ -14,3 +14,6 @@ backend/data/state/
 .venv-lora/
 data/lora/
 models/lora/
+
+# Copied from node_modules/mathlive at build time (scripts/copy-mathlive.mjs)
+frontend-react/public/mathlive/

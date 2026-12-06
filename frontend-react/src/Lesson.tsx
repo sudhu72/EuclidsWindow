@@ -263,7 +263,12 @@ function AskBox({
   onExchange,
   thread = false,
   autoSpeak = false,
+  autoAsk,
+  onAutoAsked,
 }: {
+  /** Ask this at once (a question handed over from another tab). */
+  autoAsk?: string | null;
+  onAutoAsked?: () => void;
   context: string;
   level: string;
   sessionId: string;
@@ -281,6 +286,13 @@ function AskBox({
   const [aids, setAids] = useState<TutorAids | null>(null);
   const [busy, setBusy] = useState(false);
   const answerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!autoAsk) return;
+    setQ(autoAsk);
+    void ask(autoAsk);
+    onAutoAsked?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAsk]);
 
   async function ask(override?: string) {
     const text = (override ?? q).trim();
@@ -393,7 +405,12 @@ export default function Lesson({
   onSeedUsed,
   askMode = false,
   onPractice,
+  seedAsk,
+  onSeedAskUsed,
 }: {
+  /** A question to ask the tutor at once, in Ask mode (e.g. working from the Write tab). */
+  seedAsk?: string | null;
+  onSeedAskUsed?: () => void;
   /** Hand the lesson's topic to Practice (problems on the same idea). */
   onPractice?: (topic: string) => void;
   seedTopic?: string | null;
@@ -413,8 +430,8 @@ export default function Lesson({
   const [lastAnswer, setLastAnswer] = useState("");
   const [justAsk, setJustAsk] = useState(askMode);
   useEffect(() => {
-    if (askMode) setJustAsk(true);
-  }, [askMode]);
+    if (askMode || seedAsk) setJustAsk(true);
+  }, [askMode, seedAsk]);
   const [readAloud, setReadAloud] = useState(() => {
     try {
       return localStorage.getItem("ew.readAloud") === "1";
@@ -631,6 +648,8 @@ export default function Lesson({
             onExchange={recordExchange}
             thread
             autoSpeak={readAloud}
+            autoAsk={seedAsk}
+            onAutoAsked={onSeedAskUsed}
           />
           <VizPanel topic={topic || lastAnswer.slice(0, 80)} answerText={lastAnswer} />
           {lastAnswer.trim() && (
