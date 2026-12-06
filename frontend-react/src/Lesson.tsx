@@ -537,7 +537,8 @@ export default function Lesson({
 
   const scene = lesson ? scenes[idx] : null;
   const section = lesson ? lesson.sections[idx] : null;
-  const context = lesson && section ? `In the lesson "${lesson.title}", scene "${section.title}"` : "";
+  // Sent with each follow-up so "this equation" means the lesson's topic.
+  const context = lesson && section ? `In the lesson "${lesson.title}" (on: ${lesson.topic}), scene "${section.title}"` : "";
 
   return (
     <div className="lesson">

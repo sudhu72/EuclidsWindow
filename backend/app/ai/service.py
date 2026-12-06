@@ -105,6 +105,7 @@ class GenerativeTutorService:
         question: str,
         history: Optional[list] = None,
         curated_hint: Optional[str] = None,
+        focus: str = "",
     ) -> str:
         """Assemble the grounding block that precedes the question.
 
@@ -132,10 +133,16 @@ class GenerativeTutorService:
             if lines:
                 context += "Conversation so far:\n" + "\n".join(lines) + "\n\n"
 
-        library_context = get_library().context_for(question, k=3, max_chars=1500)
+        # A follow-up ("how did anyone arrive at this equation?") is about the
+        # earlier topic: look material up by that, not by the follow-up's own
+        # words, or "equation" grounds it in Algebra and the graph block then
+        # orders the model to stay there.
+        lookup = f"{focus} {question}" if focus else question
+        library_context = get_library().context_for(lookup, k=3, max_chars=1500)
         if library_context:
             context = library_context + "\n\n" + context
-        graph_context = get_concept_graph().context_for(question)
+        graph = get_concept_graph()
+        graph_context = (graph.context_for(focus) or graph.context_for(lookup)) if focus else graph.context_for(question)
         if graph_context:
             context = graph_context + "\n\n" + context
         return context
@@ -146,6 +153,7 @@ class GenerativeTutorService:
         history: Optional[list] = None,
         curated_hint: Optional[str] = None,
         learner_level: Optional[str] = None,
+        focus: str = "",
     ) -> list:
         """The same grounded prompt as ``answer_reasoning``, in chat form.
 
@@ -155,13 +163,16 @@ class GenerativeTutorService:
         """
         from .skills import COMPACT_SKILL, COMPACT_TEACHING
 
-        context = self.build_reasoning_context(question, history, curated_hint)
+        context = self.build_reasoning_context(question, history, curated_hint, focus)
         system = REASONING_SYSTEM_PROMPT + "\n\n" + COMPACT_TEACHING + "\n\n" + COMPACT_SKILL
         if context:
             system += "\n\n" + context
         user = REASONING_USER_TEMPLATE.format(
             context="",
-            question=question,
+            question=(
+                f"(A follow-up. We were discussing: {focus}. Words like \"this\" or \"it\" refer to that.)\n{question}"
+                if focus else question
+            ),
             level_instruction=self.level_instruction(learner_level),
         )
         return [

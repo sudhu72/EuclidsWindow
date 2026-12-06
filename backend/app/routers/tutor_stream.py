@@ -77,6 +77,29 @@ def _is_followup(question: str, history: List[TutorStreamMessage]) -> bool:
     return bool(history) or any(marker in q for marker in FOLLOWUP_MARKERS)
 
 
+def _merge_history(client: List[dict], session: List[dict]) -> List[dict]:
+    """The client's framing (e.g. the lesson being read) first, then the session's
+    memory, without repeats. The session never saw the lesson, so replacing the
+    client's history with it loses what "this equation" refers to."""
+    seen, out = set(), []
+    for m in client + session:
+        key = (m.get("role"), (m.get("content") or "").strip()[:200])
+        if key[1] and key not in seen:
+            seen.add(key)
+            out.append(m)
+    return out
+
+
+def _focus(question: str, history: List[dict]) -> str:
+    """What a follow-up is about: the client's framing plus the learner's most
+    recent earlier question. Empty for a fresh question."""
+    q = question.strip()
+    earlier = [m["content"] for m in history if m.get("role") == "user" and m.get("content", "").strip() != q]
+    framing = [m["content"] for m in history if m.get("role") == "assistant" and m.get("content", "").startswith("In the lesson")]
+    parts = framing[-1:] + earlier[-1:]
+    return " ".join(p.strip()[:300] for p in parts)
+
+
 def _sse(payload: dict) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
@@ -142,15 +165,17 @@ async def tutor_stream(
         await asyncio.to_thread(
             context_service.add_message, req.session_id, "user", req.question
         )
-        history = await asyncio.to_thread(
+        session_history = await asyncio.to_thread(
             context_service.build_context, req.session_id, req.question, raw_history
         )
+        history = _merge_history(raw_history, session_history)
+    focus = _focus(req.question, history)
 
     # --- Tier 1: curated catalog, unless this is a follow-up or the user's own
     # library covers the question better (the keyword matcher can misfire).
     topic = None if req.skip_curated else await asyncio.to_thread(_catalog.match_topic, req.question)
     library_override = await asyncio.to_thread(get_library().has_strong_match, req.question)
-    followup = _is_followup(req.question, req.history)
+    followup = bool(focus) or _is_followup(req.question, req.history)
     use_curated = bool(topic) and not followup and not library_override
 
     level_key = (req.learner_level or "teen").strip().lower()
@@ -194,7 +219,7 @@ async def tutor_stream(
     # --- Tier 2: the local model, grounded exactly as answer_reasoning grounds it.
     curated_hint = topic.get("response_text", "")[:500] if topic else None
     messages = await asyncio.to_thread(
-        _service.build_reasoning_messages, req.question, history, curated_hint, level_key
+        _service.build_reasoning_messages, req.question, history, curated_hint, level_key, focus
     )
     engine = LocalLLMEngine()
 

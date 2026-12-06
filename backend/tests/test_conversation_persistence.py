@@ -156,7 +156,7 @@ class TestTutorStreamPersistence:
         monkeypatch.setattr(tutor_stream_module, "get_library", lambda: _FakeLibrary())
         seen_hints = []
 
-        def _fake_messages(question, history, curated_hint, level_key):
+        def _fake_messages(question, history, curated_hint, level_key, focus=""):
             seen_hints.append(curated_hint)
             return [{"role": "user", "content": question}]
 
