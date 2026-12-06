@@ -48,6 +48,8 @@ const PHRASES: [RegExp, string][] = [
   [/\bto the power of\b|\braised to the power of\b|\braised to\b|\bto the\b/g, " ±pow "],
   [/\bsquare root of\b|\bsquare root\b|\broot of\b/g, " ±sqrt "],
   [/\bcube root of\b|\bcube root\b/g, " ±cbrt "],
+  [/\bend (?:of )?(?:the )?absolute value\b/g, " ±endabs "],
+  [/\bend (?:of )?(?:the )?power\b|\bend exponent\b/g, " ±endpow "],
   [/\babsolute value of\b|\babsolute value\b|\bmodulus of\b/g, " ±abs "],
   [/\bnatural log of\b|\bnatural log\b|\bnatural logarithm of\b/g, " ln "],
   // Whisper often hears "end fraction" as "and fraction".
@@ -195,7 +197,14 @@ class Parser {
       const t = this.peek();
       if (t === "squared") { this.i++; a = `${a}^{2}`; }
       else if (t === "cubed") { this.i++; a = `${a}^{3}`; }
-      else if (t === "±pow") { this.i++; a = `${a}^{${this.atomWithPostfix(stops) ?? "\\square"}}`; }
+      else if (t === "±pow") {
+        this.i++;
+        // "to the power n plus one end power": a whole expression up to the end marker.
+        const end = this.toks.indexOf("±endpow", this.i);
+        const exp = end !== -1 ? this.seq(["±endpow"]) : this.atomWithPostfix(stops);
+        if (this.peek() === "±endpow") this.i++;
+        a = `${a}^{${exp || "\\square"}}`;
+      }
       else if (t === "±sub") { this.i++; a = `${a}_{${this.atom(stops) ?? "\\square"}}`; }
       else if (t === "±fact") { this.i++; a = `${a}!`; }
       else if (t === "±deg") { this.i++; a = `${a}^{\\circ}`; }
@@ -249,8 +258,12 @@ class Parser {
     }
     if (t === "±abs") {
       this.i++;
-      return `\\left|${this.atomWithPostfix(stops) ?? "\\square"}\\right|`;
+      const explicitEnd = this.toks.indexOf("±endabs", this.i) !== -1;
+      const body = explicitEnd ? this.seq(["±endabs"]) : this.atomWithPostfix(stops);
+      if (this.peek() === "±endabs") this.i++;
+      return `\\left|${body || "\\square"}\\right|`;
     }
+    if (t === "blank" || t === "box" || t === "something") { this.i++; return "\\square "; }
     if (t === "±int") { this.i++; return "\\int "; }
     if (t === "±inf") { this.i++; return "\\infty "; }
     if (t in FUNCTIONS) {

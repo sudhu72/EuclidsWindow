@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 import asyncio
 
+from ..ai import narration
 from ..ai.stt import get_recognizer
 from ..ai.voice import VoiceConnector
 from ..config import get_settings
@@ -23,7 +24,25 @@ async def voice_status() -> dict:
     browser's built-in Web Speech API."""
     settings = get_settings()
     health = await VoiceConnector().health()
-    return {"voice_enabled": settings.voice_enabled, "voicebox": health, "stt": get_recognizer().status()}
+    tts = {"engine": "kokoro", "ready": narration._kokoro is not None, "voices": narration.VOICES}
+    return {"voice_enabled": settings.voice_enabled, "voicebox": health, "stt": get_recognizer().status(), "tts": tts}
+
+
+class SpeakRequest(BaseModel):
+    text: str
+    voice: Optional[str] = None
+    speed: float = 1.0
+
+
+@router.post("/api/voice/speak")
+async def voice_speak(req: SpeakRequest) -> Response:
+    """Read text aloud with the app's own voice (Kokoro, on the server)."""
+    if not req.text.strip():
+        raise HTTPException(status_code=400, detail="Nothing to read.")
+    wav = await asyncio.to_thread(narration.speak_wav, req.text, req.voice or narration.VOICE, req.speed)
+    if not wav:
+        raise HTTPException(status_code=503, detail="The app's voice isn't available.")
+    return Response(content=wav, media_type="audio/wav", headers={"Cache-Control": "private, max-age=3600"})
 
 
 MAX_AUDIO_BYTES = 8 * 1024 * 1024  # about two minutes of compressed speech

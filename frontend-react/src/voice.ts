@@ -6,12 +6,16 @@
 // itself after a pause, for learners who can't easily press a button twice.
 // The browser's own recognizer is only a fallback if the server's isn't there.
 //
-// Output (read aloud) uses Voicebox's neural voices when it happens to be
-// running locally, otherwise the browser's built-in speech.
+// Output (read aloud) is also the app's own: the server synthesizes speech
+// with Kokoro (/api/voice/speak), a sentence at a time so it starts quickly,
+// in the voice and at the speed the learner picked. The browser's built-in
+// voice is only a fallback.
 
 export type VoiceStatus = {
-  backend: "voicebox" | "browser" | "none";
-  profiles: string[];
+  /** Read-aloud: the app's own voice, or the browser's as a fallback. */
+  backend: "app" | "browser" | "none";
+  /** The app's read-aloud voices, id -> name. */
+  voices: Record<string, string>;
   detail: string;
   /** Speech input: the app's own recognizer, or the browser's as a fallback. */
   input: "app" | "browser" | "none";
@@ -27,14 +31,14 @@ class VoiceService {
   private browserVoices: SpeechSynthesisVoice[] = [];
 
   async detect(): Promise<VoiceStatus> {
-    let voicebox = false;
-    let profiles: string[] = [];
+    let appTts = false;
+    let voices: Record<string, string> = {};
     let appStt = false;
     try {
       const r = await fetch("/api/voice/status");
       const d = await r.json();
-      voicebox = !!d.voicebox?.reachable;
-      profiles = d.voicebox?.profiles ?? [];
+      appTts = !!d.tts;
+      voices = d.tts?.voices ?? {};
       appStt = !!d.stt && !d.stt.error; // ready, or still loading (requests wait for it)
     } catch {
       /* backend down — try browser */
@@ -44,13 +48,8 @@ class VoiceService {
     const browserSR = typeof window !== "undefined" && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
     const input: VoiceStatus["input"] = appStt && canRecord ? "app" : browserSR ? "browser" : "none";
     const inputDetail = input === "app" ? "speech recognition built into the app" : input === "browser" ? "the browser's speech recognition" : "no speech input";
-    if (voicebox) {
-      this.status = { backend: "voicebox", profiles, detail: inputDetail, input };
-    } else if (hasBrowserTTS) {
-      this.status = { backend: "browser", profiles: [], detail: inputDetail, input };
-    } else {
-      this.status = { backend: "none", profiles: [], detail: inputDetail, input };
-    }
+    const backend: VoiceStatus["backend"] = appTts ? "app" : hasBrowserTTS ? "browser" : "none";
+    this.status = { backend, voices, detail: inputDetail, input };
     if (hasBrowserTTS) this.browserVoices = window.speechSynthesis.getVoices();
     return this.status;
   }
@@ -59,42 +58,85 @@ class VoiceService {
     return this.status;
   }
 
+  /** Each speak() or cancel() starts a new generation; older playback stops. */
+  private generation = 0;
+  private playing: HTMLAudioElement | null = null;
+
   cancel() {
+    this.generation++;
+    this.playing?.pause();
+    this.playing = null;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
+  /** The learner's read-aloud choices, kept per browser. */
+  readPrefs(): { voice: string; speed: number } {
+    try {
+      return { voice: localStorage.getItem("ew.read.voice") || "warm", speed: Number(localStorage.getItem("ew.read.speed")) || 1 };
+    } catch {
+      return { voice: "warm", speed: 1 };
+    }
+  }
+
+  setReadPrefs(voice: string, speed: number) {
+    try {
+      localStorage.setItem("ew.read.voice", voice);
+      localStorage.setItem("ew.read.speed", String(speed));
+    } catch { /* this visit only */ }
+  }
+
   // ---- TTS ----
-  async speak(text: string, profile?: string): Promise<void> {
-    const clean = text.trim().slice(0, 1200);
+  async speak(text: string): Promise<void> {
+    const clean = text.trim().slice(0, 4000);
     if (!clean) return;
-    if (this.status?.backend === "voicebox") {
-      try {
-        const r = await fetch("/api/voice/tts", {
+    this.cancel();
+    const gen = this.generation;
+    if (!this.status) await this.detect();
+    if (this.status?.backend === "app") {
+      // Sentence by sentence: the first starts playing while the next is made.
+      const parts = splitSentences(clean);
+      const { voice, speed } = this.readPrefs();
+      const fetchPart = (t: string) =>
+        fetch("/api/voice/speak", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: clean, profile: profile ?? null }),
-        });
-        if (r.ok) {
-          await this.playBlob(await r.blob());
+          body: JSON.stringify({ text: t, voice, speed }),
+        }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))));
+      let next: Promise<Blob> | null = fetchPart(parts[0]);
+      for (let i = 0; i < parts.length; i++) {
+        let blob: Blob;
+        try {
+          blob = await next!;
+        } catch {
+          if (gen === this.generation) await this.speakBrowser(parts.slice(i).join(" ")); // app voice failed: carry on in the browser's
           return;
         }
-      } catch {
-        /* fall through to browser */
+        if (gen !== this.generation) return;
+        next = i + 1 < parts.length ? fetchPart(parts[i + 1]) : null;
+        next?.catch(() => {}); // handled when awaited
+        await this.playBlob(blob, gen);
+        if (gen !== this.generation) return;
       }
+      return;
     }
     await this.speakBrowser(clean);
   }
 
-  private playBlob(blob: Blob): Promise<void> {
+  private playBlob(blob: Blob, gen: number): Promise<void> {
     return new Promise((resolve) => {
+      if (gen !== this.generation) return resolve();
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
-      audio.onended = () => {
+      this.playing = audio;
+      const done = () => {
         URL.revokeObjectURL(url);
+        if (this.playing === audio) this.playing = null;
         resolve();
       };
-      audio.onerror = () => resolve();
-      void audio.play().catch(() => resolve());
+      audio.onended = done;
+      audio.onerror = done;
+      audio.onpause = done; // cancel() pauses
+      void audio.play().catch(done);
     });
   }
 
@@ -104,7 +146,8 @@ class VoiceService {
       const u = new SpeechSynthesisUtterance(text);
       u.rate = 1.0;
       u.pitch = 1.0;
-      if (this.browserVoices.length) u.voice = this.browserVoices[0];
+      const best = pickNaturalVoice(this.browserVoices.length ? this.browserVoices : window.speechSynthesis.getVoices());
+      if (best) u.voice = best;
       u.onend = () => resolve();
       u.onerror = () => resolve();
       window.speechSynthesis.speak(u);
@@ -220,6 +263,28 @@ class VoiceService {
     onState(true);
     return () => rec.stop();
   }
+}
+
+/** The most natural English voice the browser has (fallback only). */
+function pickNaturalVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+  const en = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+  const score = (v: SpeechSynthesisVoice) =>
+    (/natural|neural|premium|enhanced|siri/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.lang === "en-US" ? 1 : 0) - (v.localService ? 0 : 0);
+  return en.sort((a, b) => score(b) - score(a))[0];
+}
+
+/** Read-aloud chunks: whole sentences, merged up to a few hundred characters. */
+function splitSentences(text: string): string[] {
+  const sentences = text.replace(/\s+/g, " ").match(/[^.!?\n]+[.!?]*\s*/g) ?? [text];
+  const out: string[] = [];
+  for (const s of sentences) {
+    const last = out[out.length - 1];
+    // The first sentence goes alone so speech starts at once; after that,
+    // a few sentences per request keep the voice's intonation flowing.
+    if (last && out.length > 1 && last.length + s.length < 450) out[out.length - 1] = last + s;
+    else out.push(s);
+  }
+  return out.map((s) => s.trim()).filter(Boolean);
 }
 
 export const voice = new VoiceService();

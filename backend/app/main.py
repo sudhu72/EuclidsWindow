@@ -178,6 +178,11 @@ async def lifespan(app: FastAPI):
         from .ai.stt import get_recognizer
 
         get_recognizer().load_in_background()  # first start downloads the model
+        import threading
+
+        from .ai import narration
+
+        threading.Thread(target=narration.available, daemon=True, name="tts-load").start()
     yield
     logger.info("Shutting down...")
 

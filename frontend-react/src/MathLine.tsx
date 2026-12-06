@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import type { MathfieldElement } from "mathlive";
+import { latexToSpeech } from "./mathSpeech";
 
 /** What the writer can do to a line: insert at the cursor, edit, read it. */
 export interface MathLineHandle {
@@ -84,7 +85,9 @@ const MathLine = forwardRef<MathLineHandle, {
     },
     focus: () => mf.current?.focus(),
     latex: () => mf.current?.value ?? "",
-    spoken: () => mf.current?.getValue("spoken-text") ?? "",
+    // Read the way learners say it ("x squared plus the fraction a over b"),
+    // the same words the voice input understands.
+    spoken: () => latexToSpeech(mf.current?.value ?? ""),
     set: (latex) => {
       if (mf.current) {
         mf.current.value = latex;

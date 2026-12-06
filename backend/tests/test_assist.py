@@ -40,3 +40,15 @@ def test_transcribe_uses_the_app_recognizer(monkeypatch):
         r = client.post("/api/voice/transcribe", files={"audio": ("speech.webm", b"fake-audio", "audio/webm")})
         assert r.json() == {"text": "x squared plus one", "engine": "whisper"}
         assert client.post("/api/voice/transcribe", files={"audio": ("e.webm", b"", "audio/webm")}).status_code == 400
+
+
+def test_speak_returns_wav_from_the_app_voice(monkeypatch):
+    import app.ai.narration as narration
+
+    monkeypatch.setattr(narration, "speak_wav", lambda text, voice, speed: b"RIFF....WAVE" if text.strip() else None)
+    with TestClient(app) as client:
+        r = client.post("/api/voice/speak", json={"text": "x squared plus one", "speed": 0.9})
+        assert r.status_code == 200 and r.headers["content-type"] == "audio/wav" and r.content.startswith(b"RIFF")
+        assert client.post("/api/voice/speak", json={"text": "  "}).status_code == 400
+        monkeypatch.setattr(narration, "speak_wav", lambda *a: None)
+        assert client.post("/api/voice/speak", json={"text": "hello"}).status_code == 503
