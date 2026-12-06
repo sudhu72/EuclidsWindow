@@ -162,3 +162,48 @@ def test_own_problem_is_reviewed_without_an_answer_key(monkeypatch):
         assert out["answer_correct"] is None and not out["solution"]  # nothing to check against
         assert "REFERENCE SOLUTION: none" in engine.calls[-1][1]["content"]
         assert client.post("/api/practice/review", json={**body, "problem_text": ""}).status_code == 404
+
+
+def _fake_math_api(calls, fail=False):
+    def fake(path, params, timeout=10):
+        calls.append((path, params.get("config"), params.get("length")))
+        if fail:
+            return None
+        n = params["length"]
+        rows = [{"row_idx": params["offset"] + i,
+                 "row": {"problem": f"Geometry problem {params['offset'] + i}?", "level": "Level 2",
+                         "solution": "so $\\\\boxed{7}$"}} for i in range(n)]
+        return {"rows": rows, "num_rows_total": 300}
+    return fake
+
+
+def test_feed_serves_a_stream_from_stock(monkeypatch):
+    import app.ai.practice as practice
+    calls = []
+    monkeypatch.setattr(practice, "_http_json", _fake_math_api(calls))
+    feed = practice.ProblemFeed()
+    first = feed.next("geometry", "teen", "easy")
+    assert first["source"] == "geometry" and "note" not in first
+    fetched = len(calls)
+    assert calls[0][2] == practice.BATCH  # one batched request, not one per problem
+    for _ in range(5):
+        assert feed.next("geometry", "teen", "easy")["source"] == "geometry"
+    assert len(calls) == fetched  # served from stock: no new request
+
+
+def test_unreachable_stream_says_so_instead_of_switching_subject(monkeypatch):
+    import app.ai.practice as practice
+    monkeypatch.setattr(practice, "_http_json", _fake_math_api([], fail=True))
+    p = practice.ProblemFeed().next("geometry", "teen", "easy")
+    assert p["source"] == "classic" and "Geometry" in p["note"]
+
+
+def test_mixed_draws_from_whatever_is_stocked(monkeypatch):
+    import app.ai.practice as practice
+    calls = []
+    monkeypatch.setattr(practice, "_http_json", _fake_math_api(calls))
+    feed = practice.ProblemFeed()
+    feed._stock[feed._key("algebra", (1, 2, 3))] = [practice._math_problem("algebra", "test", 1, {
+        "problem": "Solve x + 1 = 2.", "level": "Level 1", "solution": "$\\\\boxed{1}$"})]
+    monkeypatch.setattr(feed, "_refill_soon", lambda key: None)
+    assert feed.next("mixed", "teen")["id"] == "algebra/test/1"

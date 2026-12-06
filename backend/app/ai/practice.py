@@ -24,6 +24,7 @@ import json
 import random
 import re
 import textwrap
+import threading
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
@@ -227,35 +228,150 @@ def _usable(problem: Dict[str, Any]) -> bool:
     return bool(text and problem.get("answer")) and "[asy]" not in text and len(text) < 1500
 
 
+BATCH = 20          # problems fetched per request to the dataset API
+LOW_WATER = 5       # refill a stream's stock in the background below this
+BATCH_TIMEOUT = 25  # the filter API is slow; a batch is worth waiting for
+
+
 class ProblemFeed:
-    """Random problems from the web datasets, with a per-filter row-count cache."""
+    """Random problems from the web datasets.
+
+    Each stream (word problems, or a MATH subject at a set of levels) keeps a
+    small stock, fetched BATCH at a time and topped up in the background, so a
+    draw is usually instant: the dataset API's filter queries take 7-16 s each
+    and often time out. A stream that can't be reached never quietly turns
+    into another subject; the problem says why it's a classic instead.
+    """
 
     def __init__(self) -> None:
         self._totals: Dict[Tuple[str, str, str, str], int] = {}
         self._cache: Dict[str, Dict[str, Any]] = {}
+        self._stock: Dict[Tuple, List[Dict[str, Any]]] = {}
+        self._filling: set = set()
+        self._lock = threading.Lock()
 
     def next(self, source: str = "mixed", level: str = "teen", difficulty: str = "any",
              exclude: Optional[List[str]] = None) -> Dict[str, Any]:
         exclude_set = set(exclude or [])
-        levels = DIFFICULTY_LEVELS.get(difficulty, DIFFICULTY_LEVELS["any"])
-        for _ in range(5):
-            stream = source
-            if source == "mixed":
-                streams, level_levels = LEVEL_MIX.get(level, LEVEL_MIX["teen"])
-                stream = random.choice(streams)
-                if difficulty == "any":
-                    levels = level_levels
-            problem = None
-            if stream == "word":
-                problem = self._random_gsm8k()
-            elif stream in MATH_SUBJECTS:
-                problem = self._random_math(stream, levels)
-            if stream == "classic" or problem is None:
-                problem = self._random_classic(exclude_set)
-            if problem["id"] not in exclude_set and _usable(problem):
-                self._cache[problem["id"]] = problem
-                return problem
-        return self._random_classic(exclude_set)
+        levels = tuple(DIFFICULTY_LEVELS.get(difficulty, DIFFICULTY_LEVELS["any"]))
+        if source == "classic":
+            return self._keep(self._random_classic(exclude_set))
+        if source == "mixed":
+            streams, level_levels = LEVEL_MIX.get(level, LEVEL_MIX["teen"])
+            if difficulty == "any":
+                levels = tuple(level_levels)
+            keys = [self._key(s, levels) for s in dict.fromkeys(streams)]
+            for key in keys:
+                self._refill_soon(key)
+            # Mixed doesn't mind which subject: take from whatever is in stock.
+            stocked = [k for k in keys if self._stock.get(k)]
+            for key in random.sample(stocked, len(stocked)):
+                problem = self._take(key, exclude_set)
+                if problem:
+                    return problem
+            key = random.choice(keys)
+            self._fill(key)
+            return self._take(key, exclude_set) or self._fallback(exclude_set, None)
+        if source not in MATH_SUBJECTS and source != "word":
+            return self._keep(self._random_classic(exclude_set))
+        key = self._key(source, levels)
+        problem = self._take(key, exclude_set)
+        if not problem:
+            self._fill(key)  # first draw on this stream: wait for one batch
+            problem = self._take(key, exclude_set)
+        return problem or self._fallback(exclude_set, source)
+
+    def prewarm(self) -> None:
+        """Stock the streams a first visitor is likely to open (the mixed
+        blends for each level, and every subject at any difficulty), one at a
+        time in the background so a cold start doesn't make anyone wait."""
+        keys = []
+        for streams, levels in LEVEL_MIX.values():
+            keys += [self._key(st, tuple(levels)) for st in streams]
+        keys += [self._key(st, tuple(DIFFICULTY_LEVELS["any"])) for st in ("word", *MATH_SUBJECTS)]
+
+        def run():
+            for key in dict.fromkeys(keys):
+                if not self._stock.get(key):
+                    self._fill(key)
+
+        threading.Thread(target=run, daemon=True, name="practice-prewarm").start()
+
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _key(stream: str, levels: Tuple[int, ...]) -> Tuple:
+        return ("word",) if stream == "word" else ("math", stream, levels)
+
+    def _take(self, key: Tuple, exclude: set) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            stock = self._stock.get(key) or []
+            while stock:
+                problem = stock.pop()
+                if problem["id"] not in exclude:
+                    break
+            else:
+                problem = None
+            remaining = len(stock)
+        if remaining < LOW_WATER:
+            self._refill_soon(key)
+        return self._keep(problem) if problem else None
+
+    def _keep(self, problem: Dict[str, Any]) -> Dict[str, Any]:
+        self._cache[problem["id"]] = problem
+        return problem
+
+    def _fallback(self, exclude: set, stream: Optional[str]) -> Dict[str, Any]:
+        problem = dict(self._random_classic(exclude))
+        name = SOURCES.get(stream, "the problem bank") if stream else "the online problem banks"
+        problem["note"] = (f"Couldn't reach {name} just now, so here's a classic problem while it loads. "
+                           "Press Skip in a moment for one from your chosen stream.")
+        return self._keep(problem)
+
+    def _refill_soon(self, key: Tuple) -> None:
+        with self._lock:
+            if key in self._filling or len(self._stock.get(key) or []) >= LOW_WATER:
+                return
+            self._filling.add(key)
+        threading.Thread(target=self._fill, args=(key, True), daemon=True).start()
+
+    def _fill(self, key: Tuple, background: bool = False) -> None:
+        """Fetch one batch into a stream's stock (offline: nothing happens)."""
+        try:
+            batch = self._fetch_batch(key)
+            random.shuffle(batch)
+            with self._lock:
+                self._stock.setdefault(key, []).extend(p for p in batch if _usable(p))
+        except Exception as exc:  # noqa: BLE001 - a failed refill just leaves the stock as it was
+            logger.warning(f"practice feed: refill {key} failed ({exc})")
+        finally:
+            if background:
+                with self._lock:
+                    self._filling.discard(key)
+
+    def _fetch_batch(self, key: Tuple) -> List[Dict[str, Any]]:
+        split = random.choice(["train", "test"])
+        if key[0] == "word":
+            total = self._totals.get((GSM8K, "main", split, ""))
+            offset = random.randrange(max(1, total - BATCH)) if total else 0
+            data = _http_json("rows", {"dataset": GSM8K, "config": "main", "split": split,
+                                       "offset": offset, "length": BATCH}, timeout=BATCH_TIMEOUT)
+            self._note_total((GSM8K, "main", split, ""), data)
+            return [_gsm8k_problem(split, r["row_idx"], r["row"]) for r in (data or {}).get("rows") or []]
+        _, subject, levels = key
+        where = " OR ".join(f"\"level\"='Level {n}'" for n in levels)
+        total = self._totals.get((MATH, subject, split, where))
+        # Unknown size: start at 0; the reply carries the total for next time.
+        offset = random.randrange(max(1, total - BATCH)) if total else 0
+        data = _http_json("filter", {"dataset": MATH, "config": subject, "split": split, "where": where,
+                                     "offset": offset, "length": BATCH}, timeout=BATCH_TIMEOUT)
+        self._note_total((MATH, subject, split, where), data)
+        return [_math_problem(subject, split, r["row_idx"], r["row"]) for r in (data or {}).get("rows") or []]
+
+    def _note_total(self, key: Tuple[str, str, str, str], data: Optional[dict]) -> None:
+        total = int((data or {}).get("num_rows_total") or 0)
+        if total:
+            self._totals[key] = total
 
     def get(self, problem_id: str) -> Optional[Dict[str, Any]]:
         """Look a problem up by id: the cache, else re-fetch the exact row."""
@@ -282,41 +398,6 @@ class ProblemFeed:
     def _random_classic(self, exclude: set) -> Dict[str, Any]:
         keys = [k for k in CLASSICS if f"classic/{k}" not in exclude] or list(CLASSICS)
         return _classic_problem(random.choice(keys))
-
-    def _random_gsm8k(self) -> Optional[Dict[str, Any]]:
-        split = random.choice(["train", "test"])
-        total = self._total(GSM8K, "main", split, "")
-        if not total:
-            return None
-        idx = random.randrange(total)
-        row = self._row(GSM8K, "main", split, idx)
-        return _gsm8k_problem(split, idx, row) if row else None
-
-    def _random_math(self, subject: str, levels) -> Optional[Dict[str, Any]]:
-        split = random.choice(["train", "test"])
-        where = " OR ".join(f"\"level\"='Level {n}'" for n in levels)
-        total = self._total(MATH, subject, split, where)
-        if not total:
-            return None
-        data = _http_json("filter", {"dataset": MATH, "config": subject, "split": split,
-                                     "where": where, "offset": random.randrange(total), "length": 1})
-        rows = (data or {}).get("rows") or []
-        if not rows:
-            return None
-        return _math_problem(subject, split, rows[0]["row_idx"], rows[0]["row"])
-
-    def _total(self, dataset: str, config: str, split: str, where: str) -> int:
-        key = (dataset, config, split, where)
-        if key not in self._totals:
-            params = {"dataset": dataset, "config": config, "split": split, "offset": 0, "length": 1}
-            if where:
-                params["where"] = where
-            data = _http_json("filter" if where else "rows", params)
-            total = int((data or {}).get("num_rows_total") or 0)
-            if not total:
-                return 0
-            self._totals[key] = total
-        return self._totals[key]
 
     @staticmethod
     def _row(dataset: str, config: str, split: str, idx: int) -> Optional[dict]:

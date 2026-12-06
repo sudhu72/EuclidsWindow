@@ -1,5 +1,6 @@
 """Euclid's Window API - Main application."""
 import asyncio
+import os
 import re
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -169,6 +170,10 @@ async def lifespan(app: FastAPI):
 
     _cleanup_generated_media()
     _prune_empty_guests()
+    if not os.environ.get("PYTEST_CURRENT_TEST"):  # tests must not reach the network
+        from .routers.practice import feed
+
+        feed.prewarm()
     yield
     logger.info("Shutting down...")
 
