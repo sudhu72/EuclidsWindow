@@ -8,6 +8,7 @@ import { buildLesson, fetchScene, type LessonBuild, type LessonScene,
 import { streamTutor, type TutorAids, type TutorMeta } from "./api";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
+import Waiting from "./Waiting";
 import Animation from "./Animation";
 import VizPanel from "./VizPanel";
 import Scratchpad from "./Scratchpad";
@@ -455,24 +456,34 @@ export default function Lesson({
     setLastAnswer("");
   }
 
+  const buildAbort = useRef<AbortController | null>(null);
+
   async function build(topicArg?: string) {
     const t = (topicArg ?? topic).trim();
     if (!t || building) return;
     setBuilding(true);
     setLesson(null);
     setProbing(false);
-    setStatus("Designing the lesson and writing every scene…");
+    setStatus("");
+    const ctrl = new AbortController();
+    buildAbort.current = ctrl;
     try {
-      const built = await buildLesson(t, level, prior?.prior_knowledge ?? "");
+      const built = await buildLesson(t, level, prior?.prior_knowledge ?? "", ctrl.signal);
       setLesson(built);
       setScenes(built.scenes.slice());
       setIdx(0);
       setStatus("");
       announce(`Lesson ready: ${built.title}. ${built.sections.length} scenes. Use Next to move through them.`);
     } catch (e) {
-      setStatus(`Lesson failed: ${(e as Error).message}`);
-      announce(`Lesson failed: ${(e as Error).message}`, true);
+      if (ctrl.signal.aborted) {
+        setStatus("Cancelled.");
+        announce("Lesson cancelled.");
+      } else {
+        setStatus(`Lesson failed: ${(e as Error).message}`);
+        announce(`Lesson failed: ${(e as Error).message}`, true);
+      }
     } finally {
+      buildAbort.current = null;
       setBuilding(false);
     }
   }
@@ -553,6 +564,14 @@ export default function Lesson({
         </button>}
         <span className="status">{status}</span>
       </div>
+
+      {building && (
+        <Waiting
+          what="Designing the lesson, then writing every scene and its quiz"
+          usually="1–2 minutes"
+          onCancel={() => buildAbort.current?.abort()}
+        />
+      )}
 
       {sessionCount > 0 && <div className="ctxbar">
         <span>

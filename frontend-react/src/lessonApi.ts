@@ -31,10 +31,12 @@ export interface LessonBuild {
 export async function buildLesson(
   topic: string,
   level: string,
-  priorKnowledge = ""
+  priorKnowledge = "",
+  signal?: AbortSignal
 ): Promise<LessonBuild> {
   const resp = await fetch("/api/ai/lesson/build", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ topic, level, prior_knowledge: priorKnowledge }),
   });

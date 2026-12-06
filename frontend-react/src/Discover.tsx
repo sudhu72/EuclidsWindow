@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { discover, type Discovery } from "./discoverApi";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import Markdown from "./Markdown";
+import Waiting from "./Waiting";
 import { announce } from "./announce";
 import { useLevel } from "./level";
 
@@ -34,22 +35,31 @@ export default function Discover() {
   const [busy, setBusy] = useState(false);
   const [data, setData] = useState<Discovery | null>(null);
 
+  const abortRef = useRef<AbortController | null>(null);
+
   async function run(t?: string) {
     const q = (t ?? topic).trim();
     if (!q || busy) return;
     setTopic(q);
     setBusy(true);
     setData(null);
-    setStatus("Working out a discovery path from first principles…");
+    setStatus("");
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
     try {
-      const d = await discover(q, level);
+      const d = await discover(q, level, ctrl.signal);
       setData(d);
       setStatus("");
       announce(`Discovery path ready for ${q}. It has stages from what you already know to deriving the rule yourself.`);
     } catch (e) {
-      setStatus(`Discovery failed: ${(e as Error).message}`);
-      announce(`Discovery failed: ${(e as Error).message}`, true);
+      if (ctrl.signal.aborted) {
+        setStatus("Cancelled.");
+      } else {
+        setStatus(`Discovery failed: ${(e as Error).message}`);
+        announce(`Discovery failed: ${(e as Error).message}`, true);
+      }
     } finally {
+      abortRef.current = null;
       setBusy(false);
     }
   }
@@ -70,6 +80,13 @@ export default function Discover() {
         <span className="status">{status}</span>
       </div>
 
+      {busy && (
+        <Waiting
+          what="Working out a path from what you already know to the idea itself"
+          usually="20–40 seconds"
+          onCancel={() => abortRef.current?.abort()}
+        />
+      )}
       {!data && !busy && (
         <div className="empty">
           <strong>Work an idea out yourself.</strong> Start from what you already know, try a tiny

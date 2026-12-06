@@ -2,7 +2,7 @@
 // with open questions in their own column. Modelled on a Heptabase
 // whiteboard of reading cards: each card is one claim in a full sentence,
 // evidence beneath, placed beside its neighbours.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   createCard,
   deleteCard,
@@ -15,6 +15,9 @@ import {
   type ReviewQueue,
 } from "./cardsApi";
 import Markdown from "./Markdown";
+import { announce } from "./announce";
+
+const UNDO_MS = 6000;
 
 function CardView({ card, onChange, onDelete }: { card: Card; onChange: (c: Card) => void; onDelete: () => void }) {
   const [editing, setEditing] = useState(false);
@@ -59,7 +62,7 @@ function CardView({ card, onChange, onDelete }: { card: Card; onChange: (c: Card
                 </button>
               )}
               <button className="link" onClick={() => setEditing(true)}>Edit</button>
-              <button className="link" onClick={async () => { await deleteCard(card.id); onDelete(); }}>Delete</button>
+              <button className="link" onClick={onDelete} aria-label="Delete this card">Delete</button>
             </span>
           </div>
         </>
@@ -136,6 +139,47 @@ export default function Notebook() {
   const [queue, setQueue] = useState<ReviewQueue | null>(null);
   const [reviewing, setReviewing] = useState(false);
 
+  // Delete is undoable: the card disappears at once, the server delete waits
+  // UNDO_MS, and leaving the Notebook (or the page) carries it out at once.
+  const [pending, setPending] = useState<Card | null>(null);
+  const pendingTimer = useRef<number | null>(null);
+  const pendingRef = useRef<Card | null>(null);
+
+  function commitDelete() {
+    const c = pendingRef.current;
+    if (pendingTimer.current) window.clearTimeout(pendingTimer.current);
+    pendingTimer.current = null;
+    pendingRef.current = null;
+    setPending(null);
+    if (c) void deleteCard(c.id).finally(() => void reload());
+  }
+  function startDelete(c: Card) {
+    if (pendingRef.current) commitDelete(); // one undo at a time
+    pendingRef.current = c;
+    setPending(c);
+    pendingTimer.current = window.setTimeout(commitDelete, UNDO_MS);
+    announce("Card deleted. Press Undo to bring it back.");
+  }
+  function undoDelete() {
+    if (pendingTimer.current) window.clearTimeout(pendingTimer.current);
+    pendingTimer.current = null;
+    pendingRef.current = null;
+    setPending(null);
+    announce("Card restored.");
+  }
+  useEffect(() => {
+    const flush = () => {
+      const c = pendingRef.current;
+      if (c) void fetch(`/api/cards/${c.id}`, { method: "DELETE", keepalive: true });
+      pendingRef.current = null;
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
+
   async function reload() {
     try {
       const [b, q] = await Promise.all([fetchBoard(), fetchReview()]);
@@ -165,7 +209,7 @@ export default function Notebook() {
 
   const f = filter.trim().toLowerCase();
   const matches = (c: Card) =>
-    !f || c.claim.toLowerCase().includes(f) || (c.evidence || "").toLowerCase().includes(f) || (c.topic || "").toLowerCase().includes(f);
+    c.id !== pending?.id && (!f || c.claim.toLowerCase().includes(f) || (c.evidence || "").toLowerCase().includes(f) || (c.topic || "").toLowerCase().includes(f));
 
   const sections = (board?.sections || [])
     .map((s) => ({ ...s, cards: s.cards.filter(matches) }))
@@ -225,12 +269,19 @@ export default function Notebook() {
         </div>
       )}
 
+      {pending && (
+        <div className="undo-toast" role="status">
+          Card deleted.
+          <button className="link" onClick={undoDelete}>Undo</button>
+        </div>
+      )}
+
       <div className="notebook-board" style={reviewing ? { display: "none" } : undefined}>
         {questions.length > 0 && (
           <section className="nsection nsection-q">
             <h4>Questions I still have <span className="count">{questions.length}</span></h4>
             {questions.map((c) => (
-              <CardView key={c.id} card={c} onChange={replace} onDelete={() => void reload()} />
+              <CardView key={c.id} card={c} onChange={replace} onDelete={() => startDelete(c)} />
             ))}
           </section>
         )}
@@ -240,7 +291,7 @@ export default function Notebook() {
               {s.concept_id ? "◌ " : ""}{s.name} <span className="count">{s.cards.length}</span>
             </h4>
             {s.cards.map((c) => (
-              <CardView key={c.id} card={c} onChange={replace} onDelete={() => void reload()} />
+              <CardView key={c.id} card={c} onChange={replace} onDelete={() => startDelete(c)} />
             ))}
           </section>
         ))}

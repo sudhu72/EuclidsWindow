@@ -12,9 +12,10 @@ export interface Discovery {
   related: string[];
 }
 
-export async function discover(topic: string, level: string): Promise<Discovery> {
+export async function discover(topic: string, level: string, signal?: AbortSignal): Promise<Discovery> {
   const resp = await fetch("/api/ai/discover", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ topic, level }),
   });
