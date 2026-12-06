@@ -278,8 +278,11 @@ class ConceptGraph:
         return f"/visualizations/cogito/{viz}" if viz else None
 
     def to_dict(self) -> Dict[str, Any]:
+        from .bridges import branch_of
+
         def _node(n: Dict[str, Any]) -> Dict[str, Any]:
-            d = {"id": n["id"], "name": n["name"], "degree": len(self._adj.get(n["id"], ()))}
+            d = {"id": n["id"], "name": n["name"], "degree": len(self._adj.get(n["id"], ())),
+                 "branch": branch_of(n["name"], n.get("keywords"))}
             url = self._viz_url(n)
             if url:
                 d["viz"] = url

@@ -17,6 +17,7 @@ class GraphNode(BaseModel):
     id: str
     name: str
     degree: int
+    branch: str = "Other"           # derived from name/keywords (ai/bridges.py)
     viz: Optional[str] = None      # /visualizations/cogito/... when a Cogito viz exists
     source: Optional[str] = None   # source tutorial for that visualization
 
@@ -51,6 +52,30 @@ async def graph_full() -> GraphResponse:
     if not graph.is_available():
         raise HTTPException(status_code=503, detail="Concept graph is unavailable")
     return GraphResponse(**graph.to_dict())
+
+
+class BridgeEnd(BaseModel):
+    name: str
+    concept_id: Optional[str] = None
+    concept_name: Optional[str] = None
+
+
+class Bridge(BaseModel):
+    id: str
+    title: str
+    branches: List[str]
+    ends: List[BridgeEnd]
+    idea: str
+    example: str
+    ask: str
+
+
+@router.get("/api/graph/bridges", response_model=List[Bridge])
+async def graph_bridges(concept: Optional[str] = Query(None, max_length=300)) -> List[Bridge]:
+    """Ideas that connect branches of mathematics (all, or those touching a concept)."""
+    from ..ai.bridges import bridges_for, load_bridges
+
+    return [Bridge(**b) for b in (bridges_for(concept) if concept else load_bridges())]
 
 
 @router.get("/api/graph/neighborhood", response_model=NeighborhoodResponse)

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Markdown from "./Markdown";
 
 interface ApiNode {
   id: string;
@@ -6,7 +7,26 @@ interface ApiNode {
   degree: number;
   viz?: string | null;
   source?: string | null;
+  branch?: string;
 }
+
+/** An idea that joins two branches (see backend data/bridges.json). */
+export interface Bridge {
+  id: string;
+  title: string;
+  branches: string[];
+  ends: { name: string; concept_id?: string | null; concept_name?: string | null }[];
+  idea: string;
+  example: string;
+  ask: string;
+}
+
+// One colour per branch, so a cross-branch link is visible at a glance.
+export const BRANCH_COLORS: Record<string, string> = {
+  Algebra: "#4e79a7", Geometry: "#e15759", Trigonometry: "#f28e2b", Calculus: "#59a14f",
+  "Linear Algebra": "#76b7b2", "Probability & Statistics": "#b07aa1", "Number Theory": "#9c755f",
+  "Discrete Math": "#edc948", Arithmetic: "#ff9da7", Other: "#bab0ac",
+};
 
 interface SimNode extends ApiNode {
   x: number;
@@ -54,6 +74,12 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
   const [hover, setHover] = useState<string | null>(null);
   const [picked, setPicked] = useState<SimNode | null>(null);
   const [view, setView] = useState({ k: 1, x: 0, y: 0 });
+  const [bridges, setBridges] = useState<Bridge[]>([]);
+  const [bridgesOnly, setBridgesOnly] = useState(false);
+  const onBridge = useMemo(() => new Set(bridges.flatMap((b) => b.ends.map((e) => e.concept_id).filter(Boolean) as string[])), [bridges]);
+  useEffect(() => {
+    fetch("/api/graph/bridges").then((r) => (r.ok ? r.json() : [])).then(setBridges).catch(() => {});
+  }, []);
 
   // Bumped on every simulation tick to pull fresh x/y into the render.
   const [, setTick] = useState(0);
@@ -127,11 +153,12 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
   const q = query.trim().toLowerCase();
   const dim = useCallback(
     (n: SimNode) => {
+      if (bridgesOnly && !onBridge.has(n.id)) return 0.08;
       if (q) return n.name.toLowerCase().includes(q) ? 1 : 0.1;
       if (!hover) return 1;
       return n.id === hover || adjacency.get(hover)?.has(n.id) ? 1 : 0.12;
     },
-    [q, hover, adjacency]
+    [q, hover, adjacency, bridgesOnly, onBridge]
   );
 
   // --- pan / zoom -----------------------------------------------------------
@@ -225,8 +252,20 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
       <div className="lesson-body">
         <p className="dsub">
           Every curated concept and how they connect. Drag to rearrange, scroll to zoom, hover to
-          isolate a neighbourhood. Gold rings have an interactive visualization.
+          isolate a neighbourhood. Gold rings have an interactive visualization. Colours are branches;
+          the thick dashed links are <strong>bridges</strong>: one idea seen from two branches.
         </p>
+        <ul className="cg-legend" aria-label="Branch colours">
+          {Object.entries(BRANCH_COLORS).map(([b, c]) => (
+            <li key={b}><span style={{ background: c }} />{b}</li>
+          ))}
+          <li><span className="cg-bridge-key" />Bridge</li>
+          <li>
+            <label className="keypad-check">
+              <input type="checkbox" checked={bridgesOnly} onChange={(e) => setBridgesOnly(e.target.checked)} /> Bridges only
+            </label>
+          </li>
+        </ul>
 
         <svg
           ref={svgRef}
@@ -239,7 +278,7 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
           onPointerLeave={svgUp}
         >
           <g transform={`scale(${view.k}) translate(${view.x},${view.y})`}>
-            <g stroke="#cbd5e1">
+            <g stroke="#cbd5e1" style={bridgesOnly ? { display: "none" } : undefined}>
               {links.map((l, i) => {
                 const s = l.source as SimNode;
                 const t = l.target as SimNode;
@@ -257,7 +296,19 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
                 );
               })}
             </g>
-            {nodes.map((n, i) => (
+            <g className="cg-bridges">
+              {bridges.map((b) => {
+                const [a, c] = b.ends.map((e) => nodes.find((n) => n.id === e.concept_id));
+                if (!a || !c || a === c) return null;
+                const lit = !hover || hover === a.id || hover === c.id;
+                return (
+                  <line key={b.id} x1={a.x} y1={a.y} x2={c.x} y2={c.y} strokeOpacity={lit ? 0.95 : 0.08}>
+                    <title>{`Bridge: ${b.title} (${b.branches.join(" ↔ ")})`}</title>
+                  </line>
+                );
+              })}
+            </g>
+            {nodes.map((n) => (
               <g
                 key={n.id}
                 transform={`translate(${n.x},${n.y})`}
@@ -268,13 +319,11 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
                 onMouseLeave={() => setHover(null)}
               >
                 <title>
-                  {n.viz
-                    ? `${n.name} · ${n.degree} links · ▶ opens an interactive visualization`
-                    : `${n.name} · ${n.degree} links`}
+                  {`${n.name} · ${n.branch ?? "Other"} · ${n.degree} links${n.viz ? " · ▶ opens an interactive visualization" : ""}`}
                 </title>
                 <circle
                   r={radius(n)}
-                  fill={PALETTE[(n.degree + i) % PALETTE.length]}
+                  fill={BRANCH_COLORS[n.branch ?? "Other"] ?? PALETTE[0]}
                   stroke={n.viz ? "#d9a62e" : "#fff"}
                   strokeWidth={n.viz ? 2.5 : 1.5}
                 />
@@ -296,9 +345,17 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
           <div className="cg-detail">
             <h4>{picked.name}</h4>
             <p className="set-hint" style={{ margin: "2px 0 10px" }}>
-              {picked.degree} connection{picked.degree === 1 ? "" : "s"}
+              {picked.branch ?? "Other"} · {picked.degree} connection{picked.degree === 1 ? "" : "s"}
               {picked.source ? ` · from ${picked.source}` : ""}
             </p>
+            {bridges.filter((b) => b.ends.some((e) => e.concept_id === picked.id)).map((b) => (
+              <div key={b.id} className="cg-bridge">
+                <strong>🌉 {b.title}</strong> <span className="set-hint">{b.branches.join(" ↔ ")}</span>
+                <p>{b.idea}</p>
+                <Markdown>{`$$${b.example}$$`}</Markdown>
+                <button className="link" onClick={() => onAsk(b.ask)}>Learn this bridge →</button>
+              </div>
+            ))}
             <div className="set-actions">
               <button className="send" onClick={() => onAsk(`Explain ${picked.name}`)}>
                 Learn this

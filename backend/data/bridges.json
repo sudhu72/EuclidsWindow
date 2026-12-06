@@ -1,0 +1,421 @@
+{
+  "_note": "Curated bridges: one idea seen from two branches of mathematics. ends are concept names resolved against the concept graph (unresolved ends still show, by name). idea is one plain sentence; example is LaTeX; ask is the question a lesson on the bridge starts from. concepts (optional) pins each end to a concept-graph node id.",
+  "bridges": [
+    {
+      "id": "pythagoras-distance",
+      "title": "Pythagoras is the distance formula",
+      "branches": [
+        "Geometry",
+        "Algebra"
+      ],
+      "ends": [
+        "Pythagorean theorem",
+        "distance formula"
+      ],
+      "idea": "The distance between two points is the hypotenuse of a right triangle whose legs are the change in x and the change in y.",
+      "example": "d=\\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}",
+      "ask": "Why is the distance formula just the Pythagorean theorem?",
+      "concepts": [
+        "pythagorean_theorem",
+        "points_lines"
+      ]
+    },
+    {
+      "id": "distance-circle",
+      "title": "A circle is an equation",
+      "branches": [
+        "Geometry",
+        "Algebra"
+      ],
+      "ends": [
+        "circle",
+        "equation of a circle"
+      ],
+      "idea": "A circle is every point at distance r from its centre; writing that distance with Pythagoras gives its equation.",
+      "example": "(x-h)^2+(y-k)^2=r^2",
+      "ask": "How does the equation of a circle come from the Pythagorean theorem?",
+      "concepts": [
+        "circles",
+        "graph"
+      ]
+    },
+    {
+      "id": "lines-linear-equations",
+      "title": "A linear equation is a straight line",
+      "branches": [
+        "Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "linear equations",
+        "slope"
+      ],
+      "idea": "Every solution of y = mx + b is a point on one straight line; m is how far it rises for each step across, b is where it crosses the y-axis.",
+      "example": "y=mx+b,\\quad m=\\frac{\\text{rise}}{\\text{run}}",
+      "ask": "Why does y = mx + b always make a straight line?",
+      "concepts": [
+        "linear_equations",
+        "graph"
+      ]
+    },
+    {
+      "id": "systems-intersections",
+      "title": "Solving simultaneous equations is finding where graphs cross",
+      "branches": [
+        "Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "systems of equations",
+        "intersection"
+      ],
+      "idea": "A solution of two equations at once is a point on both graphs, so it is where they cross; no crossing means no solution.",
+      "example": "y=2x,\\; y=x+5 \\Rightarrow (5,10)",
+      "ask": "Why is solving two equations together the same as finding where their graphs cross?",
+      "concepts": [
+        "systems_of_equations",
+        "systems_of_equations_graphical"
+      ]
+    },
+    {
+      "id": "perpendicular-slopes",
+      "title": "Perpendicular lines have slopes that multiply to −1",
+      "branches": [
+        "Geometry",
+        "Algebra"
+      ],
+      "ends": [
+        "perpendicular lines",
+        "slope"
+      ],
+      "idea": "Turning a line by a right angle swaps its rise and run and flips one sign, so the new slope is −1 over the old one.",
+      "example": "m_1 m_2=-1",
+      "ask": "Why do perpendicular lines have slopes that multiply to minus one?",
+      "concepts": [
+        "points_lines",
+        "slope"
+      ]
+    },
+    {
+      "id": "slope-tangent-angle",
+      "title": "Slope is the tangent of the angle",
+      "branches": [
+        "Algebra",
+        "Trigonometry"
+      ],
+      "ends": [
+        "slope",
+        "tangent function"
+      ],
+      "idea": "A line rising at angle θ to the x-axis rises tan θ for every 1 across, so its slope is tan θ.",
+      "example": "m=\\tan\\theta",
+      "ask": "Why is the slope of a line equal to the tangent of its angle?",
+      "concepts": [
+        "slope",
+        "trigonometry"
+      ]
+    },
+    {
+      "id": "quadratic-parabola",
+      "title": "A quadratic is a parabola",
+      "branches": [
+        "Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "quadratic equations",
+        "parabola"
+      ],
+      "idea": "The solutions of ax² + bx + c = 0 are where the parabola crosses the x-axis; the discriminant counts the crossings and completing the square finds the vertex.",
+      "example": "b^2-4ac>0:\\ \\text{two crossings},\\ =0:\\ \\text{one},\\ <0:\\ \\text{none}",
+      "ask": "How do the solutions of a quadratic equation show up on its graph?",
+      "concepts": [
+        "quadratic_equation",
+        "parabola"
+      ]
+    },
+    {
+      "id": "completing-square-area",
+      "title": "Completing the square completes a real square",
+      "branches": [
+        "Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "completing the square",
+        "area"
+      ],
+      "idea": "x² + bx is a square of side x plus a rectangle of area bx; split the rectangle in two, move half, and the missing corner (b/2)² completes the square.",
+      "example": "x^2+bx+\\left(\\frac{b}{2}\\right)^2=\\left(x+\\frac{b}{2}\\right)^2",
+      "ask": "What does completing the square look like as an actual square?",
+      "concepts": [
+        "quadratic_equation",
+        "area"
+      ]
+    },
+    {
+      "id": "binomial-square-area",
+      "title": "(a + b)² is a square cut into four pieces",
+      "branches": [
+        "Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "expanding brackets",
+        "area"
+      ],
+      "idea": "A square of side a + b splits into an a-square, a b-square and two a-by-b rectangles, which is why the middle term is 2ab.",
+      "example": "(a+b)^2=a^2+2ab+b^2",
+      "ask": "Why is (a + b) squared equal to a squared plus 2ab plus b squared, as a picture?",
+      "concepts": [
+        "polynomial_operations",
+        "area"
+      ]
+    },
+    {
+      "id": "difference-of-squares",
+      "title": "A difference of squares is a rearranged rectangle",
+      "branches": [
+        "Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "factoring",
+        "area"
+      ],
+      "idea": "Cut a b-square from an a-square and the L-shape left over slides into an (a + b) by (a − b) rectangle.",
+      "example": "a^2-b^2=(a+b)(a-b)",
+      "ask": "How does a squared minus b squared rearrange into (a + b)(a − b)?",
+      "concepts": [
+        "polynomial",
+        "area"
+      ]
+    },
+    {
+      "id": "unit-circle-trig",
+      "title": "Sine and cosine are coordinates on a circle",
+      "branches": [
+        "Trigonometry",
+        "Geometry"
+      ],
+      "ends": [
+        "unit circle",
+        "trigonometric functions"
+      ],
+      "idea": "Walk an angle θ around the circle of radius 1: you land at (cos θ, sin θ), and Pythagoras on that point gives sin²θ + cos²θ = 1.",
+      "example": "(\\cos\\theta,\\sin\\theta),\\quad \\sin^2\\theta+\\cos^2\\theta=1",
+      "ask": "Why are sine and cosine the coordinates of a point on the unit circle?",
+      "concepts": [
+        "trigonometry",
+        "circles"
+      ]
+    },
+    {
+      "id": "law-of-cosines",
+      "title": "The law of cosines is Pythagoras with a correction",
+      "branches": [
+        "Trigonometry",
+        "Geometry"
+      ],
+      "ends": [
+        "law of cosines",
+        "Pythagorean theorem"
+      ],
+      "idea": "For any triangle, c² = a² + b² − 2ab cos C; when C is a right angle the cosine is 0 and it is Pythagoras again.",
+      "example": "c^2=a^2+b^2-2ab\\cos C",
+      "ask": "How does the law of cosines become the Pythagorean theorem?"
+    },
+    {
+      "id": "polar-coordinates",
+      "title": "Polar and Cartesian coordinates describe the same point",
+      "branches": [
+        "Trigonometry",
+        "Geometry"
+      ],
+      "ends": [
+        "polar coordinates",
+        "coordinate geometry"
+      ],
+      "idea": "A point r away at angle θ is at x = r cos θ, y = r sin θ; the two descriptions are linked by a right triangle.",
+      "example": "x=r\\cos\\theta,\\; y=r\\sin\\theta,\\; r^2=x^2+y^2",
+      "ask": "How do polar coordinates turn into x and y?"
+    },
+    {
+      "id": "complex-plane",
+      "title": "Complex numbers are points, and multiplying by i is a quarter turn",
+      "branches": [
+        "Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "complex numbers",
+        "rotation"
+      ],
+      "idea": "a + bi is the point (a, b); its size |a + bi| is Pythagoras, and multiplying by i turns it 90° about the origin.",
+      "example": "|a+bi|=\\sqrt{a^2+b^2},\\quad i(a+bi)=-b+ai",
+      "ask": "Why does multiplying by i rotate a point by 90 degrees?",
+      "concepts": [
+        "complex_numbers",
+        "transformations"
+      ]
+    },
+    {
+      "id": "euler-formula",
+      "title": "Euler's formula joins exponentials, trigonometry and rotation",
+      "branches": [
+        "Algebra",
+        "Trigonometry"
+      ],
+      "ends": [
+        "Euler's identity",
+        "unit circle"
+      ],
+      "idea": "e to the power iθ is the point at angle θ on the unit circle, so exponentials of imaginary numbers are rotations.",
+      "example": "e^{i\\theta}=\\cos\\theta+i\\sin\\theta",
+      "ask": "Why is e to the i theta a point on the unit circle?"
+    },
+    {
+      "id": "matrices-transformations",
+      "title": "A matrix is a transformation of the plane",
+      "branches": [
+        "Linear Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "matrices",
+        "transformations"
+      ],
+      "idea": "A 2×2 matrix moves every point of the plane: its columns are where (1, 0) and (0, 1) land, and its determinant is how much areas are scaled.",
+      "example": "\\begin{pmatrix}0&-1\\\\1&0\\end{pmatrix}\\ \\text{turns the plane }90^{\\circ}",
+      "ask": "How is a 2 by 2 matrix a way of moving the whole plane?"
+    },
+    {
+      "id": "determinant-area",
+      "title": "The determinant is an area",
+      "branches": [
+        "Linear Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "determinant",
+        "area"
+      ],
+      "idea": "The determinant of a 2×2 matrix is the signed area of the parallelogram its columns make.",
+      "example": "\\det\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}=ad-bc",
+      "ask": "Why does a determinant measure area?"
+    },
+    {
+      "id": "vectors-angles",
+      "title": "The dot product measures angles",
+      "branches": [
+        "Linear Algebra",
+        "Trigonometry"
+      ],
+      "ends": [
+        "vectors",
+        "dot product"
+      ],
+      "idea": "u · v = |u||v| cos θ, so perpendicular vectors have dot product 0; it is the law of cosines in vector form.",
+      "example": "u\\cdot v=|u||v|\\cos\\theta",
+      "ask": "Why does the dot product tell you the angle between two vectors?",
+      "concepts": [
+        "vectors",
+        "trigonometry"
+      ]
+    },
+    {
+      "id": "derivative-tangent",
+      "title": "The derivative is the slope of the tangent line",
+      "branches": [
+        "Calculus",
+        "Geometry"
+      ],
+      "ends": [
+        "derivative",
+        "tangent line"
+      ],
+      "idea": "Zoom in on a smooth curve and it looks straight; the slope of that straight piece is the derivative.",
+      "example": "f'(a)=\\lim_{h\\to0}\\frac{f(a+h)-f(a)}{h}",
+      "ask": "Why is the derivative the slope of the tangent line?",
+      "concepts": [
+        "derivative",
+        "slope"
+      ]
+    },
+    {
+      "id": "integral-area",
+      "title": "The integral is the area under a curve",
+      "branches": [
+        "Calculus",
+        "Geometry"
+      ],
+      "ends": [
+        "integral",
+        "area"
+      ],
+      "idea": "Slice the region under a curve into thin rectangles and add them; as the slices get thinner the sum becomes the integral.",
+      "example": "\\int_a^b f(x)\\,dx\\approx\\sum f(x_i)\\,\\Delta x",
+      "ask": "Why is an integral the area under a curve?"
+    },
+    {
+      "id": "sequences-functions",
+      "title": "Sequences are functions on whole numbers",
+      "branches": [
+        "Algebra",
+        "Discrete Math"
+      ],
+      "ends": [
+        "arithmetic sequence",
+        "linear functions"
+      ],
+      "idea": "An arithmetic sequence is a linear function sampled at 1, 2, 3, …; a geometric sequence is an exponential function sampled the same way.",
+      "example": "a_n=a_1+(n-1)d\\ \\text{(linear)},\\quad a_n=a_1r^{n-1}\\ \\text{(exponential)}",
+      "ask": "How are arithmetic and geometric sequences linear and exponential functions?"
+    },
+    {
+      "id": "inverse-reflection",
+      "title": "An inverse function is a reflection",
+      "branches": [
+        "Algebra",
+        "Geometry"
+      ],
+      "ends": [
+        "inverse functions",
+        "logarithm"
+      ],
+      "idea": "Swapping x and y reflects a graph in the line y = x, which is why ln x is the mirror image of eˣ.",
+      "example": "y=e^x\\ \\leftrightarrow\\ y=\\ln x",
+      "ask": "Why is the graph of an inverse function a reflection in y = x?"
+    },
+    {
+      "id": "pascal-binomial",
+      "title": "Pascal's triangle holds the binomial coefficients",
+      "branches": [
+        "Discrete Math",
+        "Algebra"
+      ],
+      "ends": [
+        "Pascal's triangle",
+        "binomial theorem"
+      ],
+      "idea": "The numbers in row n of Pascal's triangle count the ways to choose terms, so they are the coefficients of (a + b)ⁿ.",
+      "example": "(a+b)^3=a^3+3a^2b+3ab^2+b^3",
+      "ask": "Why are the rows of Pascal's triangle the coefficients of (a + b) to the n?"
+    },
+    {
+      "id": "geometric-probability",
+      "title": "Probability can be a ratio of areas",
+      "branches": [
+        "Probability & Statistics",
+        "Geometry"
+      ],
+      "ends": [
+        "probability",
+        "area"
+      ],
+      "idea": "For a point chosen at random in a region, the chance of landing in a part of it is the part's area over the whole area.",
+      "example": "P=\\frac{\\pi r^2}{(2r)^2}=\\frac{\\pi}{4}\\ \\text{(dart in a circle inside a square)}",
+      "ask": "How can a probability be worked out as a ratio of areas?"
+    }
+  ]
+}
