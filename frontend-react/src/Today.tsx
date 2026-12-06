@@ -73,7 +73,8 @@ export default function Today({ onStep }: { onStep: (step: Step) => void }) {
 
   const [first, ...rest] = data?.steps ?? [];
   const checked = (data?.concepts ?? []).filter((c) => c.mastery !== null);
-  const unchecked = (data?.concepts ?? []).filter((c) => c.mastery === null);
+  const unchecked = (data?.concepts ?? []).filter((c) => c.status === "studied");
+  const noted = (data?.concepts ?? []).filter((c) => c.status === "noted");
 
   return (
     <div className="lesson today">
@@ -128,7 +129,7 @@ export default function Today({ onStep }: { onStep: (step: Step) => void }) {
         {data && (
           <section className="today-map">
             <h4>What you know</h4>
-            {checked.length === 0 && unchecked.length === 0 ? (
+            {checked.length === 0 && unchecked.length === 0 && noted.length === 0 ? (
               <p className="set-hint">
                 Nothing yet. Lessons, their quizzes, &ldquo;Check what I know&rdquo;, practice problems and card
                 reviews all add to this map.
@@ -149,6 +150,12 @@ export default function Today({ onStep }: { onStep: (step: Step) => void }) {
                 {unchecked.length > 0 && (
                   <p className="set-hint">
                     Studied but not checked yet: {unchecked.map((c) => c.name).join(", ")}.
+                  </p>
+                )}
+                {noted.length > 0 && (
+                  <p className="set-hint">
+                    In your notebook, not checked yet: {noted.map((c) => c.name).join(", ")}. Reviewing their cards
+                    puts them on the map.
                   </p>
                 )}
               </>

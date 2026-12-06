@@ -122,3 +122,11 @@ def test_earlier_conversations_mean_not_a_new_learner():
     assert mastery.is_new_learner([], 0, practice) is True
     assert mastery.is_new_learner([], 0, practice, has_history=True) is False
     assert [s["kind"] for s in mastery.today([], 0, practice, has_history=True)] == ["practice"]
+
+
+def test_notebook_cards_appear_on_the_map_until_checked():
+    concepts = mastery.mastery([ev("fractions", 0.0, name="Fractions")], NOW)
+    cards = [SimpleNamespace(concept_id=None, concept_name="Derivatives", topic="", created_at=NOW),
+             SimpleNamespace(concept_id=None, concept_name="Fractions", topic="", created_at=NOW)]  # already on the map
+    shown = mastery.with_notebook(concepts, cards, NOW)
+    assert [(c["name"], c["status"]) for c in shown] == [("Fractions", "weak"), ("Derivatives", "noted")]

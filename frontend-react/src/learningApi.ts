@@ -6,7 +6,7 @@ export interface ConceptMastery {
   concept_id?: string | null;
   name: string;
   mastery: number | null;
-  status: "weak" | "shaky" | "solid" | "stale" | "studied";
+  status: "weak" | "shaky" | "solid" | "stale" | "studied" | "noted";
   checks: number;
   studied: number;
   last_seen: string;

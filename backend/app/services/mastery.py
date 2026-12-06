@@ -125,6 +125,24 @@ def mastery(events: Iterable[LearningEvent], now: Optional[datetime] = None) -> 
     return out
 
 
+def with_notebook(concepts: List[Dict[str, Any]], cards: Iterable[Any], now: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    """Add concepts the learner has claim cards on but no evidence for yet, as
+    status "noted", so the map reflects what they've studied, not only what
+    they've been tested on."""
+    now = now or datetime.utcnow()
+    known = {c["key"] for c in concepts} | {c["name"].lower() for c in concepts}
+    noted: Dict[str, Dict[str, Any]] = {}
+    for card in cards:
+        name = card.concept_name or card.topic or ""
+        key = card.concept_id or ("t:" + name.lower()[:150])
+        if not name or key in known or name.lower() in known or key in noted:
+            continue
+        noted[key] = {"key": key, "concept_id": card.concept_id, "name": name[:200], "mastery": None,
+                      "status": "noted", "checks": 0, "studied": 0, "last_seen": card.created_at,
+                      "days_since": (now - card.created_at).days, "subject": subject_for(name)}
+    return concepts + sorted(noted.values(), key=lambda c: c["name"].lower())
+
+
 def weakest_subject(concepts: List[Dict[str, Any]]) -> Optional[str]:
     """The practice stream for the weakest concept that maps to one."""
     for c in concepts:

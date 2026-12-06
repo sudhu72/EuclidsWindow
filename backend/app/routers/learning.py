@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from ..db import Conversation, PracticeAttempt, User, get_db
+from ..db import Card, Conversation, PracticeAttempt, User, get_db
 from ..deps import get_learner
 from ..services import mastery
 from ..services.cards import CardService
@@ -119,9 +119,11 @@ async def learning_today(user: Optional[User] = Depends(get_learner),
     convs = db.query(Conversation.id)
     convs = convs.filter(Conversation.user_id == uid) if uid else convs.filter(Conversation.user_id.is_(None))
     has_history = convs.first() is not None
+    claims = CardService(db)._scoped(uid).filter(Card.kind == "claim").all()
+    shown = mastery.with_notebook(concepts, claims)
     return Today(
         steps=[Step(**s) for s in mastery.today(concepts, due, practice, has_history)],
-        concepts=[ConceptMastery(**c) for c in concepts[:40]],
+        concepts=[ConceptMastery(**c) for c in shown[:40]],
         due_cards=due, practice_today=practice["today"], practice_goal=practice["daily_goal"],
         streak_days=practice["streak_days"],
         new_learner=mastery.is_new_learner(concepts, due, practice, has_history),
