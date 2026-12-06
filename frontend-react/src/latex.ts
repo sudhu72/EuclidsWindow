@@ -206,9 +206,33 @@ function isMathLike(inner: string): boolean {
 }
 
 /** Full normalize → returns text with $...$ / $$...$$ delimiters for remark-math. */
+/**
+ * Small models sometimes put a formula in backticks (`e^{i\pi} + 1 = 0`),
+ * which renders as code, raw. Turn an inline code span into maths when it is
+ * plainly a formula: LaTeX commands, ^{ or _{, or only maths symbols with a
+ * power. Fenced code blocks and anything code-like are left alone.
+ */
+export function mathCodeSpans(text: string): string {
+  const CODEY = /;|=>|==|!=|\*\*|"|'|\b(def|return|function|const|let|var|import|print|for|if)\b/;
+  const LATEX = /\\[a-zA-Z]+|[\^_]\{/;
+  const BARE = /^[\w\s+\-*/=^().,<>|]+$/;
+  const isFormula = (s: string) =>
+    !CODEY.test(s) &&
+    (LATEX.test(s) || (BARE.test(s) && /\^/.test(s) && !/[A-Za-z]{4,}/.test(s)));
+  return text
+    .split(/(```[\s\S]*?```)/)
+    .map((part, i) =>
+      i % 2 === 1 ? part : part.replace(/(?<!`)`([^`\n]+)`(?!`)/g, (m, inner: string) => (isFormula(inner) ? `\\(${inner.trim()}\\)` : m))
+    )
+    .join("");
+}
+
 export function normalizeForKatex(text: string): string {
   if (!text) return "";
-  let n = text;
+  // Formula-like code spans become maths; all other code (fenced blocks and
+  // inline spans) is set aside so none of the repairs below can touch it.
+  const code: string[] = [];
+  let n = mathCodeSpans(text).replace(/```[\s\S]*?```|`[^`\n]+`/g, (m) => `\uE000${code.push(m) - 1}\uE001`);
   for (const [uni, cmd] of Object.entries(GREEK_UNICODE)) n = n.split(uni).join(cmd);
   // Before anything turns `\\[` into `\[` and mistakes a line break for maths.
   n = convertLineBreaks(n);
@@ -235,5 +259,5 @@ export function normalizeForKatex(text: string): string {
   n = n
     .replace(/\\\[([\s\S]*?)\\\]/g, (_m, inner) => `\n\n$$${inner.trim()}$$\n\n`)
     .replace(/\\\(([\s\S]*?)\\\)/g, (_m, inner) => `$${inner.trim()}$`);
-  return n;
+  return n.replace(/\uE000(\d+)\uE001/g, (_m, i) => code[Number(i)]);
 }
