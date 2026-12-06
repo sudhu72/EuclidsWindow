@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import MathLine, { type MathLineHandle } from "./MathLine";
 import Keypad, { type Key } from "./Keypad";
-import { GraphView } from "./Diagrams";
-import { compileGraph, type Fn } from "./mathEval";
-import { spokenToLatex, voiceCommand } from "./spokenMath";
+import Grapher, { type GraphItem } from "./Grapher";
+import { classify, params, type Env, type Plot } from "./graphMath";
+import { graphCommand, spokenToLatex, voiceCommand } from "./spokenMath";
 import { voice } from "./voice";
 import { announce } from "./announce";
 import { createCard } from "./cardsApi";
+import Markdown from "./Markdown";
 import { newLineId as newId, type WriterLine } from "./writerLines";
 
 
@@ -31,7 +32,10 @@ export default function MathWriter({
 }) {
   const [active, setActive] = useState(0);
   const refs = useRef<Record<string, MathLineHandle | null>>({});
-  const [graph, setGraph] = useState<{ fn: Fn; label: string } | null>(null);
+  // Lines on the graph, by id: the curves follow the lines as they're edited.
+  const [graphed, setGraphed] = useState<string[]>([]);
+  const graphedRef = useRef(graphed);
+  graphedRef.current = graphed;
   const [heard, setHeard] = useState("");
   const [note, setNote] = useState("");
   const [listening, setListening] = useState(false);
@@ -79,17 +83,72 @@ export default function MathWriter({
     announce(text);
   }
 
-  function graphLine() {
-    const latex = linesRef.current[activeRef.current]?.latex || "";
-    try {
-      const g = compileGraph(latex);
-      setGraph(g);
-      setNote("");
-    } catch (e) {
-      setGraph(null);
-      setNote(`Can't graph line ${activeRef.current + 1}: ${(e as Error).message}`);
-      announce(`Can't graph that: ${(e as Error).message}`, true);
+  /** Put lines (1-based numbers) on the graph; says which can't be graphed. */
+  function addToGraph(nums: number[]) {
+    const ls = linesRef.current;
+    const ok: string[] = [];
+    const bad: string[] = [];
+    for (const n of nums) {
+      const line = ls[n - 1];
+      if (!line) { bad.push(`there's no line ${n}`); continue; }
+      try {
+        const p = classify(line.latex);
+        if (p.kind === "define") { bad.push(`line ${n} sets ${p.name}; its slider is under the graph`); continue; }
+        ok.push(line.id);
+      } catch (e) {
+        bad.push(`line ${n}: ${(e as Error).message}`);
+      }
     }
+    if (ok.length) setGraphed((g) => [...g, ...ok.filter((id) => !g.includes(id))]);
+    const msg = [ok.length ? `Graphing line${ok.length > 1 ? "s" : ""} ${nums.filter((n) => ok.includes(ls[n - 1]?.id)).join(" and ")}.` : "", bad.length ? `Can't graph ${bad.join("; ")}` : ""].filter(Boolean).join(" ");
+    setNote(bad.length ? msg : "");
+    announce(msg, !ok.length);
+  }
+  function removeFromGraph(id: string) {
+    setGraphed((g) => g.filter((x) => x !== id));
+  }
+  /** The current line on or off the graph (the keypad key, "graph it", the button). */
+  function graphLine() {
+    const line = linesRef.current[activeRef.current];
+    if (!line) return;
+    if (graphedRef.current.includes(line.id)) {
+      removeFromGraph(line.id);
+      announce(`Line ${activeRef.current + 1} removed from the graph.`);
+    } else addToGraph([activeRef.current + 1]);
+  }
+  function graphAll() {
+    const graphable = linesRef.current.map((l, i) => ({ l, i })).filter(({ l }) => { try { return classify(l.latex).kind !== "define"; } catch { return false; } });
+    if (!graphable.length) { setNote("None of the lines can be graphed yet. Write one as y = …"); return; }
+    addToGraph(graphable.map(({ i }) => i + 1));
+  }
+  function clearGraph() {
+    setGraphed([]);
+    announce("Graph cleared.");
+  }
+
+  // What every line means to the grapher (edits redraw the graph).
+  const parsed = useMemo(() => lines.map((l) => { try { return classify(l.latex); } catch { return null; } }), [lines]);
+  const items: GraphItem[] = useMemo(() => {
+    const out: GraphItem[] = [];
+    lines.forEach((l, i) => {
+      const p = parsed[i];
+      if (graphed.includes(l.id) && p && p.kind !== "define") out.push({ id: l.id, label: `Line ${i + 1}`, latex: l.latex, plot: p });
+    });
+    return out;
+  }, [lines, parsed, graphed]);
+
+  // Sliders, Desmos-style: every letter a graphed line needs (m and b in
+  // y = mx + b). A line "m = 2" defines it, and its slider rewrites that line.
+  const [sliderVals, setSliderVals] = useState<Env>({});
+  const defined: Record<string, { value: number; index: number }> = {};
+  parsed.forEach((p, i) => { if (p?.kind === "define") defined[p.name] = { value: p.value, index: i }; });
+  const needed = [...new Set(items.flatMap((it) => params(it.plot as Plot)))].sort();
+  const env: Env = {};
+  for (const name of needed) env[name] = defined[name]?.value ?? sliderVals[name] ?? 1;
+  function setParam(name: string, v: number) {
+    const def = defined[name];
+    if (def) refs.current[lines[def.index].id]?.set(`${name}=${v}`);
+    else setSliderVals((s) => ({ ...s, [name]: v }));
   }
 
   function onKey(key: Key) {
@@ -105,6 +164,12 @@ export default function MathWriter({
 
   async function handleSpeech(text: string) {
     setHeard(text);
+    const g = graphCommand(text);
+    if (g) {
+      if ("clear" in g) return clearGraph();
+      if ("all" in g) return graphAll();
+      return addToGraph(g.lines);
+    }
     const cmd = voiceCommand(text);
     if (/^stop listening\.?$/i.test(text.trim())) { setKeepListening(false); announce("Stopped listening."); return; }
     if (cmd === "newline") return addLine();
@@ -201,6 +266,15 @@ export default function MathWriter({
               onChange={(v) => setLine(i, v)}
               onFocus={() => setActive(i)}
             />
+            <button
+              className={`line-graph ${graphed.includes(l.id) ? "on" : ""}`}
+              onClick={() => (graphed.includes(l.id) ? removeFromGraph(l.id) : addToGraph([i + 1]))}
+              aria-pressed={graphed.includes(l.id)}
+              aria-label={graphed.includes(l.id) ? `Remove line ${i + 1} from the graph` : `Graph line ${i + 1}`}
+              title={graphed.includes(l.id) ? "On the graph: click to remove" : "Add to the graph"}
+            >
+              📈
+            </button>
             <button className="link" onClick={() => deleteLine(i)} aria-label={`Delete line ${i + 1}`}>✕</button>
           </li>
         ))}
@@ -209,7 +283,11 @@ export default function MathWriter({
       <div className="writer-actions">
         <button className="btn" onClick={() => addLine()}>↵ New line</button>
         <button className="btn" onClick={readLine}>🔊 Read line</button>
-        <button className="btn" onClick={graphLine}>📈 Graph line</button>
+        <button className="btn" onClick={graphLine}>
+          {graphed.includes(lines[active]?.id) ? "Remove line from graph" : "📈 Graph line"}
+        </button>
+        {lines.length > 1 && <button className="btn" onClick={graphAll}>Graph all</button>}
+        {graphed.length > 0 && <button className="btn" onClick={clearGraph}>Clear graph</button>}
         <button className="btn" onClick={() => void saveCard()}>Save line as card</button>
         <button className="btn" onClick={() => void navigator.clipboard?.writeText(working.join("\n"))}>Copy as LaTeX</button>
         {onAsk && working.length > 0 && (
@@ -222,7 +300,29 @@ export default function MathWriter({
         )}
       </div>
 
-      {graph && <GraphView fn={graph.fn} label={graph.label} />}
+      {items.length > 0 && needed.length > 0 && (
+        <div className="sliders" aria-label="Sliders">
+          {needed.map((name) => (
+            <label key={name} className="slider-row">
+              <span>
+                <Markdown>{`$${name}=${env[name]}$`}</Markdown>
+              </span>
+              <input
+                type="range" min={-10} max={10} step={0.1} value={env[name]}
+                onChange={(e) => setParam(name, Number(e.target.value))}
+                aria-label={`${name}, now ${env[name]}`}
+              />
+              <input
+                type="number" step={0.1} value={env[name]} className="slider-num"
+                onChange={(e) => e.target.value !== "" && setParam(name, Number(e.target.value))}
+                aria-label={`${name} value`}
+              />
+            </label>
+          ))}
+          <span className="set-hint">{defined && Object.keys(defined).length ? "Sliders for letters set by a line (like m = 2) change that line." : "Write a line like m = 2 to keep a value."}</span>
+        </div>
+      )}
+      {items.length > 0 && <Grapher items={items} env={env} />}
 
       <Keypad level={level} onKey={onKey} />
     </div>

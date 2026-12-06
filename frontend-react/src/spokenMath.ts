@@ -312,3 +312,28 @@ export function wordsToNumbers(text: string): string {
   }
   return out.join(" ").replace(/\bminus (\d)/g, "-$1").replace(/\bnegative (\d)/g, "-$1");
 }
+
+/** Which lines a spoken graph command means. */
+export type GraphCommand = { lines: number[] } | { all: true } | { clear: true };
+
+/**
+ * "graph one and two", "graph lines 1, 3 and 4", "graph lines two to four",
+ * "graph all", "clear the graph". ("graph it" means the current line and is
+ * handled by voiceCommand.) Line numbers are 1-based, as shown on screen.
+ */
+export function graphCommand(text: string): GraphCommand | null {
+  const t = wordsToNumbers(text.toLowerCase().replace(/[.!?,]/g, " ")).replace(/\s+/g, " ").trim();
+  if (/^(clear|hide|remove|close) (the )?graphs?$|^stop graphing$/.test(t)) return { clear: true };
+  if (/^graph (all|everything|all (the )?lines|every line)$/.test(t)) return { all: true };
+  const m = t.match(/^(?:graph|plot|draw|add) (?:lines? |equations? )?([\d\s]+(?:(?:and|to|through|&)\s*[\d\s]+)*)$/);
+  if (!m) return null;
+  const lines = new Set<number>();
+  const range = m[1].match(/^(\d+)\s*(?:to|through)\s*(\d+)$/);
+  if (range) {
+    const [a, b] = [Number(range[1]), Number(range[2])];
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) lines.add(i);
+  } else {
+    for (const n of m[1].match(/\d+/g) ?? []) lines.add(Number(n));
+  }
+  return lines.size ? { lines: [...lines].sort((a, b) => a - b) } : null;
+}

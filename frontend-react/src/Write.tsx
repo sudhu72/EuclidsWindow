@@ -66,7 +66,8 @@ export default function Write({ onAsk }: { onAsk: (q: string) => void }) {
           <>
             <p className="dsub">
               Say it (&ldquo;x squared plus three x equals ten&rdquo;), use the keypad, or type. Say &ldquo;new
-              line&rdquo;, &ldquo;read it&rdquo;, &ldquo;graph it&rdquo; or &ldquo;undo&rdquo; to edit by voice.
+              line&rdquo;, &ldquo;read it&rdquo;, &ldquo;undo&rdquo;, or &ldquo;graph one and two&rdquo; to plot several
+              lines together.
             </p>
             <MathWriter level={level} lines={lines} onLines={setLines} onAsk={onAsk} />
           </>

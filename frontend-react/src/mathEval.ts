@@ -209,3 +209,32 @@ export function describeGraph(fn: Fn, lo = -10, hi = 10): string {
 function round(v: number): number {
   return Math.round(v * 100) / 100;
 }
+
+/** Where two graphs meet in [lo, hi]: sign changes of f - g, refined by bisection. */
+export function intersections(f: Fn, g: Fn, lo = -10, hi = 10): [number, number][] {
+  const n = 800;
+  const d = (x: number) => f(x) - g(x);
+  const out: [number, number][] = [];
+  let px = lo, pv = d(lo);
+  for (let i = 1; i <= n; i++) {
+    const x = lo + ((hi - lo) * i) / n;
+    const v = d(x);
+    if (Number.isFinite(pv) && Number.isFinite(v)) {
+      if (v === 0 || Math.sign(v) !== Math.sign(pv)) {
+        // Jumps across an asymptote aren't crossings.
+        if (Math.abs(f(x) - f(px)) < 100 && Math.abs(g(x) - g(px)) < 100) {
+          let [a, b] = [px, x];
+          for (let k = 0; k < 40; k++) {
+            const m = (a + b) / 2;
+            if (Math.sign(d(m)) === Math.sign(d(a))) a = m; else b = m;
+          }
+          const xr = round((a + b) / 2);
+          if (!out.some(([ox]) => Math.abs(ox - xr) < 0.02)) out.push([xr, round(f(xr))]);
+        }
+      }
+    }
+    px = x;
+    pv = v;
+  }
+  return out;
+}

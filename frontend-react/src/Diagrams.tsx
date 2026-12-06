@@ -1,69 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { announce } from "./announce";
-import { describeGraph, type Fn } from "./mathEval";
 import { angleAt, describeFigure, dist, fmt, radius, type Figure } from "./geometry";
 
 const W = 520;
 const H = 360;
 
-/** A function graph drawn as SVG, with its description on screen and as the image's name. */
-export function GraphView({ fn, label, lo = -10, hi = 10 }: { fn: Fn; label: string; lo?: number; hi?: number }) {
-  const { path, yLo, yHi, description } = useMemo(() => {
-    const n = 600;
-    const pts: [number, number][] = [];
-    for (let i = 0; i <= n; i++) {
-      const x = lo + ((hi - lo) * i) / n;
-      pts.push([x, fn(x)]);
-    }
-    const finite = pts.map((p) => p[1]).filter(Number.isFinite);
-    // Fit y to the curve, clipped so one asymptote can't flatten everything.
-    const sorted = [...finite].sort((a, b) => a - b);
-    const q = (f: number) => sorted[Math.floor(f * (sorted.length - 1))] ?? 0;
-    let yLo = Math.min(q(0.02), 0) - 1;
-    let yHi = Math.max(q(0.98), 0) + 1;
-    if (yHi - yLo < 4) { yLo -= 2; yHi += 2; }
-    const sx = (x: number) => ((x - lo) / (hi - lo)) * W;
-    const sy = (y: number) => H - ((y - yLo) / (yHi - yLo)) * H;
-    let d = "";
-    let pen = false;
-    for (const [x, y] of pts) {
-      if (!Number.isFinite(y) || y < yLo - (yHi - yLo) || y > yHi + (yHi - yLo)) { pen = false; continue; }
-      d += `${pen ? "L" : "M"}${sx(x).toFixed(1)},${sy(y).toFixed(1)}`;
-      pen = true;
-    }
-    return { path: d, yLo, yHi, description: describeGraph(fn, lo, hi) };
-  }, [fn, lo, hi]);
-
-  const sx = (x: number) => ((x - lo) / (hi - lo)) * W;
-  const sy = (y: number) => H - ((y - yLo) / (yHi - yLo)) * H;
-  const ticks = (a: number, b: number) => {
-    const step = niceStep(b - a);
-    const out: number[] = [];
-    for (let v = Math.ceil(a / step) * step; v <= b; v += step) out.push(Math.round(v * 1e6) / 1e6);
-    return out;
-  };
-
-  return (
-    <figure className="diagram">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Graph of ${label}. ${description}`}>
-        {ticks(lo, hi).map((x) => <line key={`gx${x}`} x1={sx(x)} x2={sx(x)} y1={0} y2={H} className="grid" />)}
-        {ticks(yLo, yHi).map((y) => <line key={`gy${y}`} y1={sy(y)} y2={sy(y)} x1={0} x2={W} className="grid" />)}
-        <line x1={0} x2={W} y1={sy(0)} y2={sy(0)} className="axis" />
-        <line y1={0} y2={H} x1={sx(0)} x2={sx(0)} className="axis" />
-        {ticks(lo, hi).filter((x) => x !== 0).map((x) => <text key={`tx${x}`} x={sx(x)} y={Math.min(H - 4, sy(0) + 14)} className="tick">{x}</text>)}
-        {ticks(yLo, yHi).filter((y) => y !== 0).map((y) => <text key={`ty${y}`} x={sx(0) + 4} y={sy(y) + 4} className="tick">{y}</text>)}
-        <path d={path} className="curve" />
-      </svg>
-      <figcaption>{description}</figcaption>
-    </figure>
-  );
-}
-
-function niceStep(span: number): number {
-  const raw = span / 10;
-  const p = Math.pow(10, Math.floor(Math.log10(raw)));
-  return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? p * 10;
-}
 
 interface Frame { x0: number; y0: number; pad: number; scale: number }
 
