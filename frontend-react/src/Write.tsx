@@ -4,7 +4,7 @@ import { blankLines, type WriterLine } from "./writerLines";
 import GridPaper, { newGrid, type GridHandle, type GridState } from "./GridPaper";
 import Keypad, { type Key } from "./Keypad";
 import { GeometryView } from "./Diagrams";
-import { applyCommand, type Figure } from "./geometry";
+import { applyCommand, buildFigure, fmt, placedPoints, type Figure } from "./geometry";
 import { useLevel } from "./level";
 import { voice } from "./voice";
 import { announce } from "./announce";
@@ -26,7 +26,7 @@ function loadDraft(): Draft {
   return { lines: blankLines(), grid: newGrid(), commands: [] };
 }
 
-const GEO_EXAMPLES = ["point A at 0 0", "point B at 4 0", "point C at 0 3", "triangle A B C", "angle B A C", "circle A 2", "midpoint M of B C"];
+const GEO_EXAMPLES = ["point A at 0 0", "point B at 4 0", "point C at 0 3", "triangle A B C", "angle B A C", "circle A 2", "midpoint M of B C", "move C to 1 4"];
 const GRID_CHAR: Record<string, string> = { "\\times ": "×", "\\div ": "÷", "-": "−" };
 
 /**
@@ -130,15 +130,30 @@ function GeometryPanel({ commands, onCommands }: { commands: string[]; onCommand
   const [listening, setListening] = useState(false);
 
   // The figure is always rebuilt from the command list, so removing a command undoes it.
-  const fig = useMemo(() => {
-    const f: Figure = { points: {}, shapes: [] };
-    for (const c of commands) applyCommand(f, c);
-    return f;
-  }, [commands]);
+  const fig = useMemo(() => buildFigure(commands), [commands]);
+
+  // Dragging (or arrow-keying) a point rewrites the step that placed it, so the
+  // construction steps stay a clean record of the figure.
+  const placed = useMemo(() => placedPoints(commands), [commands]);
+  const movable = useMemo(() => Object.fromEntries(Object.keys(placed).map((n) => [n, true])), [placed]);
+  function movePoint(name: string, x: number, y: number, done: boolean) {
+    const i = placed[name];
+    if (i === undefined) return;
+    const next = commands.slice();
+    next[i] = `point ${name} at ${fmt(x)} ${fmt(y)}`;
+    onCommands(next);
+    if (done) {
+      const msg = `Moved ${name} to (${fmt(x)}, ${fmt(y)}).`;
+      setMessage(msg);
+      setMessageOk(true);
+      announce(msg);
+    }
+  }
 
   function run(cmd: string) {
     const c = cmd.trim();
     if (!c) return;
+    // Try the step on a copy first, so a step that fails leaves no trace.
     const trial: Figure = { points: { ...fig.points }, shapes: [...fig.shapes] };
     const r = applyCommand(trial, c);
     setMessage(r.message);
@@ -171,7 +186,7 @@ function GeometryPanel({ commands, onCommands }: { commands: string[]; onCommand
       <div className="chips" aria-label="Examples">
         {GEO_EXAMPLES.map((ex) => <button key={ex} className="chip" onClick={() => run(ex)}>{ex}</button>)}
       </div>
-      <GeometryView fig={fig} />
+      <GeometryView fig={fig} movable={movable} onMove={movePoint} />
       {commands.length > 0 && (
         <details className="geo-steps" open>
           <summary>Construction steps ({commands.length})</summary>

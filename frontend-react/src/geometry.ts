@@ -42,7 +42,7 @@ export function applyCommand(fig: Figure, raw: string): CommandResult {
   const missing = (names: string[]) => ({ ok: false, message: `Make point${names.length > 1 ? "s" : ""} ${names.join(", ")} first, e.g. "point ${names[0]} at 0 0".` });
   let m: RegExpMatchArray | null;
 
-  if ((m = text.match(new RegExp(`^(?:point|plot) ([a-z])\\s+${NUM}\\s+${NUM}$`, "i"))) ||
+  if ((m = text.match(new RegExp(`^(?:point|plot|move|put) ([a-z])\\s+${NUM}\\s+${NUM}$`, "i"))) ||
       (m = text.match(new RegExp(`^([a-z])\\s*=\\s*${NUM}\\s+${NUM}$`, "i")))) {
     const n = up(m[1]);
     fig.points[n] = [parseFloat(m[2]), parseFloat(m[3])];
@@ -176,4 +176,36 @@ export function fmt(v: number): string {
 
 function cap(s: string): string {
   return s[0].toUpperCase() + s.slice(1);
+}
+
+const PLACES = new RegExp(`^(?:point|plot|move|put)\\s+([a-z])\\b|^([a-z])\\s*=`, "i");
+
+/**
+ * Points placed directly by a step ("point A at 0 0", "A = (1, 2)", "move A
+ * to 3 4"): name -> index of the step that last placed it. Only these can be
+ * dragged; derived points (a midpoint) follow the points they're built from.
+ */
+export function placedPoints(commands: string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  commands.forEach((c, i) => {
+    const m = c.trim().match(PLACES);
+    if (m) out[(m[1] || m[2]).toUpperCase()] = i;
+    const mid = c.trim().match(/^midpoint\s+([a-z])\b/i);
+    if (mid) delete out[mid[1].toUpperCase()]; // redefined as derived
+  });
+  return out;
+}
+
+/**
+ * The figure from its construction steps. Steps that place points go first,
+ * then everything built on points (midpoints, shapes) in order, so a derived
+ * point always follows the current position of the points it's made from,
+ * even when one of them was moved or dragged after it was made.
+ */
+export function buildFigure(commands: string[]): Figure {
+  const fig: Figure = { points: {}, shapes: [] };
+  const placing = (c: string) => PLACES.test(c.trim());
+  for (const c of commands) if (placing(c)) applyCommand(fig, c);
+  for (const c of commands) if (!placing(c)) applyCommand(fig, c);
+  return fig;
 }
