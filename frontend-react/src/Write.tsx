@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import MathWriter from "./MathWriter";
-import { blankLines, type WriterLine } from "./writerLines";
+import { blankLines, newLineId, type WriterLine } from "./writerLines";
+import TwoViews from "./TwoViews";
+import { figureViews } from "./crossViews";
 import GridPaper, { newGrid, type GridHandle, type GridState } from "./GridPaper";
 import Keypad, { type Key } from "./Keypad";
 import { GeometryView } from "./Diagrams";
@@ -42,6 +44,22 @@ export default function Write({ onAsk }: { onAsk: (q: string) => void }) {
   const [grid, setGrid] = useState<GridState>(initial.grid);
   const [commands, setCommands] = useState<string[]>(initial.commands);
   const gridRef = useRef<GridHandle>(null);
+  const [alsoGraph, setAlsoGraph] = useState<string[]>([]);
+
+  // The two panels hand work to each other: an equation's figure to
+  // Geometry, a figure's sides and circles to the graph.
+  function toGeometry(steps: string[]) {
+    setCommands((c) => [...c, ...steps]);
+    setPanel("geometry");
+    announce("Built in the Geometry panel.");
+  }
+  function toGraph(equations: string[]) {
+    const added = equations.map((latex) => ({ id: newLineId(), latex }));
+    setLines((ls) => [...ls.filter((l) => l.latex.trim()), ...added]);
+    setAlsoGraph(added.map((l) => l.id));
+    setPanel("working");
+    announce(`Added ${added.length} equation${added.length > 1 ? "s" : ""} and graphed ${added.length > 1 ? "them" : "it"}.`);
+  }
 
   useEffect(() => {
     try {
@@ -62,16 +80,17 @@ export default function Write({ onAsk }: { onAsk: (q: string) => void }) {
         </div>
       </div>
       <div className="lesson-body">
-        {panel === "working" && (
+        {/* Kept mounted while hidden, so the graph and its sliders survive a trip to Geometry. */}
+        <div hidden={panel !== "working"}>
           <>
             <p className="dsub">
               Say it (&ldquo;x squared plus three x equals ten&rdquo;), use the keypad, or type. Say &ldquo;new
               line&rdquo;, &ldquo;read it&rdquo;, &ldquo;undo&rdquo;, or &ldquo;graph one and two&rdquo; to plot several
               lines together.
             </p>
-            <MathWriter level={level} lines={lines} onLines={setLines} onAsk={onAsk} />
+            <MathWriter level={level} lines={lines} onLines={setLines} onAsk={onAsk} onToGeometry={toGeometry} alsoGraph={alsoGraph} visible={panel === "working"} />
           </>
-        )}
+        </div>
         {panel === "grid" && (
           <>
             <p className="dsub">
@@ -93,7 +112,7 @@ export default function Write({ onAsk }: { onAsk: (q: string) => void }) {
             />
           </>
         )}
-        {panel === "geometry" && <GeometryPanel commands={commands} onCommands={setCommands} />}
+        {panel === "geometry" && <GeometryPanel commands={commands} onCommands={setCommands} onAsk={onAsk} onToGraph={toGraph} />}
       </div>
     </div>
   );
@@ -124,7 +143,12 @@ function GridVoice({ onDigits }: { onDigits: (s: string) => void }) {
   );
 }
 
-function GeometryPanel({ commands, onCommands }: { commands: string[]; onCommands: (c: string[]) => void }) {
+function GeometryPanel({ commands, onCommands, onAsk, onToGraph }: {
+  commands: string[];
+  onCommands: (c: string[]) => void;
+  onAsk: (q: string) => void;
+  onToGraph: (equations: string[]) => void;
+}) {
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
   const [messageOk, setMessageOk] = useState(true);
@@ -188,6 +212,7 @@ function GeometryPanel({ commands, onCommands }: { commands: string[]; onCommand
         {GEO_EXAMPLES.map((ex) => <button key={ex} className="chip" onClick={() => run(ex)}>{ex}</button>)}
       </div>
       <GeometryView fig={fig} movable={movable} onMove={movePoint} />
+      <TwoViews title="The algebra of this figure" views={figureViews(fig)} onAsk={onAsk} onToGraph={onToGraph} />
       {commands.length > 0 && (
         <details className="geo-steps" open>
           <summary>Construction steps ({commands.length})</summary>

@@ -5,6 +5,8 @@ import { describeGraph, intersections } from "./mathEval";
 import { latexToSpeech } from "./mathSpeech";
 import { announce } from "./announce";
 import { analyze, analyzeAsDerivative, candidatesTest, nice, type Property } from "./graphProps";
+import TwoViews from "./TwoViews";
+import { plotViews, systemsView, type View as Insight } from "./crossViews";
 
 export interface GraphItem {
   id: string;
@@ -46,7 +48,13 @@ const fmtNum = (v: number) => String(r2(v)).replace(/^-0$/, "0");
  * a description in words, a keyboard trace that reads coordinates aloud, and
  * an audio trace where pitch follows the curve.
  */
-export default function Grapher({ items, env }: { items: GraphItem[]; env: Env }) {
+export default function Grapher({ items, env, onAsk, onToGeometry }: {
+  items: GraphItem[];
+  env: Env;
+  onAsk?: (q: string) => void;
+  /** Carry an equation's figure into the Geometry panel (a circle's centre and radius). */
+  onToGeometry?: (steps: string[]) => void;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(640);
@@ -514,7 +522,11 @@ export default function Grapher({ items, env }: { items: GraphItem[]; env: Env }
         ))}
       </ul>
       <figcaption>{description}</figcaption>
-      <Notice items={items} fxs={fxs} lo={xLo} hi={xHi} />
+      <TwoViews title="Algebra meets geometry" views={[systemsView(pois)].filter((v): v is Insight => !!v)} onAsk={onAsk} />
+      {items.filter((it) => it.plot.kind !== "fx").map((it) => (
+        <TwoViews key={it.id} title={`${it.label}: the geometry of this equation`} views={plotViews(it.latex, it.plot, env)} onAsk={onAsk} onToGeometry={onToGeometry} />
+      ))}
+      <Notice items={items} fxs={fxs} lo={xLo} hi={xHi} env={env} onAsk={onAsk} onToGeometry={onToGeometry} />
     </figure>
   );
 }
@@ -526,7 +538,15 @@ export default function Grapher({ items, env }: { items: GraphItem[]; env: Env }
  * about f from the graph of its derivative; the candidates test finds
  * absolute extrema on a closed interval.
  */
-function Notice({ items, fxs, lo, hi }: { items: GraphItem[]; fxs: (((x: number) => number) | null)[]; lo: number; hi: number }) {
+function Notice({ items, fxs, lo, hi, env, onAsk, onToGeometry }: {
+  items: GraphItem[];
+  fxs: (((x: number) => number) | null)[];
+  lo: number;
+  hi: number;
+  env: Env;
+  onAsk?: (q: string) => void;
+  onToGeometry?: (steps: string[]) => void;
+}) {
   const [range, setRange] = useState<[number, number]>([Math.floor(lo), Math.ceil(hi)]);
   useEffect(() => {
     const t = window.setTimeout(() => setRange([Math.floor(lo), Math.ceil(hi)]), 350);
@@ -557,6 +577,7 @@ function Notice({ items, fxs, lo, hi }: { items: GraphItem[]; fxs: (((x: number)
             <summary>
               {it.label}: <Markdown>{`$${it.latex}$`}</Markdown>
             </summary>
+            <TwoViews title="The geometry of this equation" views={plotViews(it.latex, it.plot, env)} onAsk={onAsk} onToGeometry={onToGeometry} />
             <label className="keypad-check notice-toggle">
               <input type="checkbox" checked={!!asDerivative[it.id]} onChange={(e) => setAsDerivative((m) => ({ ...m, [it.id]: e.target.checked }))} />
               Read this graph as f′(x): what it tells you about f (as in &ldquo;the graph of f′ is shown&rdquo;)

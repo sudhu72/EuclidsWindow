@@ -22,7 +22,16 @@ export default function MathWriter({
   onLines,
   onInsert,
   onAsk,
+  onToGeometry,
+  alsoGraph,
+  visible = true,
 }: {
+  /** False while hidden behind another panel (its keypad stops listening). */
+  visible?: boolean;
+  /** Carry an equation's figure into the Geometry panel. */
+  onToGeometry?: (steps: string[]) => void;
+  /** Line ids to put on the graph (equations sent over from Geometry). */
+  alsoGraph?: string[];
   level: string;
   lines: WriterLine[];
   onLines: (lines: WriterLine[]) => void;
@@ -36,6 +45,9 @@ export default function MathWriter({
   const [graphed, setGraphed] = useState<string[]>([]);
   const graphedRef = useRef(graphed);
   graphedRef.current = graphed;
+  useEffect(() => {
+    if (alsoGraph?.length) setGraphed((g) => [...g, ...alsoGraph.filter((id) => !g.includes(id))]);
+  }, [alsoGraph]);
   const [heard, setHeard] = useState("");
   const [note, setNote] = useState("");
   const [listening, setListening] = useState(false);
@@ -322,9 +334,9 @@ export default function MathWriter({
           <span className="set-hint">{defined && Object.keys(defined).length ? "Sliders for letters set by a line (like m = 2) change that line." : "Write a line like m = 2 to keep a value."}</span>
         </div>
       )}
-      {items.length > 0 && <Grapher items={items} env={env} />}
+      {items.length > 0 && <Grapher items={items} env={env} onAsk={onAsk} onToGeometry={onToGeometry} />}
 
-      <Keypad level={level} onKey={onKey} />
+      <Keypad level={level} onKey={onKey} active={visible} />
     </div>
   );
 }

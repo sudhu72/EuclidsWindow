@@ -74,7 +74,12 @@ export type ScanMode = "off" | "auto" | "step";
  * "Speak while scanning" reads each highlighted row or key aloud, for
  * learners who scan by ear.
  */
-export default function Keypad({ level, onKey }: { level: string; onKey: (key: Key) => void }) {
+export default function Keypad({ level, onKey, active = true }: {
+  level: string;
+  onKey: (key: Key) => void;
+  /** False while the keypad's panel is hidden: no scanning timer, no switch listening. */
+  active?: boolean;
+}) {
   const rows = keyRows(level);
   const [mode, setMode] = useState<ScanMode>(() => (localStorage.getItem("ew.scan") as ScanMode) || "off");
   const [speed, setSpeed] = useState(() => Number(localStorage.getItem("ew.scanSpeed")) || 1500);
@@ -130,14 +135,14 @@ export default function Keypad({ level, onKey }: { level: string; onKey: (key: K
 
   // Auto scanning: the highlight moves on a timer.
   useEffect(() => {
-    if (mode !== "auto") return;
+    if (mode !== "auto" || !active) return;
     const t = window.setInterval(advance, speed);
     return () => window.clearInterval(t);
-  }, [mode, speed, advance]);
+  }, [mode, speed, advance, active]);
 
   // Switches arrive as Space / Enter (most switch interfaces send those keys).
   useEffect(() => {
-    if (mode === "off") return;
+    if (mode === "off" || !active) return;
     const onDown = (e: KeyboardEvent) => {
       if (e.key !== " " && e.key !== "Enter") return;
       e.preventDefault();
@@ -147,7 +152,7 @@ export default function Keypad({ level, onKey }: { level: string; onKey: (key: K
     };
     window.addEventListener("keydown", onDown, true);
     return () => window.removeEventListener("keydown", onDown, true);
-  }, [mode, advance, select]);
+  }, [mode, advance, select, active]);
 
   useEffect(() => {
     setPhase("row");
