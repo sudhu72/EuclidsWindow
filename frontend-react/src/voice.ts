@@ -1,12 +1,26 @@
-// Two-way voice for the tutor. Prefers Voicebox (local, via the backend proxy at
-// /api/voice/*); falls back to the browser's Web Speech API so voice works even
-// when Voicebox isn't running. Adapted from the Oracle project's voice service.
+// Two-way voice for the tutor.
+//
+// Input (speech to text) runs in the app itself: the browser records, the
+// app's server transcribes with Whisper (/api/voice/transcribe), so it works
+// the same in every browser and needs nothing installed. Recording stops by
+// itself after a pause, for learners who can't easily press a button twice.
+// The browser's own recognizer is only a fallback if the server's isn't there.
+//
+// Output (read aloud) uses Voicebox's neural voices when it happens to be
+// running locally, otherwise the browser's built-in speech.
 
 export type VoiceStatus = {
   backend: "voicebox" | "browser" | "none";
   profiles: string[];
   detail: string;
+  /** Speech input: the app's own recognizer, or the browser's as a fallback. */
+  input: "app" | "browser" | "none";
 };
+
+/** Stop listening this long after speech ends, or if nothing is said at all. */
+const SILENCE_MS = 1300;
+const NO_SPEECH_MS = 7000;
+const MAX_MS = 30000;
 
 class VoiceService {
   private status: VoiceStatus | null = null;
@@ -15,21 +29,27 @@ class VoiceService {
   async detect(): Promise<VoiceStatus> {
     let voicebox = false;
     let profiles: string[] = [];
+    let appStt = false;
     try {
       const r = await fetch("/api/voice/status");
       const d = await r.json();
       voicebox = !!d.voicebox?.reachable;
       profiles = d.voicebox?.profiles ?? [];
+      appStt = !!d.stt && !d.stt.error; // ready, or still loading (requests wait for it)
     } catch {
       /* backend down — try browser */
     }
     const hasBrowserTTS = typeof window !== "undefined" && "speechSynthesis" in window;
+    const canRecord = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
+    const browserSR = typeof window !== "undefined" && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+    const input: VoiceStatus["input"] = appStt && canRecord ? "app" : browserSR ? "browser" : "none";
+    const inputDetail = input === "app" ? "speech recognition built into the app" : input === "browser" ? "the browser's speech recognition" : "no speech input";
     if (voicebox) {
-      this.status = { backend: "voicebox", profiles, detail: "Voicebox (local)" };
+      this.status = { backend: "voicebox", profiles, detail: inputDetail, input };
     } else if (hasBrowserTTS) {
-      this.status = { backend: "browser", profiles: [], detail: "browser Web Speech" };
+      this.status = { backend: "browser", profiles: [], detail: inputDetail, input };
     } else {
-      this.status = { backend: "none", profiles: [], detail: "no voice available" };
+      this.status = { backend: "none", profiles: [], detail: inputDetail, input };
     }
     if (hasBrowserTTS) this.browserVoices = window.speechSynthesis.getVoices();
     return this.status;
@@ -94,39 +114,90 @@ class VoiceService {
   // ---- STT (push-to-talk). Returns a stop() function. ----
   async startDictation(
     onResult: (text: string) => void,
-    onState: (listening: boolean) => void
+    onState: (listening: boolean) => void,
+    onError?: (message: string) => void
   ): Promise<() => void> {
-    if (this.status?.backend === "voicebox") {
-      return this.dictateVoicebox(onResult, onState);
+    if (!this.status) await this.detect();
+    if (this.status?.input === "app") {
+      try {
+        return await this.dictateApp(onResult, onState, onError);
+      } catch (e) {
+        // No microphone permission, or no recorder: say so rather than fail silently.
+        onState(false);
+        onError?.(`Couldn't use the microphone: ${(e as Error).message}`);
+        return () => {};
+      }
     }
     return this.dictateBrowser(onResult, onState);
   }
 
-  private async dictateVoicebox(
+  /** Record, stop by itself after a pause, transcribe on the app's server. */
+  private async dictateApp(
     onResult: (t: string) => void,
-    onState: (l: boolean) => void
+    onState: (l: boolean) => void,
+    onError?: (m: string) => void
   ): Promise<() => void> {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const rec = new MediaRecorder(stream);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+
+    // Silence detection: a running loudness check ends the recording once the
+    // speaker pauses, so no second press is needed.
+    const ctx = new AudioContext();
+    // Some browsers start the context suspended; a suspended analyser reads
+    // silence, which would end the recording early.
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    const started = performance.now();
+    let heard = false;
+    let lastSound = started;
+    const tick = window.setInterval(() => {
+      analyser.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) sum += v * v;
+      const rms = Math.sqrt(sum / buf.length);
+      const now = performance.now();
+      if (rms > 0.02) { heard = true; lastSound = now; }
+      if ((heard && now - lastSound > SILENCE_MS) || (!heard && now - started > NO_SPEECH_MS) || now - started > MAX_MS) stop();
+    }, 100);
+
+    function stop() {
+      window.clearInterval(tick);
+      if (rec.state !== "inactive") rec.stop();
+    }
     rec.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop());
+      void ctx.close();
       onState(false);
-      const blob = new Blob(chunks, { type: "audio/webm" });
+      // Send whatever was recorded, even if the loudness check heard nothing
+      // (a quiet voice, or an analyser that couldn't run): the server's own
+      // silence filter decides, and the learner hears "didn't catch that"
+      // instead of nothing at all.
+      if (!chunks.length) {
+        onError?.("Nothing was recorded. Check that the microphone is allowed for this page.");
+        return;
+      }
+      const type = rec.mimeType || "audio/webm";
       const fd = new FormData();
-      fd.append("audio", blob, "audio.webm");
+      fd.append("audio", new Blob(chunks, { type }), type.includes("mp4") ? "speech.mp4" : type.includes("ogg") ? "speech.ogg" : "speech.webm");
       try {
-        const r = await fetch("/api/voice/stt", { method: "POST", body: fd });
-        const d = await r.json();
+        const r = await fetch("/api/voice/transcribe", { method: "POST", body: fd });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
         if (d.text) onResult(d.text);
-      } catch {
-        /* ignore */
+        else onError?.("Didn't catch that. Try again a little closer to the microphone.");
+      } catch (e) {
+        onError?.(`Speech recognition failed: ${(e as Error).message}`);
       }
     };
     rec.start();
     onState(true);
-    return () => rec.state !== "inactive" && rec.stop();
+    return stop;
   }
 
   private dictateBrowser(

@@ -4,6 +4,7 @@
 // SpeakButton next to any generated text to give it voice I/O.
 import { useEffect, useRef, useState } from "react";
 import { voice, type VoiceStatus } from "./voice";
+import { announce } from "./announce";
 
 export function MicButton({
   onDictate,
@@ -34,14 +35,14 @@ export function MicButton({
       stopDictation.current?.();
       return;
     }
-    stopDictation.current = await voice.startDictation(onDictate, setListeningBoth);
+    stopDictation.current = await voice.startDictation(onDictate, setListeningBoth, (m) => announce(m, true));
   }
 
   return (
     <button
       type="button"
       className={`icon ${listening ? "on" : ""}`}
-      title={`Voice input (${status?.detail ?? "detecting…"})`}
+      title={listening ? "Listening… stops by itself when you pause" : `Voice input (${status?.detail ?? "detecting…"})`}
       aria-label="Dictate with your voice"
       onClick={() => void toggle()}
       disabled={disabled}

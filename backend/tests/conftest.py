@@ -36,3 +36,12 @@ def as_admin():
     app.dependency_overrides[require_admin] = lambda: SimpleNamespace(id="admin", is_admin=True)
     yield
     app.dependency_overrides.pop(require_admin, None)
+
+
+@pytest.fixture(autouse=True)
+def _no_rate_limit_between_tests(monkeypatch):
+    """The suite is one client making many /api/ai/ calls over a few seconds;
+    the per-minute limit is for real clients (tested in test_rate_limit.py)."""
+    from app.middleware import RateLimitMiddleware
+
+    monkeypatch.setattr(RateLimitMiddleware, "MAX_REQUESTS", 10_000)

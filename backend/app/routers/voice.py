@@ -1,7 +1,6 @@
-"""Voice routes — proxy the local Voicebox sidecar for TTS + Whisper STT.
-
-Best-effort: /status reports whether Voicebox is reachable so the React UI can
-choose Voicebox vs the browser's built-in Web Speech API. Ported from Oracle.
+"""Voice routes. Speech input is transcribed inside the app (Whisper, see
+ai/stt.py). Voicebox, if it happens to be running locally, is still used for
+neural read-aloud voices; otherwise the browser speaks.
 """
 from typing import Optional
 
@@ -9,6 +8,9 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 
+import asyncio
+
+from ..ai.stt import get_recognizer
 from ..ai.voice import VoiceConnector
 from ..config import get_settings
 
@@ -21,7 +23,25 @@ async def voice_status() -> dict:
     browser's built-in Web Speech API."""
     settings = get_settings()
     health = await VoiceConnector().health()
-    return {"voice_enabled": settings.voice_enabled, "voicebox": health}
+    return {"voice_enabled": settings.voice_enabled, "voicebox": health, "stt": get_recognizer().status()}
+
+
+MAX_AUDIO_BYTES = 8 * 1024 * 1024  # about two minutes of compressed speech
+
+
+@router.post("/api/voice/transcribe")
+async def voice_transcribe(audio: UploadFile = File(...)) -> dict:
+    """Speech to text with the app's own recognizer (no Voicebox, no browser service)."""
+    data = await audio.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="No audio received.")
+    if len(data) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="Recording too long; keep it under two minutes.")
+    try:
+        text = await asyncio.to_thread(get_recognizer().transcribe, data)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail=f"Speech recognition isn't ready: {exc}")
+    return {"text": text, "engine": "whisper"}
 
 
 class TTSRequest(BaseModel):
