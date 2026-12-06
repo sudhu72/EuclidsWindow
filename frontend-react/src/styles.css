@@ -1434,3 +1434,35 @@ body {
 .writer-note.ok { color: #15803d; }
 /* MathLive's own menu duplicates the keypad; one way in is less to learn. */
 .mline-field math-field::part(menu-toggle) { display: none; }
+
+/* Dwell to click: a ring that fills around the pointer during the countdown. */
+.dwell-ring {
+  position: fixed; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  pointer-events: none; z-index: 2000; opacity: 0;
+  background: conic-gradient(#2563eb var(--dwell-p, 0%), rgba(37, 99, 235, 0.15) 0);
+  -webkit-mask: radial-gradient(circle, transparent 13px, #000 14px);
+          mask: radial-gradient(circle, transparent 13px, #000 14px);
+}
+@property --dwell-p { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+.dwell-ring.on { opacity: 1; animation: dwellFill var(--dwell-ms, 1200ms) linear forwards; }
+@keyframes dwellFill { from { --dwell-p: 0%; } to { --dwell-p: 100%; } }
+/* Reduced motion: no fill animation, but the ring still shows (it's the only cue). */
+@media (prefers-reduced-motion: reduce) {
+  .dwell-ring.on { animation-duration: var(--dwell-ms, 1200ms) !important; }
+}
+.access-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 14px; margin: 6px 0 0; }
+.access-row select { padding: 6px; border: 1px solid #d6d3d1; border-radius: 8px; }
+/* Movable points: a large invisible hit area (easy to grab with a shaky hand
+   or a head pointer), a grab cursor, and a visible keyboard focus ring. */
+.diagram .pt-g.movable { cursor: grab; }
+.diagram svg.dragging, .diagram svg.dragging .pt-g { cursor: grabbing; }
+.diagram .pt-hit { fill: transparent; }
+.diagram .pt-g.movable:hover .pt, .diagram .pt-g.active .pt { r: 8; fill: #2563eb; }
+.diagram .pt.derived { fill: #a8a29e; }
+.diagram .pt-g:focus { outline: none; }
+.diagram .pt-g:focus-visible .pt-hit { fill: none; stroke: #b45309; stroke-width: 3; }
+.diagram svg.geo-svg { touch-action: none; } /* dragging a point mustn't scroll the page on touch */
+.diagram .geo-svg text { user-select: none; -webkit-user-select: none; } /* a drag mustn't select labels */
+.diagram-hint { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.diagram svg.placing { cursor: crosshair; outline: 3px dashed #2563eb; outline-offset: -3px; }
+.diagram-placing { display: block; margin-bottom: 4px; font-weight: 600; color: #1d4ed8; }

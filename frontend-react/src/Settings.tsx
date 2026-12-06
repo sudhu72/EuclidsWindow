@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import TuningPanel from "./TuningPanel";
 import { useAuth } from "./auth";
+import { dwellEnabled, setDwell } from "./dwell";
+import { voice } from "./voice";
 import {
   AgentInfo,
   AppSettings,
@@ -72,6 +74,7 @@ function LearnerSettings({ signedIn }: { signedIn: boolean }) {
             becomes the administrator (or set <code>ADMIN_EMAIL</code>).
           </p>
         )}
+        <AccessSettings />
         <GuestProfile />
       </div>
     </div>
@@ -451,6 +454,7 @@ function AdminSettings() {
           </div>
         </section>
 
+        <AccessSettings />
         <GuestProfile />
 
         <section className="set-group">
@@ -505,6 +509,63 @@ function GuestProfile() {
           works in the same profile.
         </p>
       )}
+    </section>
+  );
+}
+
+/** Per-browser access settings: dwell to click, and the read-aloud voice. */
+function AccessSettings() {
+  const [dwell, setDwellState] = useState(dwellEnabled);
+  const [read, setRead] = useState(() => voice.readPrefs());
+  const [voices, setVoices] = useState<Record<string, string>>({});
+  useEffect(() => {
+    voice.detect().then((s) => setVoices(s.voices)).catch(() => {});
+  }, []);
+  const saveDwell = (on: boolean, ms: number) => {
+    setDwell(on, ms);
+    setDwellState({ on, ms });
+  };
+  const saveRead = (v: string, speed: number) => {
+    voice.setReadPrefs(v, speed);
+    setRead({ voice: v, speed });
+  };
+  return (
+    <section className="set-group" aria-labelledby="access-h">
+      <h4 id="access-h">Accessibility</h4>
+      <label className="set-check">
+        <input type="checkbox" checked={dwell.on} onChange={(e) => saveDwell(e.target.checked, dwell.ms)} />
+        <span>
+          Dwell to click
+          <em> Rest the pointer on a button to press it, for eye-gaze, head pointers or a mouse you can move but not click.</em>
+        </span>
+      </label>
+      {dwell.on && (
+        <p className="access-row">
+          <label>
+            Dwell time{" "}
+            <select value={dwell.ms} onChange={(e) => saveDwell(true, Number(e.target.value))} aria-label="Dwell time">
+              {[600, 900, 1200, 1600, 2000, 3000].map((ms) => <option key={ms} value={ms}>{(ms / 1000).toFixed(1)} s</option>)}
+            </select>
+          </label>
+        </p>
+      )}
+      <p className="access-row">
+        <label>
+          Read-aloud voice{" "}
+          <select value={read.voice} onChange={(e) => saveRead(e.target.value, read.speed)} aria-label="Read-aloud voice">
+            {Object.entries(Object.keys(voices).length ? voices : { warm: "Warm (US)" }).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <label>
+          Speed{" "}
+          <select value={read.speed} onChange={(e) => saveRead(read.voice, Number(e.target.value))} aria-label="Read-aloud speed">
+            {[0.7, 0.85, 1, 1.15, 1.3].map((v) => <option key={v} value={v}>{v === 1 ? "Normal" : v < 1 ? `Slower (${v}×)` : `Faster (${v}×)`}</option>)}
+          </select>
+        </label>
+        <button className="btn-ghost" onClick={() => void voice.speak("x squared plus three x equals ten. This is how answers will sound.")}>
+          Test
+        </button>
+      </p>
     </section>
   );
 }
