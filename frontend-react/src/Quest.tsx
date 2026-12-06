@@ -193,6 +193,14 @@ function QuestStartScreen({ onBegin }: { onBegin: (story: QuestStory, level: str
   // Murder mysteries aren't offered to 8-12 year olds; treasure hunts lead for everyone.
   const kids = level === "kids";
 
+  // A second click on the chosen card begins it, so a double-click starts a
+  // story; so does a second dwell or switch press, which can't double-click.
+  function pickOrBegin(id: string) {
+    const s = storyById(id);
+    if (id === storyId && s && level) onBegin(s, level);
+    else setStoryId(id);
+  }
+
   function pickLevel(l: string) {
     setLevel(l);
     if (l === "kids" && story?.theme === "mystery") setStoryId(null);
@@ -219,20 +227,24 @@ function QuestStartScreen({ onBegin }: { onBegin: (story: QuestStory, level: str
       </div>
 
       <p className="qst-level-prompt">2. Pick a story:</p>
-      <StoryGroup title="🗺️ Treasure hunts" skin="explorer" stories={treasures} selected={storyId} onPick={setStoryId} />
+      <StoryGroup title="🗺️ Treasure hunts" skin="explorer" stories={treasures} selected={storyId} onPick={pickOrBegin} />
       {kids ? (
         <p className="set-hint">The murder mysteries open from the High school level up.</p>
       ) : (
-        <StoryGroup title="🕵️ Murder mysteries" skin="detective" stories={mysteries} selected={storyId} onPick={setStoryId} />
+        <StoryGroup title="🕵️ Murder mysteries" skin="detective" stories={mysteries} selected={storyId} onPick={pickOrBegin} />
       )}
 
-      <button
-        className="send"
-        disabled={!story || !level}
-        onClick={() => story && level && onBegin(story, level)}
-      >
-        Begin
-      </button>
+      {/* Pinned to the bottom of the screen, so Begin is never a scroll away. */}
+      <div className="qst-begin-bar">
+        <span>{story ? <>Ready: <strong>{story.title}</strong></> : "Pick a story above (double-click one to start at once)."}</span>
+        <button
+          className="send"
+          disabled={!story || !level}
+          onClick={() => story && level && onBegin(story, level)}
+        >
+          Begin
+        </button>
+      </div>
     </div>
   );
 }
@@ -264,6 +276,7 @@ function StoryGroup({
             <QuestSprite skin={skin} pose="idle" size={56} />
             <strong>{s.title}</strong>
             <span>{s.blurb}</span>
+            {selected === s.id && <span className="qst-again">Click again to begin ▶</span>}
             {s.status === "soon" && <span className="qst-soon-badge">Coming soon</span>}
           </button>
         ))}

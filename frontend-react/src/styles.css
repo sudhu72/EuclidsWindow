@@ -1519,3 +1519,7 @@ body {
 .two-view p { margin: 3px 0; }
 .two-view-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
 .two-view-bridge { font-size: 13px; color: #9a3412; display: inline-flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+/* Quest: Begin is always in view; a second click on the chosen card starts it */
+.qst-begin-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 10px 14px; background: var(--paper, #fff); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 -4px 14px rgba(0,0,0,.08); font-size: 14px; }
+.qst-begin-bar .send { margin: 0; }
+.qst-again { font-size: 13px; font-weight: 600; color: var(--accent); margin-top: 4px; }
