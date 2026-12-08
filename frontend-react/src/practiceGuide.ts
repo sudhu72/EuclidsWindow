@@ -6,25 +6,27 @@ export const AREA_INFO = {
     icon: "🎯",
     title: "Want",
     tip: "The exact target quantity or decision, with units.",
-    placeholder: "e.g. x = liters of 30% solution to add",
+    // Prompts, not sample answers: a worked example here would belong to one
+    // problem and mislead on every other (an acid mixture under a ladder).
+    placeholder: "What exactly is asked for? Name it, with units.",
   },
   have: {
     icon: "📦",
     title: "Have",
     tip: "Every given number, rule and condition, with units. No calculating yet.",
-    placeholder: "• 20 L at 10% acid\n• x L at 30% acid\n• final: (20 + x) L at 15%",
+    placeholder: "• every number, with its units\n• every rule or condition\n• anything that stays constant",
   },
   plan: {
     icon: "🌉",
     title: "Plan",
     tip: "One strategy: the formula, law or schema that bridges Have to Want.",
-    placeholder: "Track pure acid only:\n(acid in 1) + (acid in 2) = (acid in mix). Solve for x.",
+    placeholder: "Which formula, law or pattern links what you have to what you want?",
   },
   execute: {
     icon: "⚙️",
     title: "Execute",
     tip: "Carry out the plan, state the answer, then verify: units, sign, sanity.",
-    placeholder: "0.10(20) + 0.30x = 0.15(20 + x)\n2 + 0.30x = 3 + 0.15x\n…",
+    placeholder: "Carry out the plan, one step per line…",
   },
 } as const;
 

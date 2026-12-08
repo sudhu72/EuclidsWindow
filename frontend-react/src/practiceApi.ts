@@ -14,6 +14,12 @@ export interface Problem {
   text: string;
   /** Set when this is a second try at a problem missed earlier. */
   note?: string;
+  /** Propositions of Euclid's Elements the problem rests on. */
+  elements?: string[];
+  /** A problem-specific prompt for the Plan box. */
+  plan_hint?: string;
+  /** Library sources a problem written from the learner's books was modelled on. */
+  based_on?: { title: string; page?: number | null }[];
 }
 
 export interface Boxes {

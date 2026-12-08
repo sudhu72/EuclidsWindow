@@ -12,8 +12,11 @@ verify line inside Execute.) Doing it on every problem, even easy ones, is
 what turns the grid into a habit.
 
 Problems come from open datasets on the web through the Hugging Face
-datasets-server API — GSM8K word problems and the MATH competition set by
-subject and level — each with a reference solution. The solution is never
+datasets-server API — GSM8K word problems, the MATH competition set by
+subject and level, and calculus, probability and statistics from
+NuminaMath-1.5 (Apache-2.0; human-written problems only) — each with a
+reference solution. Problems written from the learner's own reference
+library come from ./library_problems. The solution is never
 sent to the browser before the learner submits; it grounds the tutor's
 review and the deterministic answer check. A small built-in set keeps the
 tab working offline.
@@ -36,6 +39,30 @@ AREAS = ("want", "have", "plan", "execute")
 HF_API = "https://datasets-server.huggingface.co"
 GSM8K = "openai/gsm8k"
 MATH = "EleutherAI/hendrycks_math"
+NUMINA = "project-numina/NuminaMath-1.5"
+
+# Calculus, probability and statistics, which MATH lacks (it has no calculus
+# or statistics, and only competition counting), from NuminaMath-1.5. Filters
+# keep human-written word problems whose problem and solution were judged
+# valid; _numina_usable() then drops multi-part, figure-bound and
+# unanswerable ones.
+_NUMINA_BASE = ("\"question_type\"='math-word-problem' AND \"synthetic\"=false AND "
+                "\"problem_is_valid\"='Yes' AND \"solution_is_valid\"='Yes' AND \"answer\" != 'proof'")
+_STATS_TERMS = ("standard deviation", "variance", "median", "regression", "sample mean", "frequency distribution",
+                "confidence interval", "stratified sampling", "systematic sampling", "normal distribution",
+                "histogram", "correlation coefficient", "mode of", "average score", "box plot")
+NUMINA_SUBJECTS = {
+    "calculus": ("Calculus", "\"problem_type\"='Calculus'"),
+    "probability": ("Probability", "\"problem\" ILIKE '%probability%' AND \"problem_type\" != 'Geometry'"),
+    "numina_geometry": ("Geometry", "\"problem_type\"='Geometry'"),
+    "numina_number_theory": ("Number Theory", "\"problem_type\"='Number Theory'"),
+    "statistics": ("Statistics", "(" + " OR ".join(f"\"problem\" ILIKE '%{t}%'" for t in _STATS_TERMS) + ")"
+                   " AND \"problem_type\" != 'Geometry' AND \"problem_type\" != 'Calculus'"),
+}
+# NuminaMath has no difficulty field; its sources stand in for one. School
+# exam problems (cn_k12) for easy and medium, contests and olympiads for hard.
+_NUMINA_EASY = "\"source\"='cn_k12'"
+_NUMINA_HARD = "(" + " OR ".join(f"\"source\"='{s}'" for s in ("olympiads", "aops_forum", "cn_contest", "amc_aime")) + ")"
 
 MATH_SUBJECTS = {
     "prealgebra": "Prealgebra",
@@ -53,6 +80,13 @@ SOURCES = {
     "focus": "Your weak spots",
     "word": "Word problems (GSM8K)",
     **{k: f"{v} (MATH)" for k, v in MATH_SUBJECTS.items()},
+    **{k: f"{v} (NuminaMath)" for k, (v, _) in NUMINA_SUBJECTS.items()},
+    "lib_calculus": "Calculus from your library",
+    "lib_probability": "Probability from your library",
+    "lib_statistics": "Statistics from your library",
+    "lib_geometry": "Geometry from your library",
+    "lib_number_theory": "Number theory from your library",
+    "euclid": "Geometry & number theory, the Euclid way",
     "classic": "Classic examples (offline)",
 }
 
@@ -61,9 +95,9 @@ DIFFICULTY_LEVELS = {"easy": (1, 2), "medium": (3,), "hard": (4, 5), "any": (1, 
 # Learner level → which streams "mixed" draws from, and the MATH levels that suit it.
 LEVEL_MIX = {
     "kids": (["word", "word", "prealgebra"], (1, 2)),
-    "teen": (["word", "prealgebra", "algebra", "counting_and_probability", "geometry"], (1, 2, 3)),
-    "college": (list(MATH_SUBJECTS), (3, 4, 5)),
-    "adult": (["word", *MATH_SUBJECTS], (2, 3, 4)),
+    "teen": (["word", "prealgebra", "algebra", "counting_and_probability", "geometry", "probability", "statistics"], (1, 2, 3)),
+    "college": ([*MATH_SUBJECTS, *NUMINA_SUBJECTS], (3, 4, 5)),
+    "adult": (["word", *MATH_SUBJECTS, *NUMINA_SUBJECTS], (2, 3, 4)),
 }
 
 # The three worked examples from the Want / Have / Plan guide, plus a few
@@ -124,6 +158,29 @@ CLASSICS: Dict[str, Dict[str, str]] = {
                     "length 13. Area $= 5 \\cdot 13 = 65$ cm². Check: 2(5 + 13) = 36.",
     },
 }
+
+
+def _load_bank() -> None:
+    """Fold data/practice_classics.json (calculus, probability, statistics,
+    and geometry and number theory tied to Euclid's Elements; every answer
+    computed independently) into CLASSICS, so each subject works offline."""
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "data" / "practice_classics.json"
+    try:
+        for p in json.loads(path.read_text()).get("problems", []):
+            CLASSICS[p["key"]] = {k: v for k, v in p.items() if k != "key"}
+    except (OSError, ValueError) as exc:
+        logger.warning(f"practice: offline bank not loaded ({exc})")
+
+
+_load_bank()
+
+# Which offline problems stand in for an online stream that can't be reached.
+_OFFLINE_FOR = {"calculus": "c-", "probability": "p-", "counting_and_probability": "p-", "statistics": "s-",
+                "geometry": "g-", "numina_geometry": "g-", "number_theory": "n-", "numina_number_theory": "n-",
+                "lib_calculus": "c-", "lib_probability": "p-", "lib_statistics": "s-", "lib_geometry": "g-",
+                "lib_number_theory": "n-"}
 
 
 # --------------------------------------------------------------------------
@@ -197,6 +254,59 @@ def _math_problem(subject: str, split: str, row_idx: int, row: dict) -> Dict[str
     }
 
 
+_HEADER = re.compile(r"^[^.?!$]{0,60}?\bProblem\s+\d+[.:]?\s+", re.I)  # "XLVIII OM - II - Problem 5"
+_ASKS = re.compile(r"\?|\b(find|calculate|compute|determine|evaluate|what|how|which|show|estimate|solve|prove|is it|"
+                   r"give|write|state|express|differentiate|integrate|approximate)\b|____", re.I)
+_LEADING_NUMBER = re.compile(r"^\s*(?:#+\s*)?(?:(?:Example|Problem|Task|Exercise)\s*)?(?:\d+(?:\.\d+)*[.)]?|[IVX]+[.)])\s+(?:\([^)]{0,40}points?\)\s*)?", re.I)
+_MULTIPART = re.compile(r"\$?\((?:1|2|I|II|Ⅰ|Ⅱ|i|ii)\)\$?|\b[ab]\)\s|①|Part\s+[12I]|(?:^|\s)1\.\s+\S[\s\S]*\s2\.\s+\S", re.I)
+
+
+def _numina_usable(row: dict) -> bool:
+    """One question, one checkable answer, no figure."""
+    text, answer = row.get("problem") or "", (row.get("answer") or "").strip()
+    if not answer or len(answer) > 40 or answer.lower() in ("notfound", "proof", "none") or answer[0] in ")]:;":
+        return False
+    if not re.search(r"\d|\\frac|\\sqrt|\\pi|\\infty|\be\b", answer) or ";" in answer or "\\text" in answer:
+        return False
+    if re.search(r"\bFig(?:ure)?\b|\[asy\]|shown in the (?:figure|graph|table|diagram)|as shown|following (?:figure|graph|table)", text, re.I):
+        return False
+    if _MULTIPART.search(text) or text.lstrip().lower().startswith(("solution", "# solution", "answer")):
+        return False
+    if not _ASKS.search(text):  # a bare "$y=2^x \cos x$." lost its "Find the derivative" heading
+        return False
+    return 15 < len(text) < 1200
+
+
+def _bare_answer(answer: str) -> str:
+    answer = re.sub(r"(?<=\S)\s*\$?\s*\([A-Za-z ]+\)$", "", answer).replace("$", "").strip()  # "1.7$ (thousand yuan)"
+    return _value_side(answer)
+
+
+def _value_side(answer: str) -> str:
+    """"P(1 < X < 3) = 0.3" or "\\phi=\\frac{2\\pi}{3}" -> the value, so the
+    mechanical check compares values; an equation like "7x - y - 9 = 0" stays."""
+    lhs, sep, rhs = answer.rpartition("=")
+    if sep and lhs.count("=") == 0 and not re.search(r"[+\-]", lhs.replace("\\left", "")) and rhs.strip() \
+            and not re.search(r"(?<!\\)\b[a-zA-Z]\b", re.sub(r"\\[a-zA-Z]+", "", rhs)):
+        return rhs.strip()
+    return answer
+
+
+def _numina_problem(subject: str, row_idx: int, row: dict) -> Dict[str, Any]:
+    label = NUMINA_SUBJECTS[subject][0]
+    return {
+        "id": f"{subject}/train/{row_idx}",
+        "source": subject,
+        "source_label": f"NuminaMath-1.5 ({label}, from {row.get('source', 'a problem set')})",
+        "source_url": f"https://huggingface.co/datasets/{NUMINA}/viewer/default/train?row={row_idx}",
+        "subject": label,
+        "difficulty": "contest" if row.get("source") != "cn_k12" else "school",
+        "text": _LEADING_NUMBER.sub("", _HEADER.sub("", (row.get("problem") or "").strip(), count=1), count=1).strip(),
+        "answer": _bare_answer((row.get("answer") or "").strip()),
+        "solution": (row.get("solution") or "").strip()[:4000],
+    }
+
+
 def custom_problem(problem_id: str, text: str) -> Optional[Dict[str, Any]]:
     """A problem the learner brought: no answer key, so the tutor judges the
     grid on the rubric and its own working, and nothing is checked mechanically."""
@@ -212,7 +322,9 @@ def _classic_problem(key: str) -> Dict[str, Any]:
     return {
         "id": f"classic/{key}",
         "source": "classic",
-        "source_label": "Want / Have / Plan guide & classics",
+        "source_label": "Euclid's Elements, applied" if c.get("elements") else "Want / Have / Plan guide & classics",
+        "elements": list(c.get("elements") or []),
+        "plan_hint": c.get("plan_hint", ""),
         "source_url": "",
         "subject": c["subject"],
         "difficulty": "",
@@ -256,6 +368,8 @@ class ProblemFeed:
         levels = tuple(DIFFICULTY_LEVELS.get(difficulty, DIFFICULTY_LEVELS["any"]))
         if source == "classic":
             return self._keep(self._random_classic(exclude_set))
+        if source == "euclid":
+            return self._keep(self._random_classic(exclude_set, lambda k: bool(CLASSICS[k].get("elements"))))
         if source == "mixed":
             streams, level_levels = LEVEL_MIX.get(level, LEVEL_MIX["teen"])
             if difficulty == "any":
@@ -272,7 +386,12 @@ class ProblemFeed:
             key = random.choice(keys)
             self._fill(key)
             return self._take(key, exclude_set) or self._fallback(exclude_set, None)
-        if source not in MATH_SUBJECTS and source != "word":
+        if source.startswith("lib_"):
+            from .library_problems import get_library_problems
+
+            problem = get_library_problems().next(source[4:], level, exclude_set)
+            return self._keep(problem) if problem else self._fallback(exclude_set, source)
+        if source not in MATH_SUBJECTS and source not in NUMINA_SUBJECTS and source != "word":
             return self._keep(self._random_classic(exclude_set))
         key = self._key(source, levels)
         problem = self._take(key, exclude_set)
@@ -288,7 +407,7 @@ class ProblemFeed:
         keys = []
         for streams, levels in LEVEL_MIX.values():
             keys += [self._key(st, tuple(levels)) for st in streams]
-        keys += [self._key(st, tuple(DIFFICULTY_LEVELS["any"])) for st in ("word", *MATH_SUBJECTS)]
+        keys += [self._key(st, tuple(DIFFICULTY_LEVELS["any"])) for st in ("word", *MATH_SUBJECTS, *NUMINA_SUBJECTS)]
 
         def run():
             for key in dict.fromkeys(keys):
@@ -301,7 +420,12 @@ class ProblemFeed:
 
     @staticmethod
     def _key(stream: str, levels: Tuple[int, ...]) -> Tuple:
-        return ("word",) if stream == "word" else ("math", stream, levels)
+        if stream == "word":
+            return ("word",)
+        if stream in NUMINA_SUBJECTS:
+            band = "easy" if max(levels) <= 3 else "hard" if min(levels) >= 4 else "any"
+            return ("numina", stream, band)
+        return ("math", stream, levels)
 
     def _take(self, key: Tuple, exclude: set) -> Optional[Dict[str, Any]]:
         with self._lock:
@@ -322,7 +446,8 @@ class ProblemFeed:
         return problem
 
     def _fallback(self, exclude: set, stream: Optional[str]) -> Dict[str, Any]:
-        problem = dict(self._random_classic(exclude))
+        prefix = _OFFLINE_FOR.get(stream or "")
+        problem = dict(self._random_classic(exclude, (lambda k: k.startswith(prefix)) if prefix else None))
         name = SOURCES.get(stream, "the problem bank") if stream else "the online problem banks"
         problem["note"] = (f"Couldn't reach {name} just now, so here's a classic problem while it loads. "
                            "Press Skip in a moment for one from your chosen stream.")
@@ -358,6 +483,18 @@ class ProblemFeed:
                                        "offset": offset, "length": BATCH}, timeout=BATCH_TIMEOUT)
             self._note_total((GSM8K, "main", split, ""), data)
             return [_gsm8k_problem(split, r["row_idx"], r["row"]) for r in (data or {}).get("rows") or []]
+        if key[0] == "numina":
+            _, subject, band = key
+            where = f"{NUMINA_SUBJECTS[subject][1]} AND {_NUMINA_BASE}"
+            if band != "any":
+                where += f" AND {_NUMINA_EASY if band == 'easy' else _NUMINA_HARD}"
+            total = self._totals.get((NUMINA, subject, "train", where))
+            offset = random.randrange(max(1, total - 2 * BATCH)) if total else random.randrange(200)
+            data = _http_json("filter", {"dataset": NUMINA, "config": "default", "split": "train", "where": where,
+                                         "offset": offset, "length": 2 * BATCH}, timeout=BATCH_TIMEOUT)
+            self._note_total((NUMINA, subject, "train", where), data)
+            return [_numina_problem(subject, r["row_idx"], r["row"])
+                    for r in (data or {}).get("rows") or [] if _numina_usable(r["row"])]
         _, subject, levels = key
         where = " OR ".join(f"\"level\"='Level {n}'" for n in levels)
         total = self._totals.get((MATH, subject, split, where))
@@ -389,14 +526,22 @@ class ProblemFeed:
             elif source in MATH_SUBJECTS:
                 row = self._row(MATH, source, split, idx)
                 problem = _math_problem(source, split, idx, row) if row else None
+            elif source in NUMINA_SUBJECTS:
+                row = self._row(NUMINA, "default", split, idx)
+                problem = _numina_problem(source, idx, row) if row else None
+        elif parts[0] == "lib":
+            from .library_problems import get_library_problems
+
+            problem = get_library_problems().get(problem_id)
         if problem:
             self._cache[problem_id] = problem
         return problem
 
     # ------------------------------------------------------------------
 
-    def _random_classic(self, exclude: set) -> Dict[str, Any]:
-        keys = [k for k in CLASSICS if f"classic/{k}" not in exclude] or list(CLASSICS)
+    def _random_classic(self, exclude: set, keep=None) -> Dict[str, Any]:
+        pool = [k for k in CLASSICS if keep is None or keep(k)] or list(CLASSICS)
+        keys = [k for k in pool if f"classic/{k}" not in exclude] or pool
         return _classic_problem(random.choice(keys))
 
     @staticmethod
@@ -461,6 +606,7 @@ def _latex_to_sympy(s: str) -> str:
         s = re.sub(r"\\sqrt\{([^{}]*)\}", r"sqrt(\1)", s)
     s = re.sub(r"\\sqrt(\d+)", r"sqrt(\1)", s)
     s = s.replace("\\pi", "pi").replace("\\cdot", "*").replace("\\times", "*")
+    s = re.sub(r"\\(ln|log|exp|sin|cos|tan|arcsin|arccos|arctan)", r"\1", s)
     s = s.replace("^", "**").replace("{", "(").replace("}", ")")
     s = re.sub(r"(\d),(\d{3})", r"\1\2", s)
     return s
@@ -478,8 +624,12 @@ def _to_number(s: str):
     if not expr or "\\" in expr or "=" in expr or len(expr) > 120:
         return None
     try:
+        from sympy import E, log
+
+        # "e" is Euler's number and "ln" the natural log: calculus and
+        # probability answers are full of e^{-2} and \ln 3.
         val = parse_expr(expr, transformations=standard_transformations + (implicit_multiplication_application,),
-                         evaluate=True)
+                         local_dict={"e": E, "ln": log}, evaluate=True)
         if val.free_symbols:
             return None
         return nsimplify(val)

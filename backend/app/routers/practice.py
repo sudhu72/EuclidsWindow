@@ -33,6 +33,12 @@ class ProblemOut(BaseModel):
     text: str
     # Set when this is a second try at a problem the learner missed earlier.
     note: str = ""
+    # Propositions of Euclid's Elements the problem rests on (e.g. ["I.47"]).
+    elements: List[str] = Field(default_factory=list)
+    # A problem-specific prompt for the Plan box (e.g. "name the proposition").
+    plan_hint: str = ""
+    # Library sources a problem written from the learner's books was modelled on.
+    based_on: List[dict] = Field(default_factory=list)
 
 
 class Boxes(BaseModel):
@@ -123,7 +129,7 @@ async def practice_next(source: str = "mixed", level: str = "teen", difficulty: 
         concepts = mastery.mastery(mastery.events_for(db, user.id if user else None))
         source = mastery.weakest_subject(concepts) or "mixed"
     problem = await asyncio.to_thread(feed.next, source, level, difficulty, excluded)
-    return ProblemOut(**{k: problem.get(k, "") for k in ProblemOut.model_fields})
+    return ProblemOut(**{k: problem[k] for k in ProblemOut.model_fields if problem.get(k) is not None})
 
 
 def _due_retry(db: Session, user: Optional[User], source: str, exclude: List[str],
@@ -153,7 +159,7 @@ def _due_retry(db: Session, user: Optional[User], source: str, exclude: List[str
         if problem:
             days = (now - a.created_at).days
             when = "yesterday" if days <= 1 else f"{days} days ago"
-            out = ProblemOut(**{k: problem.get(k, "") for k in ProblemOut.model_fields if k != "note"})
+            out = ProblemOut(**{k: problem[k] for k in ProblemOut.model_fields if k != "note" and problem.get(k) is not None})
             out.note = f"Second try: this one got away from you {when}. Fresh eyes often see the plan."
             return out
     return None

@@ -1,0 +1,536 @@
+{
+ "_note": "Offline practice problems; every answer is independently computed in tests/test_practice_bank.py's companion script. 'elements' names the propositions of Euclid's Elements a problem rests on.",
+ "problems": [
+  {
+   "key": "c-box",
+   "subject": "Calculus (optimisation)",
+   "text": "A square sheet of card 12 cm on a side has an equal square cut from each corner, and the sides are folded up to make an open box. What is the largest possible volume of the box, in cubic centimetres?",
+   "answer": "128",
+   "solution": "Cut squares of side $x$: $V = x(12-2x)^2$ for $0<x<6$. $V' = (12-2x)(12-6x) = 0$ gives $x = 2$ (the other root, $x=6$, gives no box). $V(2) = 2\\cdot 8^2 = 128$ cm³. Check: $V(1)=100$, $V(3)=108$, both smaller."
+  },
+  {
+   "key": "c-tangent",
+   "subject": "Calculus (derivatives)",
+   "text": "What is the slope of the tangent line to $y = x\\ln x$ at $x = e$?",
+   "answer": "2",
+   "solution": "Product rule: $y' = \\ln x + x\\cdot\\frac1x = \\ln x + 1$. At $x=e$: $1 + 1 = 2$."
+  },
+  {
+   "key": "c-limit",
+   "subject": "Calculus (limits)",
+   "text": "Evaluate $\\displaystyle\\lim_{x\\to 0} \\frac{\\sin 3x}{x}$.",
+   "answer": "3",
+   "solution": "Write $\\frac{\\sin 3x}{x} = 3\\cdot\\frac{\\sin 3x}{3x}$, and $\\frac{\\sin u}{u}\\to 1$ as $u\\to0$, so the limit is $3$."
+  },
+  {
+   "key": "c-integral",
+   "subject": "Calculus (integrals)",
+   "text": "Evaluate $\\displaystyle\\int_0^2 (3x^2 - 2x + 1)\\,dx$.",
+   "answer": "6",
+   "solution": "Antiderivative $x^3 - x^2 + x$; at 2: $8-4+2 = 6$; at 0: $0$. So $6$."
+  },
+  {
+   "key": "c-area",
+   "subject": "Calculus (area between curves)",
+   "text": "Find the area of the region enclosed by $y = x^2$ and $y = 2x$.",
+   "answer": "4/3",
+   "solution": "They meet where $x^2 = 2x$: $x=0, 2$. On $[0,2]$, $2x \\ge x^2$, so area $= \\int_0^2 (2x - x^2)dx = 4 - \\frac83 = \\frac43$."
+  },
+  {
+   "key": "c-balloon",
+   "subject": "Calculus (related rates)",
+   "text": "Air is pumped into a spherical balloon at 100 cm³ per second. How fast is the radius increasing, in cm/s, when the radius is 5 cm?",
+   "answer": "1/pi",
+   "solution": "$V = \\frac43\\pi r^3$, so $\\frac{dV}{dt} = 4\\pi r^2 \\frac{dr}{dt}$. $100 = 4\\pi(25)\\frac{dr}{dt}$, so $\\frac{dr}{dt} = \\frac{1}{\\pi} \\approx 0.318$ cm/s."
+  },
+  {
+   "key": "c-decay",
+   "subject": "Calculus (exponential decay)",
+   "text": "Carbon-14 has a half-life of 5730 years. What fraction of the original carbon-14 remains after 2000 years? Give your answer to three decimal places.",
+   "answer": "0.785",
+   "solution": "Remaining fraction $= (1/2)^{t/5730} = (1/2)^{2000/5730} \\approx 0.785$. Check: less than one half-life, so more than half remains."
+  },
+  {
+   "key": "c-parts",
+   "subject": "Calculus (integration by parts)",
+   "text": "Evaluate $\\displaystyle\\int_0^1 x e^x\\,dx$.",
+   "answer": "1",
+   "solution": "Parts with $u=x$, $dv = e^x dx$: $\\int x e^x dx = x e^x - e^x$. From 0 to 1: $(e - e) - (0 - 1) = 1$."
+  },
+  {
+   "key": "c-implicit",
+   "subject": "Calculus (implicit differentiation)",
+   "text": "The curve $x^2 + xy + y^2 = 7$ passes through $(1, 2)$. Find $\\frac{dy}{dx}$ there.",
+   "answer": "-4/5",
+   "solution": "Differentiate: $2x + y + xy' + 2yy' = 0$. At $(1,2)$: $2 + 2 + y'(1 + 4) = 0$, so $y' = -\\frac45$."
+  },
+  {
+   "key": "c-volume",
+   "subject": "Calculus (volumes of revolution)",
+   "text": "The region under $y = \\sqrt{x}$ from $x = 0$ to $x = 4$ is rotated about the $x$-axis. Find the volume of the solid.",
+   "answer": "8pi",
+   "solution": "Discs: $V = \\pi\\int_0^4 (\\sqrt x)^2 dx = \\pi\\int_0^4 x\\,dx = \\pi\\cdot 8 = 8\\pi$."
+  },
+  {
+   "key": "c-lhopital",
+   "subject": "Calculus (L'Hôpital's rule)",
+   "text": "Evaluate $\\displaystyle\\lim_{x\\to0} \\frac{e^x - 1 - x}{x^2}$.",
+   "answer": "1/2",
+   "solution": "Both top and bottom go to 0; L'Hôpital twice: $\\frac{e^x - 1}{2x} \\to \\frac{e^x}{2} \\to \\frac12$. (Or: $e^x = 1 + x + \\frac{x^2}{2} + \\dots$)"
+  },
+  {
+   "key": "c-average",
+   "subject": "Calculus (average value)",
+   "text": "What is the average value of $\\sin x$ on $[0, \\pi]$?",
+   "answer": "2/pi",
+   "solution": "Average $= \\frac{1}{\\pi}\\int_0^\\pi \\sin x\\,dx = \\frac{1}{\\pi}\\cdot 2 = \\frac{2}{\\pi} \\approx 0.637$."
+  },
+  {
+   "key": "p-dice7",
+   "subject": "Probability",
+   "text": "Two fair dice are rolled. What is the probability that the total is 7?",
+   "answer": "1/6",
+   "solution": "36 equally likely ordered pairs; six give 7: (1,6),(2,5),(3,4),(4,3),(5,2),(6,1). So $6/36 = 1/6$."
+  },
+  {
+   "key": "p-six",
+   "subject": "Probability (complements)",
+   "text": "A fair die is rolled four times. What is the probability of getting at least one six?",
+   "answer": "671/1296",
+   "solution": "Complement: no six in four rolls has probability $(5/6)^4 = 625/1296$. So $1 - 625/1296 = 671/1296 \\approx 0.518$."
+  },
+  {
+   "key": "p-bayes",
+   "subject": "Probability (Bayes' rule)",
+   "text": "A disease affects 1% of people. A test detects it 99% of the time when present, and gives a false positive 5% of the time when absent. If a randomly chosen person tests positive, what is the probability they have the disease?",
+   "answer": "1/6",
+   "solution": "$P(D\\mid +) = \\frac{0.99\\cdot0.01}{0.99\\cdot0.01 + 0.05\\cdot0.99} = \\frac{0.0099}{0.0594} = \\frac16$. Most positives are false positives because the disease is rare."
+  },
+  {
+   "key": "p-coins",
+   "subject": "Probability (binomial)",
+   "text": "Ten fair coins are tossed. What is the probability of exactly three heads?",
+   "answer": "15/128",
+   "solution": "$\\binom{10}{3}/2^{10} = 120/1024 = 15/128 \\approx 0.117$."
+  },
+  {
+   "key": "p-die",
+   "subject": "Probability (expected value)",
+   "text": "What is the expected value of one roll of a fair six-sided die?",
+   "answer": "7/2",
+   "solution": "$E = \\frac{1+2+3+4+5+6}{6} = \\frac{21}{6} = 3.5$."
+  },
+  {
+   "key": "p-birthday",
+   "subject": "Probability (the birthday problem)",
+   "text": "In a room of 23 people, what is the probability that at least two share a birthday? Ignore leap years and assume all 365 birthdays are equally likely. Give three decimal places.",
+   "answer": "0.507",
+   "solution": "Complement: all different $= \\frac{365}{365}\\cdot\\frac{364}{365}\\cdots\\frac{343}{365} \\approx 0.493$, so at least one match $\\approx 0.507$."
+  },
+  {
+   "key": "p-aces",
+   "subject": "Probability (without replacement)",
+   "text": "Two cards are drawn from a shuffled 52-card deck without replacement. What is the probability both are aces?",
+   "answer": "1/221",
+   "solution": "$\\frac{4}{52}\\cdot\\frac{3}{51} = \\frac{12}{2652} = \\frac{1}{221}$."
+  },
+  {
+   "key": "p-geometric",
+   "subject": "Probability (geometric)",
+   "text": "A fair die is rolled until a six appears. What is the probability that the first six is on the third roll?",
+   "answer": "25/216",
+   "solution": "Two non-sixes then a six: $(5/6)^2(1/6) = 25/216$."
+  },
+  {
+   "key": "p-poisson",
+   "subject": "Probability (Poisson)",
+   "text": "Calls arrive at a help desk at an average rate of 2 per minute, following a Poisson distribution. What is the probability of no calls in a given minute?",
+   "answer": "e^{-2}",
+   "solution": "$P(X=0) = e^{-\\lambda}\\lambda^0/0! = e^{-2} \\approx 0.135$."
+  },
+  {
+   "key": "p-binvar",
+   "subject": "Probability (variance)",
+   "text": "A basketball player makes 30% of her shots, independently. Over 20 shots, what is the variance of the number she makes?",
+   "answer": "4.2",
+   "solution": "Binomial with $n=20$, $p=0.3$: variance $= np(1-p) = 20(0.3)(0.7) = 4.2$."
+  },
+  {
+   "key": "p-boys",
+   "subject": "Probability (conditional)",
+   "text": "A family has two children, and you learn that at least one is a boy. Assuming boys and girls are equally likely and independent, what is the probability that both are boys?",
+   "answer": "1/3",
+   "solution": "Equally likely: BB, BG, GB, GG. 'At least one boy' leaves BB, BG, GB; only BB has two boys: $1/3$."
+  },
+  {
+   "key": "p-urns",
+   "subject": "Probability (total probability)",
+   "text": "Urn A holds 3 red and 2 blue balls; urn B holds 1 red and 3 blue. A fair coin picks the urn, then one ball is drawn. What is the probability it is red?",
+   "answer": "17/40",
+   "solution": "$P(R) = \\frac12\\cdot\\frac35 + \\frac12\\cdot\\frac14 = \\frac{3}{10} + \\frac18 = \\frac{17}{40}$."
+  },
+  {
+   "key": "s-mean",
+   "subject": "Statistics (mean)",
+   "text": "Find the mean of 4, 8, 15, 16, 23, 42.",
+   "answer": "18",
+   "solution": "Sum $= 108$, six values, mean $= 108/6 = 18$."
+  },
+  {
+   "key": "s-median",
+   "subject": "Statistics (median)",
+   "text": "Find the median of 7, 3, 9, 1, 5, 11.",
+   "answer": "6",
+   "solution": "Sorted: 1, 3, 5, 7, 9, 11. Even count: median $= (5+7)/2 = 6$."
+  },
+  {
+   "key": "s-sd",
+   "subject": "Statistics (standard deviation)",
+   "text": "Find the population standard deviation of 2, 4, 4, 4, 5, 5, 7, 9.",
+   "answer": "2",
+   "solution": "Mean $= 40/8 = 5$. Squared deviations: 9,1,1,1,0,0,4,16, sum 32. Variance $= 32/8 = 4$, SD $= 2$."
+  },
+  {
+   "key": "s-z",
+   "subject": "Statistics (z-scores)",
+   "text": "Test scores have mean 70 and standard deviation 8. What is the z-score of a score of 86?",
+   "answer": "2",
+   "solution": "$z = (86 - 70)/8 = 2$: two standard deviations above the mean."
+  },
+  {
+   "key": "s-normal",
+   "subject": "Statistics (normal distribution)",
+   "text": "If $Z$ is standard normal, what is $P(Z < 1.96)$, to three decimal places?",
+   "answer": "0.975",
+   "solution": "From the normal table (or $\\Phi(1.96)$): $0.975$. That's why $\\pm1.96$ bounds the middle 95%."
+  },
+  {
+   "key": "s-ci",
+   "subject": "Statistics (confidence intervals)",
+   "text": "A sample of 36 has mean 50; the population standard deviation is known to be 12. What is the upper limit of the 95% confidence interval for the population mean?",
+   "answer": "53.92",
+   "solution": "Margin $= 1.96\\cdot\\frac{12}{\\sqrt{36}} = 1.96\\cdot 2 = 3.92$. Interval $50 \\pm 3.92$; upper limit $53.92$."
+  },
+  {
+   "key": "s-slope",
+   "subject": "Statistics (regression)",
+   "text": "Find the slope of the least-squares regression line through the points (1, 2), (2, 4), (3, 5), (4, 4), (5, 5).",
+   "answer": "0.6",
+   "solution": "$\\bar x = 3$, $\\bar y = 4$. $S_{xy} = (-2)(-2)+(-1)(0)+0+1\\cdot0+2\\cdot1 = 6$, $S_{xx} = 10$. Slope $= 6/10 = 0.6$."
+  },
+  {
+   "key": "s-var",
+   "subject": "Statistics (sample variance)",
+   "text": "Find the sample variance (dividing by $n-1$) of 3, 5, 7.",
+   "answer": "4",
+   "solution": "Mean 5; squared deviations 4, 0, 4; sum 8; divide by $n-1 = 2$: $4$."
+  },
+  {
+   "key": "s-se",
+   "subject": "Statistics (standard error)",
+   "text": "A population has standard deviation 15. What is the standard error of the mean for samples of size 25?",
+   "answer": "3",
+   "solution": "$SE = \\sigma/\\sqrt n = 15/5 = 3$."
+  },
+  {
+   "key": "s-samplesize",
+   "subject": "Statistics (sample size)",
+   "text": "A poll wants a 95% margin of error of at most 3 percentage points for a proportion, using the worst case $p = 0.5$. What is the smallest sample size needed?",
+   "answer": "1068",
+   "solution": "$n \\ge \\frac{1.96^2\\cdot0.5\\cdot0.5}{0.03^2} = \\frac{0.9604}{0.0009} \\approx 1067.1$, so round up to $1068$."
+  },
+  {
+   "key": "s-ztest",
+   "subject": "Statistics (hypothesis tests)",
+   "text": "Testing $H_0: \\mu = 50$ with known $\\sigma = 6$, a sample of 36 gives $\\bar x = 52$. What is the z test statistic?",
+   "answer": "2",
+   "solution": "$z = \\frac{52 - 50}{6/\\sqrt{36}} = \\frac{2}{1} = 2$, beyond 1.96, so significant at the 5% level (two-sided)."
+  },
+  {
+   "key": "s-iqr",
+   "subject": "Statistics (quartiles)",
+   "text": "Find the interquartile range of 2, 4, 6, 8, 10, 12, 14, 16, taking each quartile as the median of its half.",
+   "answer": "8",
+   "solution": "Lower half 2,4,6,8: $Q_1 = 5$. Upper half 10,12,14,16: $Q_3 = 13$. IQR $= 13 - 5 = 8$."
+  },
+  {
+   "key": "g-ladder",
+   "subject": "Geometry (Euclid I.47)",
+   "text": "A 13-foot ladder leans against a vertical wall with its foot 5 feet from the wall on level ground. How high up the wall does it reach, in feet?",
+   "answer": "12",
+   "solution": "Wall, ground and ladder form a right triangle with the ladder opposite the right angle. By Elements I.47 the square on the ladder equals the squares on the other two sides: $13^2 = 5^2 + h^2$, so $h^2 = 144$, $h = 12$.",
+   "elements": [
+    "I.47"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-anglesum",
+   "subject": "Geometry (Euclid I.32)",
+   "text": "Two angles of a triangle are 47° and 68°. What is the third angle, in degrees?",
+   "answer": "65",
+   "solution": "Elements I.32: the three angles of a triangle together equal two right angles (180°). So $180 - 47 - 68 = 65°$.",
+   "elements": [
+    "I.32"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-exterior",
+   "subject": "Geometry (Euclid I.32)",
+   "text": "In triangle $ABC$, side $BC$ is extended beyond $C$, and the exterior angle at $C$ is 120°. If angle $A$ is 50°, what is angle $B$, in degrees?",
+   "answer": "70",
+   "solution": "Elements I.32 (first part): the exterior angle equals the two interior and opposite angles. So $120 = 50 + B$, $B = 70°$.",
+   "elements": [
+    "I.32"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-isosceles",
+   "subject": "Geometry (Euclid I.5)",
+   "text": "An isosceles triangle has its apex angle (between the two equal sides) equal to 40°. What is each base angle, in degrees?",
+   "answer": "70",
+   "solution": "Elements I.5: the base angles of an isosceles triangle are equal. With I.32, $2b + 40 = 180$, so $b = 70°$.",
+   "elements": [
+    "I.5",
+    "I.32"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-cointerior",
+   "subject": "Geometry (Euclid I.29)",
+   "text": "Two parallel lines are cut by a transversal. One of the angles it makes is 115°. What is the co-interior angle on the same side of the transversal, between the parallels, in degrees?",
+   "answer": "65",
+   "solution": "Elements I.29: a line falling on parallel lines makes the interior angles on the same side equal to two right angles. So $180 - 115 = 65°$. (I.29 is the first proposition that needs the parallel postulate.)",
+   "elements": [
+    "I.29"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-semicircle",
+   "subject": "Geometry (Euclid III.31)",
+   "text": "Triangle $ABC$ is inscribed in a circle with $AB$ a diameter of length 10. If $AC = 6$, find $BC$.",
+   "answer": "8",
+   "solution": "Elements III.31: the angle in a semicircle is right, so angle $C = 90°$. Then by I.47, $BC^2 = 10^2 - 6^2 = 64$, $BC = 8$.",
+   "elements": [
+    "III.31",
+    "I.47"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-triangle-half",
+   "subject": "Geometry (Euclid I.41)",
+   "text": "A parallelogram has base 8 and height 5. A triangle has the same base and lies between the same parallels. What is the triangle's area?",
+   "answer": "20",
+   "solution": "Elements I.41: a parallelogram on the same base and between the same parallels as a triangle is double the triangle. Parallelogram area $8\\cdot5 = 40$, so the triangle is $20$.",
+   "elements": [
+    "I.41"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-chords",
+   "subject": "Geometry (Euclid III.35)",
+   "text": "Two chords $AB$ and $CD$ of a circle cross at $E$. If $AE = 4$, $EB = 6$ and $CE = 3$, find $ED$.",
+   "answer": "8",
+   "solution": "Elements III.35: the rectangle contained by the segments of one chord equals that of the other: $AE\\cdot EB = CE\\cdot ED$, so $24 = 3\\,ED$, $ED = 8$.",
+   "elements": [
+    "III.35"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-shadow",
+   "subject": "Geometry (Euclid VI.4)",
+   "text": "At the same moment, a 2 m pole casts a 3 m shadow and a tree casts an 18 m shadow. How tall is the tree, in metres?",
+   "answer": "12",
+   "solution": "Sun rays are parallel, so the two triangles are equiangular; Elements VI.4: equiangular triangles have proportional sides. $h/18 = 2/3$, $h = 12$ m.",
+   "elements": [
+    "VI.4"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-converse",
+   "subject": "Geometry (Euclid I.48)",
+   "text": "A triangle has sides 9, 40 and 41. What is its largest angle, in degrees?",
+   "answer": "90",
+   "solution": "$9^2 + 40^2 = 81 + 1600 = 1681 = 41^2$. Elements I.48 (the converse of I.47): if the square on one side equals the squares on the other two, the angle they contain is right. So $90°$.",
+   "elements": [
+    "I.48"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-pentagon",
+   "subject": "Geometry (Euclid I.32)",
+   "text": "What is each interior angle of a regular pentagon, in degrees?",
+   "answer": "108",
+   "solution": "Split the pentagon into 3 triangles from one vertex; by I.32 each contributes 180°, total 540°. Five equal angles: $540/5 = 108°$.",
+   "elements": [
+    "I.32"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-central",
+   "subject": "Geometry (Euclid III.20)",
+   "text": "An inscribed angle in a circle measures 35°. What is the central angle standing on the same arc, in degrees?",
+   "answer": "70",
+   "solution": "Elements III.20: the angle at the centre is double the angle at the circumference on the same arc. $2\\cdot35 = 70°$.",
+   "elements": [
+    "III.20"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-distance",
+   "subject": "Geometry (Euclid I.47, coordinates)",
+   "text": "Find the distance between the points $(1, 2)$ and $(7, 10)$.",
+   "answer": "10",
+   "solution": "The horizontal leg is 6 and the vertical leg is 8 of a right triangle (Elements I.47): $d = \\sqrt{6^2+8^2} = 10$. The distance formula is I.47 in coordinates.",
+   "elements": [
+    "I.47"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "g-chord-centre",
+   "subject": "Geometry (Euclid III.3)",
+   "text": "A circle has radius 10, and a chord of it has length 12. How far is the chord from the centre?",
+   "answer": "8",
+   "solution": "Elements III.3: the line from the centre perpendicular to a chord bisects it, so each half is 6. A radius to the chord's end is the hypotenuse (I.47): $d^2 = 10^2 - 6^2 = 64$, $d = 8$.",
+   "elements": [
+    "III.3",
+    "I.47"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "n-gcd",
+   "subject": "Number theory (Euclid VII.2)",
+   "text": "Use the Euclidean algorithm to find the greatest common divisor of 1071 and 462.",
+   "answer": "21",
+   "solution": "Elements VII.2 (repeatedly take the smaller from the greater): $1071 = 2\\cdot462 + 147$; $462 = 3\\cdot147 + 21$; $147 = 7\\cdot21 + 0$. The last non-zero remainder, $21$, measures both.",
+   "elements": [
+    "VII.1",
+    "VII.2"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "n-lcm",
+   "subject": "Number theory (Euclid VII.34)",
+   "text": "Find the least common multiple of 12 and 18.",
+   "answer": "36",
+   "solution": "Elements VII.34 finds the least number two numbers measure. $\\gcd(12,18) = 6$, so $\\text{lcm} = 12\\cdot18/6 = 36$. Check: $36 = 3\\cdot12 = 2\\cdot18$.",
+   "elements": [
+    "VII.34"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "n-perfect",
+   "subject": "Number theory (Euclid IX.36)",
+   "text": "$1 + 2 + 4 + 8 + 16 = 31$, which is prime. By Euclid's rule for perfect numbers, multiply that sum by the last term. Which perfect number results?",
+   "answer": "496",
+   "solution": "Elements IX.36: if $1 + 2 + \\dots + 2^{n-1}$ is prime, then the sum times $2^{n-1}$ is perfect. $31\\cdot16 = 496$. Check: the proper divisors of 496 add to 496.",
+   "elements": [
+    "IX.36"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "n-euclid-prime",
+   "subject": "Number theory (Euclid IX.20)",
+   "text": "Euclid's proof of infinitely many primes multiplies primes and adds 1. Take $2\\cdot3\\cdot5\\cdot7\\cdot11\\cdot13 + 1 = 30031$. What is its smallest prime factor?",
+   "answer": "59",
+   "solution": "Elements IX.20: $30031$ leaves remainder 1 on division by each of 2, 3, 5, 7, 11, 13, so any prime factor is a new prime. Trial division finds $30031 = 59\\cdot509$, so 59. (The number need not itself be prime, which is why Euclid argues about its prime factors.)",
+   "elements": [
+    "IX.20",
+    "VII.31"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "n-mod",
+   "subject": "Number theory (modular arithmetic)",
+   "text": "What is the remainder when $2^{100}$ is divided by 7?",
+   "answer": "2",
+   "solution": "$2^3 = 8 \\equiv 1 \\pmod 7$. $2^{100} = (2^3)^{33}\\cdot 2 \\equiv 1\\cdot2 = 2$."
+  },
+  {
+   "key": "n-divisors",
+   "subject": "Number theory (divisors)",
+   "text": "How many positive divisors does 360 have?",
+   "answer": "24",
+   "solution": "$360 = 2^3\\cdot3^2\\cdot5$ (unique factorisation, which rests on Elements VII.30). Divisors: $(3+1)(2+1)(1+1) = 24$.",
+   "elements": [
+    "VII.30"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "n-amicable",
+   "subject": "Number theory (divisor sums)",
+   "text": "What is the sum of the proper divisors of 220 (all positive divisors except 220 itself)?",
+   "answer": "284",
+   "solution": "$220 = 2^2\\cdot5\\cdot11$; all divisors sum to $(1+2+4)(1+5)(1+11) = 504$; minus 220 gives 284. (And 284's proper divisors sum back to 220: an amicable pair, known to the Pythagoreans.)",
+   "elements": [
+    "VII.Def.22"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "n-lastdigit",
+   "subject": "Number theory (cycles)",
+   "text": "What is the last digit of $7^{2026}$?",
+   "answer": "9",
+   "solution": "Last digits of powers of 7 cycle 7, 9, 3, 1 (period 4). $2026 = 4\\cdot506 + 2$, so it matches $7^2$: last digit 9."
+  },
+  {
+   "key": "n-inverse",
+   "subject": "Number theory (inverses)",
+   "text": "Find the whole number $x$ with $0 \\le x < 26$ such that $7x \\equiv 1 \\pmod{26}$.",
+   "answer": "15",
+   "solution": "Run the Euclidean algorithm (Elements VII.2) backwards: $26 = 3\\cdot7 + 5$, $7 = 5 + 2$, $5 = 2\\cdot2 + 1$, so $1 = 3\\cdot26 - 11\\cdot7$, so $x \\equiv -11 \\equiv 15$. Check: $7\\cdot15 = 105 = 4\\cdot26 + 1$.",
+   "elements": [
+    "VII.2"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "n-totient",
+   "subject": "Number theory (coprime counting)",
+   "text": "How many whole numbers from 1 to 100 share no common factor (other than 1) with 100?",
+   "answer": "40",
+   "solution": "Numbers 'prime to' 100 (Elements VII.Def.12) avoid the primes 2 and 5: $100(1-\\frac12)(1-\\frac15) = 40$.",
+   "elements": [
+    "VII.Def.12"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "n-diophantine",
+   "subject": "Number theory (linear Diophantine equations)",
+   "text": "How many pairs of positive whole numbers $(x, y)$ satisfy $3x + 5y = 47$?",
+   "answer": "3",
+   "solution": "$47 - 5y$ must be a positive multiple of 3: $y = 1, 4, 7$ give $x = 14, 9, 4$; $y = 10$ makes it negative. So 3 pairs."
+  },
+  {
+   "key": "n-factor",
+   "subject": "Number theory (primes)",
+   "text": "What is the largest prime factor of 221?",
+   "answer": "17",
+   "solution": "Try primes up to $\\sqrt{221} < 15$: 2, 3, 5, 7, 11 fail; $221 = 13\\cdot17$. Largest prime factor 17.",
+   "elements": [
+    "VII.31"
+   ],
+   "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  }
+ ]
+}

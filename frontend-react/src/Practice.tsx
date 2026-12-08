@@ -53,6 +53,20 @@ function fmtTime(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/** The source list, grouped so a long one stays scannable. */
+function sourceGroups(sources: Record<string, string>): [string, [string, string][]][] {
+  const groups: Record<string, [string, string][]> = {};
+  for (const [k, v] of Object.entries(sources)) {
+    const g = k.startsWith("lib_") ? "Written from your reference library"
+      : v.endsWith("(NuminaMath)") ? "Subject problem sets (NuminaMath)"
+      : v.endsWith("(MATH)") ? "Competition problems (MATH)"
+      : k === "classic" ? "Offline" : "For you";
+    (groups[g] ??= []).push([k, v.replace(/ \((MATH|NuminaMath)\)$/, "")]);
+  }
+  const order = ["For you", "Subject problem sets (NuminaMath)", "Written from your reference library", "Competition problems (MATH)", "Offline"];
+  return order.filter((g) => groups[g]).map((g) => [g, groups[g]]);
+}
+
 export default function Practice({ onAsk, seedSource, onSeedUsed }: {
   onAsk: (q: string) => void;
   /** A stream chosen elsewhere (the Today screen), e.g. "focus" for weak spots. */
@@ -247,7 +261,11 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
       <div className="lesson-bar">
         <select value={prefs.source} onChange={(e) => changePref("source", e.target.value)} title="Where problems come from" aria-label="Where problems come from">
           <option value={OWN}>✍️ Your own problem</option>
-          {Object.entries(sources).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {sourceGroups(sources).map(([group, items]) => (
+            <optgroup key={group} label={group}>
+              {items.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </optgroup>
+          ))}
         </select>
         <select value={prefs.difficulty} onChange={(e) => changePref("difficulty", e.target.value)} title="Difficulty (MATH levels)" aria-label="Difficulty">
           <option value="any">Any difficulty</option>
