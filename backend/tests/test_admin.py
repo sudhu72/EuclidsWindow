@@ -48,3 +48,17 @@ def test_admin_email_names_the_administrator(monkeypatch):
     main_module._maybe_make_admin(db, other, registering=True)
     main_module._maybe_make_admin(db, owner, registering=False)
     assert owner.is_admin and not other.is_admin
+
+
+def test_setup_reports_whether_an_admin_exists():
+    from fastapi.testclient import TestClient
+
+    from app.db import User
+    from app.db.base import SessionLocal
+    from app.main import app
+
+    db = SessionLocal()
+    has = db.query(User.id).filter(User.is_admin.is_(True)).first() is not None
+    db.close()
+    with TestClient(app) as client:
+        assert client.get("/api/setup").json()["needs_admin"] is (not has)

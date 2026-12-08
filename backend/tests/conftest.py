@@ -1,9 +1,29 @@
-"""The suite runs against the app's own SQLite file, so tests that hit the
-API must not leave learner history behind. Learning events and practice
-attempts written during a test are removed when it ends."""
+"""The suite runs against its own throwaway SQLite file, never the app's.
+
+It used to share the app's database, which is how a thousand test accounts
+ended up beside real learners. DATABASE_URL is set here, before anything
+imports the app, so the engine is created on a temporary file that is
+deleted when the run ends. Learning events and practice attempts written
+during a test are still removed when it ends, so tests stay independent."""
+import atexit
+import os
+import shutil
+import tempfile
 from datetime import datetime
 
-import pytest
+_TMP = tempfile.mkdtemp(prefix="ew-tests-")
+os.environ["DATABASE_URL"] = f"sqlite:///{_TMP}/test.db"
+atexit.register(shutil.rmtree, _TMP, ignore_errors=True)
+
+import pytest  # noqa: E402
+
+
+def pytest_configure(config):
+    from app.db import init_db
+    from app.db.base import engine
+
+    assert _TMP in str(engine.url), "tests must never open the app's own database"
+    init_db()
 
 
 @pytest.fixture(autouse=True)

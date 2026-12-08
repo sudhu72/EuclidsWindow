@@ -448,6 +448,15 @@ async def get_metrics():
 # =============================================================================
 # Auth endpoints
 # =============================================================================
+@app.get("/api/setup")
+def setup_status(db: Session = Depends(get_db)) -> dict:
+    """Whether this server still needs its administrator, so a fresh install
+    can say "create the administrator account" instead of quietly hiding its
+    settings from everyone."""
+    has_admin = db.query(User.id).filter(User.is_admin.is_(True)).first() is not None
+    return {"needs_admin": not has_admin, "admin_email_set": bool((settings.admin_email or "").strip())}
+
+
 def _maybe_make_admin(db: Session, user: User, registering: bool) -> None:
     """ADMIN_EMAIL names the administrator; without it, the first account
     registered while no administrator exists becomes one."""

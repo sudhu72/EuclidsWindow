@@ -69,17 +69,41 @@ function LearnerSettings({ signedIn }: { signedIn: boolean }) {
           Your learning level is in the header, and on Today. The AI model, API keys and the reference library
           are managed by this server&rsquo;s administrator.
         </p>
-        {!signedIn && (
-          <p className="set-hint" style={{ margin: "0 0 8px" }}>
-            Running this server yourself? <a href="#login">Create an account</a>. The first account registered
-            becomes the administrator (or set <code>ADMIN_EMAIL</code>).
-          </p>
-        )}
+        <SetupNotice signedIn={signedIn} />
         <AccessSettings />
         <GuestProfile />
       </div>
     </div>
   );
+}
+
+/** On a server with no administrator yet, say so plainly: the model, keys and
+ *  library settings stay hidden until someone creates that account. */
+function SetupNotice({ signedIn }: { signedIn: boolean }) {
+  const [s, setS] = useState<{ needs_admin: boolean; admin_email_set: boolean } | null>(null);
+  useEffect(() => {
+    fetch("/api/setup").then((r) => (r.ok ? r.json() : null)).then(setS).catch(() => {});
+  }, []);
+  if (s?.needs_admin) {
+    return (
+      <div className="setup-notice" role="note">
+        <strong>This server has no administrator yet.</strong> The AI model, API keys and the reference library are
+        set by the administrator.{" "}
+        {s.admin_email_set
+          ? <>Register with the address in <code>ADMIN_EMAIL</code> to become it.</>
+          : <><a href="#login">Create an account</a>: the first one registered becomes the administrator.</>}
+        {signedIn && " (You're logged in with an account that isn't the administrator.)"}
+      </div>
+    );
+  }
+  if (!signedIn) {
+    return (
+      <p className="set-hint" style={{ margin: "0 0 8px" }}>
+        Are you this server&rsquo;s administrator? <a href="#login">Log in</a> to change the AI model, keys and library.
+      </p>
+    );
+  }
+  return null;
 }
 
 function AdminSettings() {

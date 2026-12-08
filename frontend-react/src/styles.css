@@ -1583,3 +1583,4 @@ body {
 .daily-bridge p { margin: 4px 0; }
 @media (max-width: 560px) { .starter-row { grid-template-columns: 1fr; } }
 .starter-map .set-hint, .daily-bridge .set-hint { margin: 0 0 8px; }
+.setup-notice { margin: 0 0 12px; padding: 10px 14px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 8px; font-size: 14px; }
