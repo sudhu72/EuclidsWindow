@@ -8,6 +8,23 @@ export function openEuclid(ref: string): void {
   window.dispatchEvent(new CustomEvent("ew:euclid", { detail: ref }));
 }
 
+/** Open Practice on one specific problem (e.g. "proof/I.32"). */
+export function openPractice(source: string, problemId: string): void {
+  try { sessionStorage.setItem("ew.practice.pick", problemId); } catch { /* opens on the stream instead */ }
+  window.dispatchEvent(new CustomEvent("ew:practice", { detail: source }));
+}
+
+/** The problem asked for, once. */
+export function takePracticePick(): string {
+  try {
+    const r = sessionStorage.getItem("ew.practice.pick") || "";
+    sessionStorage.removeItem("ew.practice.pick");
+    return r;
+  } catch {
+    return "";
+  }
+}
+
 /** The proposition asked for, once (cleared as it is read). */
 export function takeEuclidRef(): string | null {
   try {

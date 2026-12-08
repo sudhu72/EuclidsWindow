@@ -87,6 +87,8 @@ SOURCES = {
     "lib_geometry": "Geometry from your library",
     "lib_number_theory": "Number theory from your library",
     "euclid": "Geometry & number theory, the Euclid way",
+    "proofs": "Proofs, step by step, Euclid's way",
+    "logic_proofs": "Logic proofs: propositional, first- and second-order",
     "classic": "Classic examples (offline)",
 }
 
@@ -368,6 +370,14 @@ class ProblemFeed:
         levels = tuple(DIFFICULTY_LEVELS.get(difficulty, DIFFICULTY_LEVELS["any"]))
         if source == "classic":
             return self._keep(self._random_classic(exclude_set))
+        if source in ("proofs", "logic_proofs"):
+            from .proofs import problems
+
+            pool = problems("euclid" if source == "proofs" else "logic")
+            fresh = [p for p in pool if p["id"] not in exclude_set] or pool
+            return self._keep(random.choice(fresh))
+        if source == "logic_basics":
+            return self._keep(self._random_classic(exclude_set, lambda k: k.startswith("lg-")))
         if source == "euclid":
             return self._keep(self._random_classic(exclude_set, lambda k: bool(CLASSICS[k].get("elements"))))
         if source == "mixed":
@@ -529,6 +539,10 @@ class ProblemFeed:
             elif source in NUMINA_SUBJECTS:
                 row = self._row(NUMINA, "default", split, idx)
                 problem = _numina_problem(source, idx, row) if row else None
+        elif parts[0] == "proof" and len(parts) == 2:
+            from .proofs import as_problem, exercises
+
+            problem = as_problem(exercises()[parts[1]]) if parts[1] in exercises() else None
         elif parts[0] == "lib":
             from .library_problems import get_library_problems
 
@@ -772,7 +786,8 @@ class PracticeTutor:
         a 0, missing givens are listed, and a wrong final answer caps Execute.
         """
         areas = [a for a in areas if a in AREAS] or list(AREAS)
-        answer_ok = check_answer(boxes.get("answer", ""), problem.get("answer", "")) if "execute" in areas else None
+        proof = bool(problem.get("proof"))  # Execute is a step-by-step proof: no answer to check
+        answer_ok = None if proof else (check_answer(boxes.get("answer", ""), problem.get("answer", "")) if "execute" in areas else None)
         missing = missing_givens(problem.get("text", ""), boxes.get("have", "")) if "have" in areas else []
         cites = citation_check(problem, boxes.get("plan", ""), boxes.get("work", "")) if "plan" in areas else None
 
@@ -831,7 +846,7 @@ class PracticeTutor:
                 r["score"] = min(r["score"], 1)
             elif answer_ok is True:
                 r["score"] = max(r["score"], 2)
-            if not boxes.get("check", "").strip():
+            if not boxes.get("check", "").strip() and not proof:
                 r["score"] = min(r["score"], 2)
                 r["feedback"] = (r["feedback"] + " Add a Verify line: check units, the sign, or plug the answer back in.").strip()
         if not final:

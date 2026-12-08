@@ -1,0 +1,1009 @@
+{
+ "_note": "Proof exercises, checked step by step. system 'euclid': reasons are Euclid's postulates, common notions, definitions and propositions; a proof of proposition 'target' may cite only what Euclid proved before it (or up to 'after' for exercises). system 'logic': reasons are natural-deduction rules (see app/ai/proofs.py RULES), citing earlier lines. 'reference' is a model proof, never shown before the learner submits.",
+ "exercises": [
+  {
+   "id": "I.5",
+   "system": "euclid",
+   "title": "Base angles of an isosceles triangle",
+   "target": "I.5",
+   "statement": "In triangle $ABC$, $AB = AC$. Prove that the base angles are equal: $\\angle ABC = \\angle ACB$.",
+   "givens": [
+    "AB = AC"
+   ],
+   "goal": "∠ABC = ∠ACB",
+   "figure": [
+    "point A at 0 4",
+    "point B at -2 0",
+    "point C at 2 0",
+    "triangle A B C"
+   ],
+   "reference": [
+    {
+     "statement": "AB = AC",
+     "reason": "Given"
+    },
+    {
+     "statement": "AC = AB",
+     "reason": "Step 1"
+    },
+    {
+     "statement": "∠BAC = ∠CAB (it is the same angle)",
+     "reason": "I.CN.4"
+    },
+    {
+     "statement": "Triangle ABC and triangle ACB have two sides and the included angle equal, so they are congruent",
+     "reason": "I.4"
+    },
+    {
+     "statement": "∠ABC = ∠ACB (corresponding angles of the congruent triangles)",
+     "reason": "Step 4"
+    }
+   ],
+   "hint": "Compare triangle ABC with itself read the other way round, triangle ACB (Pappus's proof). Euclid's own proof extends the sides; either is fine."
+  },
+  {
+   "id": "I.15",
+   "system": "euclid",
+   "title": "Vertical angles are equal",
+   "target": "I.15",
+   "statement": "Lines $AB$ and $CD$ cross at $E$. Prove that $\\angle AEC = \\angle DEB$.",
+   "givens": [
+    "AB and CD are straight lines crossing at E"
+   ],
+   "goal": "∠AEC = ∠DEB",
+   "figure": [
+    "point A at -3 -1",
+    "point B at 3 1",
+    "point C at -2 2",
+    "point D at 2 -2",
+    "point E at 0 0",
+    "segment A B",
+    "segment C D"
+   ],
+   "reference": [
+    {
+     "statement": "CE stands on line AB, so ∠CEA + ∠CEB equals two right angles",
+     "reason": "I.13"
+    },
+    {
+     "statement": "BE stands on line CD, so ∠CEB + ∠BED equals two right angles",
+     "reason": "I.13"
+    },
+    {
+     "statement": "∠CEA + ∠CEB = ∠CEB + ∠BED (all right angles are equal; things equal to the same thing are equal)",
+     "reason": "I.Post.4"
+    },
+    {
+     "statement": "Taking ∠CEB from both: ∠CEA = ∠BED, that is ∠AEC = ∠DEB",
+     "reason": "I.CN.3"
+    }
+   ]
+  },
+  {
+   "id": "I.27",
+   "system": "euclid",
+   "title": "Equal alternate angles make parallels",
+   "target": "I.27",
+   "statement": "A line $EF$ crosses lines $AB$ and $CD$ (at $E$ and $F$) so that the alternate angles $\\angle AEF$ and $\\angle EFD$ are equal. Prove that $AB$ and $CD$ are parallel.",
+   "givens": [
+    "∠AEF = ∠EFD"
+   ],
+   "goal": "AB ∥ CD",
+   "figure": [
+    "point A at -3 2",
+    "point B at 3 2",
+    "point C at -3 0",
+    "point D at 3 0",
+    "point E at -0.5 2",
+    "point F at 0.5 0",
+    "segment A B",
+    "segment C D",
+    "segment E F"
+   ],
+   "reference": [
+    {
+     "statement": "Suppose AB and CD, extended, meet at a point G on the side of B and D",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "Then in triangle EFG, the exterior angle ∠AEF is greater than the interior opposite angle ∠EFG",
+     "reason": "I.16"
+    },
+    {
+     "statement": "But ∠AEF = ∠EFD = ∠EFG, a contradiction (the same holds on the other side)",
+     "reason": "Given"
+    },
+    {
+     "statement": "So AB and CD do not meet however far extended: they are parallel",
+     "reason": "I.Def.23"
+    }
+   ]
+  },
+  {
+   "id": "I.32",
+   "system": "euclid",
+   "title": "The angles of a triangle make two right angles",
+   "target": "I.32",
+   "statement": "In triangle $ABC$, side $BC$ is extended to $D$. Prove that $\\angle BAC + \\angle ABC + \\angle ACB$ equals two right angles.",
+   "givens": [
+    "ABC is a triangle",
+    "BC is extended to D"
+   ],
+   "goal": "∠BAC + ∠ABC + ∠ACB = two right angles",
+   "figure": [
+    "point A at 1 3",
+    "point B at 0 0",
+    "point C at 4 0",
+    "point D at 6 0",
+    "triangle A B C",
+    "segment C D"
+   ],
+   "reference": [
+    {
+     "statement": "Through C draw CE parallel to AB",
+     "reason": "I.31"
+    },
+    {
+     "statement": "∠ACE = ∠BAC (alternate angles, AC crossing the parallels)",
+     "reason": "I.29"
+    },
+    {
+     "statement": "∠ECD = ∠ABC (corresponding angles, BD crossing the parallels)",
+     "reason": "I.29"
+    },
+    {
+     "statement": "So the exterior angle ∠ACD = ∠ACE + ∠ECD = ∠BAC + ∠ABC",
+     "reason": "I.CN.2"
+    },
+    {
+     "statement": "∠ACD + ∠ACB equals two right angles (AC stands on line BD)",
+     "reason": "I.13"
+    },
+    {
+     "statement": "Therefore ∠BAC + ∠ABC + ∠ACB equals two right angles",
+     "reason": "I.CN.1"
+    }
+   ],
+   "hint": "Draw a parallel to AB through C. This is where the parallel postulate (through I.29) enters."
+  },
+  {
+   "id": "III.31",
+   "system": "euclid",
+   "title": "The angle in a semicircle is right",
+   "target": "III.31",
+   "statement": "$BC$ is a diameter of a circle with centre $O$, and $A$ is another point on the circle. Prove that $\\angle BAC$ is a right angle.",
+   "givens": [
+    "O is the centre",
+    "BC is a diameter",
+    "A is on the circle"
+   ],
+   "goal": "∠BAC is a right angle",
+   "figure": [
+    "point O at 0 0",
+    "point B at -3 0",
+    "point C at 3 0",
+    "point A at 1.8 2.4",
+    "circle O 3",
+    "triangle A B C",
+    "segment O A"
+   ],
+   "reference": [
+    {
+     "statement": "OA = OB = OC (radii)",
+     "reason": "I.Def.15"
+    },
+    {
+     "statement": "In isosceles triangle OAB, ∠OAB = ∠OBA",
+     "reason": "I.5"
+    },
+    {
+     "statement": "In isosceles triangle OAC, ∠OAC = ∠OCA",
+     "reason": "I.5"
+    },
+    {
+     "statement": "So ∠BAC = ∠OAB + ∠OAC = ∠ABC + ∠ACB",
+     "reason": "I.CN.2"
+    },
+    {
+     "statement": "∠BAC + ∠ABC + ∠ACB equals two right angles",
+     "reason": "I.32"
+    },
+    {
+     "statement": "So twice ∠BAC equals two right angles, and ∠BAC is one right angle",
+     "reason": "Step 4"
+    }
+   ]
+  },
+  {
+   "id": "I.47",
+   "system": "euclid",
+   "title": "Challenge: the Pythagorean theorem",
+   "target": "I.47",
+   "statement": "In triangle $ABC$ the angle at $A$ is right. Prove that the square on $BC$ equals the squares on $AB$ and $AC$ together, as Euclid did (with areas).",
+   "givens": [
+    "∠BAC is a right angle"
+   ],
+   "goal": "square on BC = square on AB + square on AC",
+   "figure": [
+    "point A at 0 0",
+    "point B at 3 0",
+    "point C at 0 4",
+    "triangle A B C",
+    "angle B A C"
+   ],
+   "reference": [
+    {
+     "statement": "Construct squares on BC, AB and AC",
+     "reason": "I.46"
+    },
+    {
+     "statement": "Through A draw a line parallel to the sides of the square on BC, splitting it into two rectangles",
+     "reason": "I.31"
+    },
+    {
+     "statement": "The square on AB and side AC make a straight line (two right angles at A)",
+     "reason": "I.14"
+    },
+    {
+     "statement": "Join the corners to form two triangles congruent by two sides and the included angle",
+     "reason": "I.4"
+    },
+    {
+     "statement": "Each of those triangles is half the square on AB and half one rectangle (same base, same parallels)",
+     "reason": "I.41"
+    },
+    {
+     "statement": "So the square on AB equals one rectangle; likewise the square on AC equals the other",
+     "reason": "I.CN.2"
+    },
+    {
+     "statement": "Adding: the squares on AB and AC equal the two rectangles, the square on BC",
+     "reason": "I.CN.2"
+    }
+   ]
+  },
+  {
+   "id": "ex-quadrilateral",
+   "system": "euclid",
+   "title": "Angles of a quadrilateral",
+   "after": "I.32",
+   "statement": "$ABCD$ is a convex quadrilateral. Prove that its four angles together equal four right angles.",
+   "givens": [
+    "ABCD is a convex quadrilateral"
+   ],
+   "goal": "∠A + ∠B + ∠C + ∠D = four right angles",
+   "figure": [
+    "point A at 0 0",
+    "point B at 4 0",
+    "point C at 5 3",
+    "point D at 1 4",
+    "quadrilateral A B C D"
+   ],
+   "reference": [
+    {
+     "statement": "Join A to C",
+     "reason": "I.Post.1"
+    },
+    {
+     "statement": "The angles of triangle ABC equal two right angles",
+     "reason": "I.32"
+    },
+    {
+     "statement": "The angles of triangle ACD equal two right angles",
+     "reason": "I.32"
+    },
+    {
+     "statement": "∠DAB = ∠DAC + ∠CAB and ∠BCD = ∠BCA + ∠ACD (the diagonal splits them)",
+     "reason": "I.CN.2"
+    },
+    {
+     "statement": "So the quadrilateral's four angles are the six angles of the two triangles: four right angles",
+     "reason": "I.CN.2"
+    }
+   ]
+  },
+  {
+   "id": "ex-parallelogram",
+   "system": "euclid",
+   "title": "The diagonals of a parallelogram bisect each other",
+   "after": "I.34",
+   "statement": "In parallelogram $ABCD$ the diagonals $AC$ and $BD$ meet at $E$. Prove that $AE = EC$ and $BE = ED$.",
+   "givens": [
+    "AB ∥ DC",
+    "AD ∥ BC",
+    "AC and BD meet at E"
+   ],
+   "goal": "AE = EC and BE = ED",
+   "figure": [
+    "point A at 0 0",
+    "point B at 4 0",
+    "point C at 5 2",
+    "point D at 1 2",
+    "quadrilateral A B C D",
+    "segment A C",
+    "segment B D",
+    "point E at 2.5 1"
+   ],
+   "reference": [
+    {
+     "statement": "AB = DC (opposite sides of a parallelogram)",
+     "reason": "I.34"
+    },
+    {
+     "statement": "∠BAE = ∠DCE (alternate angles: AC crosses the parallels AB, DC)",
+     "reason": "I.29"
+    },
+    {
+     "statement": "∠ABE = ∠CDE (alternate angles: BD crosses the same parallels)",
+     "reason": "I.29"
+    },
+    {
+     "statement": "Triangles ABE and CDE have two angles and the side between them equal, so they are congruent",
+     "reason": "I.26"
+    },
+    {
+     "statement": "So AE = EC and BE = ED",
+     "reason": "Step 4"
+    }
+   ]
+  },
+  {
+   "id": "ex-median",
+   "system": "euclid",
+   "title": "The median of an isosceles triangle is perpendicular",
+   "after": "I.13",
+   "statement": "In triangle $ABC$, $AB = AC$ and $M$ is the midpoint of $BC$. Prove that $AM$ is perpendicular to $BC$.",
+   "givens": [
+    "AB = AC",
+    "BM = MC"
+   ],
+   "goal": "AM ⟂ BC",
+   "figure": [
+    "point A at 0 4",
+    "point B at -2 0",
+    "point C at 2 0",
+    "midpoint M B C",
+    "triangle A B C",
+    "segment A M"
+   ],
+   "reference": [
+    {
+     "statement": "AB = AC",
+     "reason": "Given"
+    },
+    {
+     "statement": "BM = MC",
+     "reason": "Given"
+    },
+    {
+     "statement": "AM is common to triangles ABM and ACM",
+     "reason": "I.CN.4"
+    },
+    {
+     "statement": "Triangles ABM and ACM have three sides equal, so ∠AMB = ∠AMC",
+     "reason": "I.8"
+    },
+    {
+     "statement": "Equal adjacent angles made by a line standing on a line are right angles, so AM ⟂ BC",
+     "reason": "I.Def.10"
+    }
+   ]
+  },
+  {
+   "id": "IX.20",
+   "system": "euclid",
+   "title": "There are infinitely many primes",
+   "target": "IX.20",
+   "statement": "Let $p_1, p_2, \\ldots, p_n$ be any finite list of primes. Prove there is a prime not on the list.",
+   "givens": [
+    "p₁, …, pₙ are primes"
+   ],
+   "goal": "some prime is not among p₁, …, pₙ",
+   "reference": [
+    {
+     "statement": "Let N = p₁·p₂·…·pₙ + 1",
+     "reason": "Construction"
+    },
+    {
+     "statement": "Each pᵢ divides the product p₁·…·pₙ",
+     "reason": "Definition"
+    },
+    {
+     "statement": "If some pᵢ divided N, it would divide N − p₁·…·pₙ = 1",
+     "reason": "Algebra"
+    },
+    {
+     "statement": "No prime divides 1, so no pᵢ divides N",
+     "reason": "VII.Def.11"
+    },
+    {
+     "statement": "N > 1, so N is prime or has a prime factor q",
+     "reason": "VII.31"
+    },
+    {
+     "statement": "q (or N) divides N, so by step 4 it is not on the list",
+     "reason": "Step 4"
+    }
+   ]
+  },
+  {
+   "id": "ex-difference",
+   "system": "euclid",
+   "title": "A common divisor divides the difference",
+   "after": "VII.1",
+   "statement": "Whole numbers $a > b$ are both divisible by $d$. Prove that $d$ divides $a - b$. (This is why Euclid's algorithm keeps every common divisor.)",
+   "givens": [
+    "d divides a",
+    "d divides b",
+    "a > b"
+   ],
+   "goal": "d divides a − b",
+   "reference": [
+    {
+     "statement": "a = kd and b = md for some whole numbers k, m",
+     "reason": "Definition"
+    },
+    {
+     "statement": "a − b = kd − md = (k − m)d",
+     "reason": "Algebra"
+    },
+    {
+     "statement": "k − m is a whole number, so d divides a − b",
+     "reason": "Definition"
+    }
+   ]
+  },
+  {
+   "id": "L-mp",
+   "system": "logic",
+   "level": "propositional",
+   "title": "Modus ponens",
+   "statement": "From the premises $P \\to Q$ and $P$, derive $Q$.",
+   "givens": [
+    "P → Q",
+    "P"
+   ],
+   "goal": "Q",
+   "reference": [
+    {
+     "statement": "P → Q",
+     "reason": "Premise"
+    },
+    {
+     "statement": "P",
+     "reason": "Premise"
+    },
+    {
+     "statement": "Q",
+     "reason": "→E (1, 2)"
+    }
+   ]
+  },
+  {
+   "id": "L-hs",
+   "system": "logic",
+   "level": "propositional",
+   "title": "Chaining conditionals",
+   "statement": "From $P \\to Q$ and $Q \\to R$, derive $P \\to R$.",
+   "givens": [
+    "P → Q",
+    "Q → R"
+   ],
+   "goal": "P → R",
+   "reference": [
+    {
+     "statement": "P → Q",
+     "reason": "Premise"
+    },
+    {
+     "statement": "Q → R",
+     "reason": "Premise"
+    },
+    {
+     "statement": "P",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "Q",
+     "reason": "→E (1, 3)"
+    },
+    {
+     "statement": "R",
+     "reason": "→E (2, 4)"
+    },
+    {
+     "statement": "P → R",
+     "reason": "→I (3–5)"
+    }
+   ]
+  },
+  {
+   "id": "L-ds",
+   "system": "logic",
+   "level": "propositional",
+   "title": "Disjunctive syllogism",
+   "statement": "From $P \\lor Q$ and $\\lnot P$, derive $Q$.",
+   "givens": [
+    "P ∨ Q",
+    "¬P"
+   ],
+   "goal": "Q",
+   "reference": [
+    {
+     "statement": "P ∨ Q",
+     "reason": "Premise"
+    },
+    {
+     "statement": "¬P",
+     "reason": "Premise"
+    },
+    {
+     "statement": "P",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "⊥",
+     "reason": "¬E (2, 3)"
+    },
+    {
+     "statement": "Q",
+     "reason": "⊥E (4)"
+    },
+    {
+     "statement": "Q",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "Q",
+     "reason": "Repetition (6)"
+    },
+    {
+     "statement": "Q",
+     "reason": "∨E (1, 3–5, 6–7)"
+    }
+   ]
+  },
+  {
+   "id": "L-mt",
+   "system": "logic",
+   "level": "propositional",
+   "title": "Modus tollens",
+   "statement": "From $P \\to Q$ and $\\lnot Q$, derive $\\lnot P$.",
+   "givens": [
+    "P → Q",
+    "¬Q"
+   ],
+   "goal": "¬P",
+   "reference": [
+    {
+     "statement": "P → Q",
+     "reason": "Premise"
+    },
+    {
+     "statement": "¬Q",
+     "reason": "Premise"
+    },
+    {
+     "statement": "P",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "Q",
+     "reason": "→E (1, 3)"
+    },
+    {
+     "statement": "⊥",
+     "reason": "¬E (2, 4)"
+    },
+    {
+     "statement": "¬P",
+     "reason": "¬I (3–5)"
+    }
+   ]
+  },
+  {
+   "id": "L-comm",
+   "system": "logic",
+   "level": "propositional",
+   "title": "And commutes",
+   "statement": "With no premises, prove $(P \\land Q) \\to (Q \\land P)$.",
+   "givens": [],
+   "goal": "(P ∧ Q) → (Q ∧ P)",
+   "reference": [
+    {
+     "statement": "P ∧ Q",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "P",
+     "reason": "∧E (1)"
+    },
+    {
+     "statement": "Q",
+     "reason": "∧E (1)"
+    },
+    {
+     "statement": "Q ∧ P",
+     "reason": "∧I (3, 2)"
+    },
+    {
+     "statement": "(P ∧ Q) → (Q ∧ P)",
+     "reason": "→I (1–4)"
+    }
+   ]
+  },
+  {
+   "id": "L-demorgan",
+   "system": "logic",
+   "level": "propositional",
+   "title": "De Morgan",
+   "statement": "From $\\lnot(P \\lor Q)$, derive $\\lnot P \\land \\lnot Q$.",
+   "givens": [
+    "¬(P ∨ Q)"
+   ],
+   "goal": "¬P ∧ ¬Q",
+   "reference": [
+    {
+     "statement": "¬(P ∨ Q)",
+     "reason": "Premise"
+    },
+    {
+     "statement": "P",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "P ∨ Q",
+     "reason": "∨I (2)"
+    },
+    {
+     "statement": "⊥",
+     "reason": "¬E (1, 3)"
+    },
+    {
+     "statement": "¬P",
+     "reason": "¬I (2–4)"
+    },
+    {
+     "statement": "Q",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "P ∨ Q",
+     "reason": "∨I (6)"
+    },
+    {
+     "statement": "⊥",
+     "reason": "¬E (1, 7)"
+    },
+    {
+     "statement": "¬Q",
+     "reason": "¬I (6–8)"
+    },
+    {
+     "statement": "¬P ∧ ¬Q",
+     "reason": "∧I (5, 9)"
+    }
+   ]
+  },
+  {
+   "id": "F-socrates",
+   "system": "logic",
+   "level": "first-order",
+   "title": "All men are mortal",
+   "statement": "From $\\forall x\\,(\\mathrm{Man}(x) \\to \\mathrm{Mortal}(x))$ and $\\mathrm{Man}(s)$, derive $\\mathrm{Mortal}(s)$.",
+   "givens": [
+    "∀x (Man(x) → Mortal(x))",
+    "Man(s)"
+   ],
+   "goal": "Mortal(s)",
+   "reference": [
+    {
+     "statement": "∀x (Man(x) → Mortal(x))",
+     "reason": "Premise"
+    },
+    {
+     "statement": "Man(s)",
+     "reason": "Premise"
+    },
+    {
+     "statement": "Man(s) → Mortal(s)",
+     "reason": "∀E (1)"
+    },
+    {
+     "statement": "Mortal(s)",
+     "reason": "→E (3, 2)"
+    }
+   ]
+  },
+  {
+   "id": "F-distribute",
+   "system": "logic",
+   "level": "first-order",
+   "title": "A universal conditional and a universal",
+   "statement": "From $\\forall x\\,(P(x) \\to Q(x))$ and $\\forall x\\, P(x)$, derive $\\forall x\\, Q(x)$.",
+   "givens": [
+    "∀x (P(x) → Q(x))",
+    "∀x P(x)"
+   ],
+   "goal": "∀x Q(x)",
+   "reference": [
+    {
+     "statement": "∀x (P(x) → Q(x))",
+     "reason": "Premise"
+    },
+    {
+     "statement": "∀x P(x)",
+     "reason": "Premise"
+    },
+    {
+     "statement": "P(a) → Q(a), for an arbitrary a",
+     "reason": "∀E (1)"
+    },
+    {
+     "statement": "P(a)",
+     "reason": "∀E (2)"
+    },
+    {
+     "statement": "Q(a)",
+     "reason": "→E (3, 4)"
+    },
+    {
+     "statement": "∀x Q(x)",
+     "reason": "∀I (5)"
+    }
+   ]
+  },
+  {
+   "id": "F-exists",
+   "system": "logic",
+   "level": "first-order",
+   "title": "Weakening an existential",
+   "statement": "From $\\exists x\\,(P(x) \\land Q(x))$, derive $\\exists x\\, P(x)$.",
+   "givens": [
+    "∃x (P(x) ∧ Q(x))"
+   ],
+   "goal": "∃x P(x)",
+   "reference": [
+    {
+     "statement": "∃x (P(x) ∧ Q(x))",
+     "reason": "Premise"
+    },
+    {
+     "statement": "P(c) ∧ Q(c), for a fresh name c",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "P(c)",
+     "reason": "∧E (2)"
+    },
+    {
+     "statement": "∃x P(x)",
+     "reason": "∃I (3)"
+    },
+    {
+     "statement": "∃x P(x)",
+     "reason": "∃E (1, 2–4)"
+    }
+   ]
+  },
+  {
+   "id": "F-symmetric",
+   "system": "logic",
+   "level": "first-order",
+   "title": "A symmetric relation",
+   "statement": "From $\\forall x\\,\\forall y\\,(R(x,y) \\to R(y,x))$ and $R(a,b)$, derive $R(b,a)$.",
+   "givens": [
+    "∀x ∀y (R(x,y) → R(y,x))",
+    "R(a,b)"
+   ],
+   "goal": "R(b,a)",
+   "reference": [
+    {
+     "statement": "∀x ∀y (R(x,y) → R(y,x))",
+     "reason": "Premise"
+    },
+    {
+     "statement": "R(a,b)",
+     "reason": "Premise"
+    },
+    {
+     "statement": "∀y (R(a,y) → R(y,a))",
+     "reason": "∀E (1)"
+    },
+    {
+     "statement": "R(a,b) → R(b,a)",
+     "reason": "∀E (3)"
+    },
+    {
+     "statement": "R(b,a)",
+     "reason": "→E (4, 2)"
+    }
+   ]
+  },
+  {
+   "id": "F-negation",
+   "system": "logic",
+   "level": "first-order",
+   "title": "Nothing is P, so everything is not P",
+   "statement": "From $\\lnot\\exists x\\, P(x)$, derive $\\forall x\\, \\lnot P(x)$.",
+   "givens": [
+    "¬∃x P(x)"
+   ],
+   "goal": "∀x ¬P(x)",
+   "reference": [
+    {
+     "statement": "¬∃x P(x)",
+     "reason": "Premise"
+    },
+    {
+     "statement": "P(a), for an arbitrary a",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "∃x P(x)",
+     "reason": "∃I (2)"
+    },
+    {
+     "statement": "⊥",
+     "reason": "¬E (1, 3)"
+    },
+    {
+     "statement": "¬P(a)",
+     "reason": "¬I (2–4)"
+    },
+    {
+     "statement": "∀x ¬P(x)",
+     "reason": "∀I (5)"
+    }
+   ]
+  },
+  {
+   "id": "F-swap",
+   "system": "logic",
+   "level": "first-order",
+   "title": "Swapping ∃ and ∀",
+   "statement": "From $\\exists x\\,\\forall y\\, L(x,y)$, derive $\\forall y\\,\\exists x\\, L(x,y)$. (The converse does not follow: why?)",
+   "givens": [
+    "∃x ∀y L(x,y)"
+   ],
+   "goal": "∀y ∃x L(x,y)",
+   "reference": [
+    {
+     "statement": "∃x ∀y L(x,y)",
+     "reason": "Premise"
+    },
+    {
+     "statement": "∀y L(c,y), for a fresh name c",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "L(c,b), for an arbitrary b",
+     "reason": "∀E (2)"
+    },
+    {
+     "statement": "∃x L(x,b)",
+     "reason": "∃I (3)"
+    },
+    {
+     "statement": "∀y ∃x L(x,y)",
+     "reason": "∀I (4)"
+    },
+    {
+     "statement": "∀y ∃x L(x,y)",
+     "reason": "∃E (1, 2–5)"
+    }
+   ]
+  },
+  {
+   "id": "F-equality",
+   "system": "logic",
+   "level": "first-order",
+   "title": "Equality is symmetric",
+   "statement": "From $a = b$, derive $b = a$ using the equality rules.",
+   "givens": [
+    "a = b"
+   ],
+   "goal": "b = a",
+   "reference": [
+    {
+     "statement": "a = b",
+     "reason": "Premise"
+    },
+    {
+     "statement": "a = a",
+     "reason": "=I"
+    },
+    {
+     "statement": "b = a",
+     "reason": "=E (1, 2)"
+    }
+   ]
+  },
+  {
+   "id": "S-induction",
+   "system": "logic",
+   "level": "second-order",
+   "title": "Induction is one second-order axiom",
+   "statement": "Second-order induction says $\\forall X\\,[(X(0) \\land \\forall n\\,(X(n) \\to X(n{+}1))) \\to \\forall n\\, X(n)]$. From it, $Q(0)$, and $\\forall n\\,(Q(n) \\to Q(n{+}1))$, derive $\\forall n\\, Q(n)$.",
+   "givens": [
+    "∀X [(X(0) ∧ ∀n (X(n) → X(n+1))) → ∀n X(n)]",
+    "Q(0)",
+    "∀n (Q(n) → Q(n+1))"
+   ],
+   "goal": "∀n Q(n)",
+   "reference": [
+    {
+     "statement": "∀X [(X(0) ∧ ∀n (X(n) → X(n+1))) → ∀n X(n)]",
+     "reason": "Premise"
+    },
+    {
+     "statement": "Q(0)",
+     "reason": "Premise"
+    },
+    {
+     "statement": "∀n (Q(n) → Q(n+1))",
+     "reason": "Premise"
+    },
+    {
+     "statement": "(Q(0) ∧ ∀n (Q(n) → Q(n+1))) → ∀n Q(n)",
+     "reason": "∀²E (1)"
+    },
+    {
+     "statement": "Q(0) ∧ ∀n (Q(n) → Q(n+1))",
+     "reason": "∧I (2, 3)"
+    },
+    {
+     "statement": "∀n Q(n)",
+     "reason": "→E (4, 5)"
+    }
+   ],
+   "hint": "Instantiate the property variable X with the particular property Q. In first-order logic induction needs infinitely many axioms, one per formula; in second-order logic it is one."
+  },
+  {
+   "id": "S-leibniz",
+   "system": "logic",
+   "level": "second-order",
+   "title": "Leibniz equality is symmetric",
+   "statement": "Define $a \\doteq b$ to mean $\\forall X\\,(X(a) \\to X(b))$: everything true of $a$ is true of $b$. From $\\forall X\\,(X(a) \\to X(b))$, derive $\\forall Y\\,(Y(b) \\to Y(a))$.",
+   "givens": [
+    "∀X (X(a) → X(b))"
+   ],
+   "goal": "∀Y (Y(b) → Y(a))",
+   "reference": [
+    {
+     "statement": "∀X (X(a) → X(b))",
+     "reason": "Premise"
+    },
+    {
+     "statement": "For an arbitrary property Y, let Z be the property 'z such that Y(z) → Y(a)'",
+     "reason": "Comprehension"
+    },
+    {
+     "statement": "Z(a) → Z(b), that is (Y(a) → Y(a)) → (Y(b) → Y(a))",
+     "reason": "∀²E (1)"
+    },
+    {
+     "statement": "Y(a)",
+     "reason": "Assumption"
+    },
+    {
+     "statement": "Y(a)",
+     "reason": "Repetition (4)"
+    },
+    {
+     "statement": "Y(a) → Y(a)",
+     "reason": "→I (4–5)"
+    },
+    {
+     "statement": "Y(b) → Y(a)",
+     "reason": "→E (3, 6)"
+    },
+    {
+     "statement": "∀Y (Y(b) → Y(a))",
+     "reason": "∀²I (7)"
+    }
+   ],
+   "hint": "Choose the property X cleverly: comprehension lets you use any formula, here 'Y(z) → Y(a)'."
+  }
+ ]
+}

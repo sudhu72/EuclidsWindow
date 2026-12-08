@@ -1611,3 +1611,20 @@ button.euc-chip.prop { cursor: pointer; border-color: #93c5fd; background: #eff6
 .pr-cite select { font-size: 12px; padding: 5px 6px; border-radius: 6px; border: 1px solid #d6d3d1; max-width: 170px; }
 .pr-figcheck { margin-top: 8px; font-size: 14px; } .pr-figcheck ul { margin: 4px 0; padding-left: 18px; }
 .pr-figcheck li.ok { color: #15803d; } .pr-figcheck li.no { color: #b91c1c; }
+/* Proofs, step by step */
+.proof-frame { background: #f5f5f4; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+.proof-frame p { margin: 3px 0; }
+.proof-symbols { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.proof-symbols .key { min-width: 44px; min-height: 44px; font-size: 18px; }
+.proof-steps { padding-left: 26px; margin: 8px 0; }
+.proof-step { margin: 6px 0; padding: 4px 0; }
+.proof-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.proof-row > input:first-child { flex: 1 1 280px; min-width: 0; padding: 8px 10px; border: 1px solid #d6d3d1; border-radius: 8px; font-size: 14px; }
+.proof-row select { max-width: 240px; padding: 7px 6px; border-radius: 8px; border: 1px solid #d6d3d1; font-size: 13px; }
+.proof-lines { width: 70px; padding: 7px 6px; border: 1px solid #d6d3d1; border-radius: 8px; font-size: 13px; }
+.proof-verdict { font-size: 13px; margin: 4px 0 0; }
+.proof-issue { color: #b91c1c; }
+.proof-badge { font-weight: 600; padding: 1px 6px; border-radius: 6px; }
+.proof-badge.valid { background: #dcfce7; color: #166534; } .proof-badge.gap { background: #fef9c3; color: #854d0e; }
+.proof-badge.invalid { background: #fee2e2; color: #991b1b; } .proof-badge.unchecked { background: #f5f5f4; color: #57534e; }
+.proof-step.invalid .proof-row > input:first-child { border-color: #fca5a5; } .proof-step.valid .proof-row > input:first-child { border-color: #86efac; }

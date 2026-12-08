@@ -20,6 +20,8 @@ export interface Problem {
   plan_hint?: string;
   /** Library sources a problem written from the learner's books was modelled on. */
   based_on?: { title: string; page?: number | null }[];
+  /** Proof exercises: Execute becomes a step-by-step proof. */
+  proof?: import("./ProofSteps").ProofSpec | null;
 }
 
 export interface Boxes {
@@ -71,8 +73,8 @@ export async function fetchSources(): Promise<{ sources: Record<string, string>;
   return get("/api/practice/sources");
 }
 
-export async function nextProblem(source: string, level: string, difficulty: string, exclude: string[]): Promise<Problem> {
-  const q = new URLSearchParams({ source, level, difficulty, exclude: exclude.slice(-50).join(",") });
+export async function nextProblem(source: string, level: string, difficulty: string, exclude: string[], pick = ""): Promise<Problem> {
+  const q = new URLSearchParams({ source, level, difficulty, exclude: exclude.slice(-50).join(","), ...(pick ? { pick } : {}) });
   return get(`/api/practice/next?${q}`);
 }
 

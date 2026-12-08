@@ -84,6 +84,7 @@ def detail(ref: str) -> Dict[str, Any] | None:
     if not p:
         return None
     from .practice import CLASSICS
+    from .proofs import exercises
 
     used_by = [r for r, q in _data()["props"].items() if ref in q.get("uses", [])]
     return {
@@ -92,6 +93,7 @@ def detail(ref: str) -> Dict[str, Any] | None:
         "used_by": [{"ref": u, "label": label(u)} for u in sorted(used_by, key=_order)],
         "closure": closure(ref),
         "axiom_text": {a: _data()["axioms"][a] for a in closure(ref)["axioms"] if a in _data()["axioms"]},
+        "provable": ref in exercises(),
         "practice": [{"key": k, "subject": c["subject"], "text": c["text"]}
                      for k, c in CLASSICS.items() if ref in (c.get("elements") or [])],
     }

@@ -49,7 +49,11 @@ const TYPE_LABEL: Record<string, string> = {
  * Each entry shows Euclid's own wording and a modern restatement, and can be
  * handed to the tutor.
  */
-export default function Euclid({ onAsk, onPractice }: { onAsk: (question: string) => void; onPractice?: () => void }) {
+export default function Euclid({ onAsk, onPractice, onProve }: {
+  onAsk: (question: string) => void;
+  onPractice?: () => void;
+  onProve?: (ref: string) => void;
+}) {
   // A proposition asked for from elsewhere opens straight onto its chain.
   const [startRef] = useState(takeEuclidRef);
   const [mode, setMode] = useState<"chain" | "browse">("chain");
@@ -96,7 +100,7 @@ export default function Euclid({ onAsk, onPractice }: { onAsk: (question: string
             Euclid built all of geometry, and a good deal of number theory, from five postulates and five common
             notions. Pick a theorem to see exactly what it rests on, all the way down.
           </p>
-          <EuclidChain start={startRef} onAsk={onAsk} onPractice={() => onPractice?.()} />
+          <EuclidChain start={startRef} onAsk={onAsk} onPractice={() => onPractice?.()} onProve={onProve} />
         </div>
       </div>
     );

@@ -39,6 +39,8 @@ class ProblemOut(BaseModel):
     plan_hint: str = ""
     # Library sources a problem written from the learner's books was modelled on.
     based_on: List[dict] = Field(default_factory=list)
+    # Proof exercises: givens, goal, figure, what may be cited (see ai/proofs.py).
+    proof: Optional[dict] = None
 
 
 class Boxes(BaseModel):
@@ -116,10 +118,15 @@ async def practice_sources() -> Dict[str, object]:
 
 @router.get("/api/practice/next", response_model=ProblemOut)
 async def practice_next(source: str = "mixed", level: str = "teen", difficulty: str = "any",
-                        exclude: str = "", user: Optional[User] = Depends(get_learner),
+                        exclude: str = "", pick: str = "", user: Optional[User] = Depends(get_learner),
                         db: Session = Depends(get_db)) -> ProblemOut:
     if source not in SOURCES:
         raise HTTPException(status_code=422, detail=f"Unknown source '{source}'.")
+    # A specific problem asked for (e.g. "Prove it yourself" from the Euclid section).
+    if pick:
+        chosen = await asyncio.to_thread(feed.get, pick)
+        if chosen:
+            return ProblemOut(**{k: chosen[k] for k in ProblemOut.model_fields if chosen.get(k) is not None})
     excluded = [e for e in exclude.split(",") if e][:50]
     retry = _due_retry(db, user, source, excluded)
     if retry:
@@ -301,3 +308,33 @@ def progress_stats(attempts: List[PracticeAttempt], now: datetime) -> Dict[str, 
         "focus": focus,
         "history": history,
     }
+
+
+class ProofStep(BaseModel):
+    statement: str = Field("", max_length=600)
+    reason: str = Field("", max_length=120)
+
+
+class ProofCheckRequest(BaseModel):
+    problem_id: str = Field(..., max_length=200)
+    steps: List[ProofStep] = Field(default_factory=list, max_length=40)
+    level: str = "teen"
+
+
+@router.post("/api/practice/proof-check")
+async def proof_check(req: ProofCheckRequest, user: Optional[User] = Depends(get_learner),
+                      db: Session = Depends(get_db)) -> dict:
+    """Check a proof step by step: structure (reasons, order, circularity)
+    deterministically, then each step's logic by the tutor."""
+    from ..ai.proofs import check, exercises
+    from ..services import mastery
+
+    ex_id = req.problem_id.split("/", 1)[1] if req.problem_id.startswith("proof/") else ""
+    ex = exercises().get(ex_id)
+    if not ex:
+        raise HTTPException(status_code=404, detail="Not a proof exercise")
+    result = await asyncio.to_thread(check, ex, [s.model_dump() for s in req.steps], req.level)
+    if result["steps"]:
+        mastery.record(db, user.id if user else None, ex["title"], "practice", result["score"] / 3,
+                       source_ref=f"proof:{ex_id}")
+    return result

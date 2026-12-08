@@ -67,8 +67,10 @@ export function isGeometry(subject: string, elements: string[] = []): boolean {
  * builds it by voice, typed steps, drag or dwell; its measured facts (lengths,
  * angles, right angles) can be copied into Have, the "what do I know" box.
  */
-export function FigurePanel({ problemId, problemText, open, onToHave, onFacts, onAsk }: {
+export function FigurePanel({ problemId, problemText, open, onToHave, onFacts, onAsk, initial = [] }: {
   problemId: string;
+  /** Construction steps to start from (a proof exercise's figure). */
+  initial?: string[];
   problemText: string;
   open: boolean;
   onToHave: (text: string) => void;
@@ -78,7 +80,7 @@ export function FigurePanel({ problemId, problemText, open, onToHave, onFacts, o
 }) {
   const [commands, setCommands] = useState<string[]>([]);
   const [checked, setChecked] = useState<FigureCheck[] | null>(null);
-  useEffect(() => { setCommands([]); setChecked(null); }, [problemId]);
+  useEffect(() => { setCommands(initial); setChecked(null); }, [problemId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     onFacts(commands.length ? describeFigure(buildFigure(commands)) : "");
     setChecked(null);

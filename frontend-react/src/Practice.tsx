@@ -11,6 +11,8 @@ import {
 } from "./practiceApi";
 import { AREA_INFO, EXAMPLES, HABITS, LOOP } from "./practiceGuide";
 import { CiteElements, ElementsChips, FigurePanel, isGeometry } from "./PracticeGeometry";
+import ProofSteps from "./ProofSteps";
+import { takePracticePick } from "./euclidLink";
 import { announce, focusNew, plainText } from "./announce";
 
 const AREAS: Area[] = ["want", "have", "plan", "execute"];
@@ -148,9 +150,10 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
       setLoading(true);
       setStatus("Fetching a problem…");
       try {
-        const pending = usePrefetched && prefetched.current
+        const pick = takePracticePick();
+        const pending = usePrefetched && prefetched.current && !pick
           ? prefetched.current
-          : nextProblem(p.source, getLevel(), p.difficulty, seen.current);
+          : nextProblem(p.source, getLevel(), p.difficulty, seen.current, pick);
         const next = await pending;
         seen.current = [...seen.current, next.id];
         setProblem(next);
@@ -407,14 +410,15 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
               </label>
             </div>
 
-            <FigurePanel
+            {(!problem.proof || problem.proof.figure.length > 0) && <FigurePanel
               problemId={problem.id}
+              initial={problem.proof?.figure ?? []}
               problemText={problem.text}
               onFacts={(f) => setBoxes((b) => (b.figure === f ? b : { ...b, figure: f }))}
-              open={isGeometry(problem.subject, problem.elements)}
+              open={isGeometry(problem.subject, problem.elements) || !!problem.proof?.figure.length}
               onToHave={(t) => setBoxes((b) => ({ ...b, have: b.have.trim() ? `${b.have.trim()}\n${t}` : t }))}
               onAsk={onAsk}
-            />
+            />}
 
             <details className="pr-prereqs">
               <summary>💡 Hint: what you need to know before you start</summary>
@@ -472,7 +476,11 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
             </div>
 
             <div className={`pr-cell pr-input pr-execute ${focus === "execute" ? "focus" : ""}`}>
-              <h6>{AREA_INFO.execute.icon} Execute</h6>
+              <h6>{AREA_INFO.execute.icon} {problem.proof ? "Execute: the proof, step by step" : "Execute"}</h6>
+              {problem.proof ? (
+                <ProofSteps problemId={problem.id} spec={problem.proof} level={level} disabled={!!final}
+                            onText={(t) => setBoxes((b) => (b.work === t ? b : { ...b, work: t }))} />
+              ) : (<>
               <p className="pr-tip">{AREA_INFO.execute.tip}</p>
               <textarea value={boxes.work} onChange={(e) => set("work")(e.target.value)}
                         placeholder={AREA_INFO.execute.placeholder} rows={5} disabled={!!final} aria-label="Working" />
@@ -502,6 +510,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
                   </button>
                 )}
               </div>
+              </>)}
               <AreaFeedback r={final?.areas.execute ?? checks.execute} />
             </div>
 

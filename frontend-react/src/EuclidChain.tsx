@@ -16,6 +16,7 @@ interface Detail {
   closure: { propositions: string[]; axioms: string[]; beyond: string[]; uses_parallel_postulate: boolean };
   axiom_text: Record<string, string>;
   practice: { key: string; subject: string; text: string }[];
+  provable?: boolean;
 }
 
 const KIND_LABEL: Record<string, string> = { postulate: "Postulate", common_notion: "Common notion", definition: "Definition", proposition: "Proposition" };
@@ -27,10 +28,12 @@ const BOOK_NAME: Record<string, string> = { I: "Book I: the triangle to Pythagor
  * five common notions, and what later builds on it. The point of the
  * Elements, and of this app: everything from a handful of starting points.
  */
-export default function EuclidChain({ start, onAsk, onPractice }: {
+export default function EuclidChain({ start, onAsk, onPractice, onProve }: {
   start?: string | null;
   onAsk: (question: string) => void;
   onPractice: () => void;
+  /** Open Practice on the proof exercise for this proposition. */
+  onProve?: (ref: string) => void;
 }) {
   const [items, setItems] = useState<Item[]>([]);
   const [ref, setRef] = useState(start || "I.47");
@@ -136,6 +139,9 @@ export default function EuclidChain({ start, onAsk, onPractice }: {
             <button className="send" onClick={() => onAsk(d.lesson || `Prove Euclid's ${d.ref} (${d.title}) step by step from the postulates and earlier propositions, naming each one.`)}>
               Learn it step by step →
             </button>
+            {d.provable && onProve && (
+              <button className="btn" onClick={() => onProve(d.ref)}>Prove it yourself, step by step →</button>
+            )}
             {d.practice.length > 0 && (
               <button className="btn" onClick={onPractice}>Practise problems that use it ({d.practice.length}) →</button>
             )}

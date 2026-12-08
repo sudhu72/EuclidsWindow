@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { applyTeacherAccess } from "./Classes";
+import { openPractice } from "./euclidLink";
 import AccessDock from "./AccessDock";
 import Lesson from "./Lesson";
 import Discover from "./Discover";
@@ -146,6 +147,15 @@ export default function App() {
   };
   // An access profile a teacher set for this learner follows them in.
   useEffect(() => void applyTeacherAccess(), []);
+  // Any page can open Practice on a stream (see euclidLink.openPractice).
+  useEffect(() => {
+    const go = (e: Event) => {
+      setPracticeSeed((e as CustomEvent<string>).detail);
+      setTab("practice");
+    };
+    window.addEventListener("ew:practice", go);
+    return () => window.removeEventListener("ew:practice", go);
+  }, []);
   const onStep = (step: Step) => {
     if (step.tab === "learn" && step.topic) askInLearn(step.topic, step.kind === "probe");
     else if (step.tab === "practice") {
@@ -348,7 +358,11 @@ export default function App() {
         ) : tab === "gallery" ? (
           <Gallery onAsk={askInLearn} />
         ) : tab === "euclid" ? (
-          <Euclid onAsk={askInLearn} onPractice={() => { setPracticeSeed("euclid"); setTab("practice"); }} />
+          <Euclid
+            onAsk={askInLearn}
+            onPractice={() => { setPracticeSeed("euclid"); setTab("practice"); }}
+            onProve={(ref) => openPractice("proofs", `proof/${ref}`)}
+          />
         ) : tab === "quest" ? (
           <Quest />
         ) : tab === "classes" ? (
