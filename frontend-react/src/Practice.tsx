@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
 import { blankLines } from "./writerLines";
 
 const LazyMathWriter = lazy(() => import("./MathWriter"));
+const LazyLinAlg = lazy(() => import("./LinAlgPanel"));
 import Markdown from "./Markdown";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import { getLevel, useLevel } from "./level";
@@ -79,7 +80,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
   const [prefs, setPrefs] = useState<Prefs>(() => ({ ...loadPrefs(), ...(seedSource ? { source: seedSource } : {}) }));
   const [level] = useLevel();
   const [ownText, setOwnText] = useState("");
-  const [writing, setWriting] = useState(false);
+  const [writing, setWriting] = useState<boolean | "linalg">(false);
 
   function startOwn() {
     const p = ownProblem(ownText.trim());
@@ -503,6 +504,11 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
                     ✎ Write with voice or keypad
                   </button>
                 )}
+                {!final && /matri|vector|determinant|eigen|linear algebra|complex|imaginary|argand/i.test(`${problem.subject} ${problem.text}`) && (
+                  <button className="btn" onClick={() => setWriting("linalg")} title="Set up matrices, vectors or complex numbers, operate on them and see them; insert results here">
+                    🧮 Matrices, vectors, ℂ
+                  </button>
+                )}
                 {tutor && !final && (
                   <button className="btn" onClick={() => void checkArea("execute")}
                           disabled={!!checking || !(boxes.work.trim() || boxes.answer.trim())}>
@@ -517,6 +523,8 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
             {writing && (
               <WriterDialog
                 level={level}
+                tool={writing === "linalg" ? "linalg" : "writer"}
+                onAsk={onAsk}
                 onClose={() => setWriting(false)}
                 onInsert={(latexLines) => {
                   setBoxes((b) => ({ ...b, work: [b.work.trim(), ...latexLines.map((l) => `$${l}$`)].filter(Boolean).join("\n") }));
@@ -602,7 +610,14 @@ function FinalReview({ r, boxes, onNext }: { r: Review; boxes: Boxes; onNext: ()
 }
 
 /** The maths writer in a dialog: write by voice, keypad or switch, then insert into Execute. */
-function WriterDialog({ level, onClose, onInsert }: { level: string; onClose: () => void; onInsert: (lines: string[]) => void }) {
+function WriterDialog({ level, onClose, onInsert, tool = "writer", onAsk }: {
+  level: string;
+  onClose: () => void;
+  onInsert: (lines: string[]) => void;
+  /** The maths writer, or the matrices / vectors / complex numbers workspace. */
+  tool?: "writer" | "linalg";
+  onAsk?: (q: string) => void;
+}) {
   const [lines, setLines] = useState(blankLines);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -615,11 +630,13 @@ function WriterDialog({ level, onClose, onInsert }: { level: string; onClose: ()
     <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="writer-h" tabIndex={-1} ref={box}>
         <div className="dialog-head">
-          <h3 id="writer-h">Write your working</h3>
+          <h3 id="writer-h">{tool === "linalg" ? "Matrices, vectors and complex numbers" : "Write your working"}</h3>
           <button className="link" onClick={onClose}>Close</button>
         </div>
         <Suspense fallback={<p className="status">Loading the maths writer…</p>}>
-          <LazyMathWriter level={level} lines={lines} onLines={setLines} onInsert={onInsert} />
+          {tool === "linalg"
+            ? <LazyLinAlg onInsert={onInsert} onAsk={onAsk ?? (() => {})} />
+            : <LazyMathWriter level={level} lines={lines} onLines={setLines} onInsert={onInsert} />}
         </Suspense>
       </div>
     </div>

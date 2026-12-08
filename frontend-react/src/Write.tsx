@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import MathWriter from "./MathWriter";
 import { blankLines, newLineId, type WriterLine } from "./writerLines";
 import TwoViews from "./TwoViews";
@@ -11,7 +11,9 @@ import { useLevel } from "./level";
 import { voice } from "./voice";
 import { announce } from "./announce";
 
-type Panel = "working" | "grid" | "geometry";
+const LinAlgPanel = lazy(() => import("./LinAlgPanel"));
+
+type Panel = "working" | "grid" | "geometry" | "linalg";
 const DRAFT_KEY = "ew.write.v1";
 
 interface Draft {
@@ -72,7 +74,7 @@ export default function Write({ onAsk }: { onAsk: (q: string) => void }) {
       <div className="lesson-bar">
         <strong style={{ flex: 1 }}>Write maths, no pen needed</strong>
         <div className="pr-mode" role="tablist" aria-label="Writing tools">
-          {([["working", "Working"], ["grid", "Grid paper"], ["geometry", "Geometry"]] as [Panel, string][]).map(([id, label]) => (
+          {([["working", "Working"], ["grid", "Grid paper"], ["geometry", "Geometry"], ["linalg", "Vectors, matrices, ℂ"]] as [Panel, string][]).map(([id, label]) => (
             <button key={id} role="tab" aria-selected={panel === id} className={panel === id ? "on" : ""} onClick={() => setPanel(id)}>
               {label}
             </button>
@@ -113,6 +115,18 @@ export default function Write({ onAsk }: { onAsk: (q: string) => void }) {
           </>
         )}
         {panel === "geometry" && <GeometryPanel commands={commands} onCommands={setCommands} onAsk={onAsk} onToGraph={toGraph} />}
+        {panel === "linalg" && (
+          <Suspense fallback={<p className="set-hint">Loading…</p>}>
+            <LinAlgPanel
+              onAsk={onAsk}
+              onInsert={(latexLines) => {
+                setLines((ls) => [...ls.filter((l) => l.latex.trim()), ...latexLines.map((latex) => ({ id: newLineId(), latex }))]);
+                setPanel("working");
+                announce("Inserted into Working.");
+              }}
+            />
+          </Suspense>
+        )}
       </div>
     </div>
   );
