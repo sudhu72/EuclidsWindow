@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import BasedOn, { type Source } from "./BasedOn";
 import { buildLesson, fetchScene, type LessonBuild, type LessonScene,
   assessProbes,
   fetchProbes,
@@ -274,7 +275,7 @@ function AskBox({
   sessionId: string;
   placeholder?: string;
   onAnswer?: (text: string) => void;
-  onExchange?: (q: string, a: string) => void;
+  onExchange?: (q: string, a: string, sources?: Source[]) => void;
   /** The parent shows finished exchanges as a thread; this box shows only the one streaming. */
   thread?: boolean;
   /** Read each finished answer aloud (for learners who listen rather than read). */
@@ -302,6 +303,7 @@ function AskBox({
     setMeta(null);
     setAids(null);
     let full = "";
+    let gotMeta: TutorMeta | null = null;
     try {
       // The scene context frames the question, but the tutor is asked the
       // learner's actual words so catalog + library matching sees them cleanly.
@@ -311,7 +313,10 @@ function AskBox({
           learnerLevel: level,
           sessionId,
           history: context ? [{ role: "assistant", content: context }] : [],
-          onMeta: setMeta,
+          onMeta: (m) => {
+            gotMeta = m;
+            setMeta(m);
+          },
           onAids: setAids,
         },
         (tok) => {
@@ -320,7 +325,7 @@ function AskBox({
         }
       );
       onAnswer?.(full);
-      onExchange?.(text, full);
+      onExchange?.(text, full, (gotMeta as TutorMeta | null)?.sources);
       if (autoSpeak && full) void voice.speak(full);
       else announce(`Answer ready. ${plainText(full)}`);
       if (!thread) window.setTimeout(() => focusNew(answerRef.current), 0);
@@ -370,6 +375,7 @@ function AskBox({
               {meta.source === "curated" ? "📗 curated lesson" : "✨ tutor"}
               {meta.library_grounded ? " · grounded in your library" : ""}
               {` · ${meta.learner_level} level`}
+              <BasedOn sources={meta.sources} />
             </div>
           )}
           {!busy && !answer.startsWith("⚠️") && (
@@ -452,7 +458,7 @@ export default function Lesson({
   // One context session per visit: the tutor keeps the thread across questions,
   // and Reset starts a clean one.
   const [sessionId, setSessionId] = useState(() => `learn-${Date.now().toString(36)}`);
-  const [qa, setQa] = useState<{ role: string; content: string }[]>([]);
+  const [qa, setQa] = useState<{ role: string; content: string; sources?: Source[] }[]>([]);
   const threadRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The newest answer takes focus so a screen reader reads it next.
@@ -460,8 +466,8 @@ export default function Lesson({
   }, [qa.length]);
   const [sessionCount, setSessionCount] = useState(0);
 
-  const recordExchange = (question: string, answer: string) => {
-    setQa((prev) => [...prev, { role: "user", content: question }, { role: "assistant", content: answer }]);
+  const recordExchange = (question: string, answer: string, sources?: Source[]) => {
+    setQa((prev) => [...prev, { role: "user", content: question }, { role: "assistant", content: answer, sources }]);
     setSessionCount((n) => n + 1);
   };
 
@@ -632,6 +638,7 @@ export default function Lesson({
               ) : (
                 <div key={i} className="bubble assistant ask-answer">
                   <Markdown>{m.content}</Markdown>
+                  <BasedOn sources={m.sources} />
                   <SpeakButton text={m.content} />
                   {!m.content.startsWith("⚠️") && (
                     <SaveCard question={qa[i - 1]?.content || ""} answer={m.content} topic={qa[i - 1]?.content.slice(0, 200) || ""} source="chat" sourceRef={sessionId} />
@@ -726,6 +733,7 @@ export default function Lesson({
             ) : (
               <>
                 <Markdown>{scene.narration || ""}</Markdown>
+                <BasedOn sources={scene.sources} />
                 <SaveCard
                   question={section?.title || ""}
                   answer={scene.narration || ""}

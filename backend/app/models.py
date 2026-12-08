@@ -238,6 +238,8 @@ class LessonSceneResponse(BaseModel):
     narration: Optional[str] = None
     classmate_question: Optional[str] = None
     classmate_answer: Optional[str] = None
+    # Readable titles of the library material the scene drew on ({title, page}).
+    sources: List[dict] = Field(default_factory=list)
     question: Optional[str] = None
     choices: Optional[List[str]] = None
     correct_index: Optional[int] = None

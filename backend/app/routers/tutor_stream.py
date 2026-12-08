@@ -218,9 +218,11 @@ async def tutor_stream(
 
     # --- Tier 2: the local model, grounded exactly as answer_reasoning grounds it.
     curated_hint = topic.get("response_text", "")[:500] if topic else None
+    sources: list = []
     messages = await asyncio.to_thread(
-        _service.build_reasoning_messages, req.question, history, curated_hint, level_key, focus
+        _service.build_reasoning_messages, req.question, history, curated_hint, level_key, focus, sources
     )
+    meta["sources"] = sources
     engine = LocalLLMEngine()
 
     def event_source():

@@ -13,7 +13,7 @@ the honesty side.
 import io
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..logging_config import logger
 
@@ -316,15 +316,26 @@ class LibraryService:
         distance = hits[0].get("distance")
         return distance is not None and distance < max_distance
 
-    def context_for(
+    def context_for(self, query: str, k: int = 3, max_chars: int = 1800, **kw) -> str:
+        """The grounding block alone (see ``ground``)."""
+        return self.ground(query, k=k, max_chars=max_chars, **kw)[0]
+
+    def ground(
         self,
         query: str,
         k: int = 3,
         max_chars: int = 1800,
         max_distance: float = 0.55,
         reserved: int = 1,
-    ) -> str:
-        """Formatted grounding block for prompt injection, or '' if no library.
+    ) -> Tuple[str, List[Dict[str, Any]]]:
+        """Formatted grounding block for prompt injection ('' if no library),
+        plus the sources it drew on as readable titles for a "Based on" line.
+
+        Excerpts go in unlabelled, with an instruction to teach the material in
+        the tutor's own words: labelled "[geometry-toolkit.md, p.3]" and told to
+        "mention the source", the model wrote file names into lessons ("use the
+        trick from geometry-toolkit.md"). The learner sees the sources instead,
+        as titles, under the answer.
 
         Only excerpts within ``max_distance`` are injected. Without this gate a
         book with no bearing on the topic still gets its nearest chunks spliced
@@ -368,19 +379,39 @@ class LibraryService:
             if h.get("distance") is None or h["distance"] < max_distance
         ][:k]
         if not hits:
-            return ""
-        parts = []
+            return "", []
+        parts, sources = [], []
         used = 0
         for h in hits:
             snippet = h["text"][: max_chars - used]
-            parts.append(f"[{h['source']}, p.{h['page']}] {snippet}")
+            parts.append(snippet)
+            # Notes and web pages come in as "page 1"; only a real page number helps.
+            page = h.get("page") if (h.get("page") or 0) > 1 else None
+            src = {"title": source_title(h.get("source") or ""), "page": page}
+            if src["title"] and src not in sources:
+                sources.append(src)
             used += len(snippet)
             if used >= max_chars:
                 break
         return (
-            "Reference excerpts from the user's library — ground your answer in "
-            "these when relevant and mention the source:\n" + "\n---\n".join(parts)
-        )
+            "Background reading (from the learner's reference library). Use what "
+            "helps, in your own words, as if you simply know it. Never mention "
+            "excerpts, files, documents, pages or \"the source\".\n"
+            + "\n---\n".join(parts)
+        ), sources
+
+
+def source_title(name: str) -> str:
+    """A file name as a reader would title it: "geometry-toolkit.md" ->
+    "Geometry toolkit", "Beginning_and_Intermediate_Algebra.pdf" ->
+    "Beginning and Intermediate Algebra"."""
+    stem = re.sub(r"\.(md|pdf|txt|html?|epub|docx?)$", "", name.rsplit("/", 1)[-1], flags=re.I)
+    stem = re.sub(r"\d{6,}", " ", stem)  # dates and ids: "szprecalculus07042013"
+    stem = re.sub(r"[_\-]+", " ", stem)
+    stem = re.sub(r"\s+", " ", stem).strip()
+    if not stem:
+        return ""
+    return stem if any(c.isupper() for c in stem[1:]) else stem[0].upper() + stem[1:]
 
 
 _library: Optional[LibraryService] = None

@@ -36,6 +36,9 @@ class _FakeLibrary:
     def context_for(self, query, k=3, max_chars=1800, max_distance=0.55, reserved=1):
         return self._context
 
+    def ground(self, query, k=3, max_chars=1800, max_distance=0.55, reserved=1):
+        return self._context, ([{"title": "Geometry toolkit", "page": 3}] if self._context else [])
+
     def search(self, query, k=4, where=None):
         return [{"distance": 0.1} for _ in range(self._hits)]
 

@@ -19,6 +19,8 @@ export interface TutorMeta {
   topic_id: string;
   learner_level: string;
   library_grounded: boolean;
+  /** Library material the answer drew on, titled for a reader. */
+  sources?: { title: string; page?: number | null }[];
 }
 
 /**

@@ -86,7 +86,7 @@ def _ground(topic: str, extra_query: str, stype: str) -> Dict[str, Any]:
 
     library = get_library()
     query = f"{topic} {extra_query}".strip()
-    library_context = library.context_for(query, k=2, max_chars=1200)
+    library_context, sources = library.ground(query, k=2, max_chars=1200)
     library_hits = sum(
         1 for h in library.search(query, k=3) if (h.get("distance") if h.get("distance") is not None else 1.0) < 0.55
     )
@@ -105,6 +105,7 @@ def _ground(topic: str, extra_query: str, stype: str) -> Dict[str, Any]:
     return {
         "graph_context": graph_context,
         "library_context": library_context,
+        "sources": sources,
         "style": style,
         "style_instruction": STYLE_INSTRUCTIONS[style],
     }
@@ -388,6 +389,7 @@ class LessonService:
             "narration": narration,
             "classmate_question": str(raw.get("classmate_question") or ""),
             "classmate_answer": str(raw.get("classmate_answer") or ""),
+            "sources": g.get("sources") or [],
         }
 
     def _quiz_scene(

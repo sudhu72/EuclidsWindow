@@ -106,6 +106,7 @@ class GenerativeTutorService:
         history: Optional[list] = None,
         curated_hint: Optional[str] = None,
         focus: str = "",
+        sources_out: Optional[list] = None,
     ) -> str:
         """Assemble the grounding block that precedes the question.
 
@@ -138,7 +139,9 @@ class GenerativeTutorService:
         # words, or "equation" grounds it in Algebra and the graph block then
         # orders the model to stay there.
         lookup = f"{focus} {question}" if focus else question
-        library_context = get_library().context_for(lookup, k=3, max_chars=1500)
+        library_context, sources = get_library().ground(lookup, k=3, max_chars=1500)
+        if sources_out is not None:
+            sources_out.extend(sources)
         if library_context:
             context = library_context + "\n\n" + context
         graph = get_concept_graph()
@@ -154,6 +157,7 @@ class GenerativeTutorService:
         curated_hint: Optional[str] = None,
         learner_level: Optional[str] = None,
         focus: str = "",
+        sources_out: Optional[list] = None,
     ) -> list:
         """The same grounded prompt as ``answer_reasoning``, in chat form.
 
@@ -163,7 +167,7 @@ class GenerativeTutorService:
         """
         from .skills import COMPACT_SKILL, COMPACT_TEACHING
 
-        context = self.build_reasoning_context(question, history, curated_hint, focus)
+        context = self.build_reasoning_context(question, history, curated_hint, focus, sources_out)
         system = REASONING_SYSTEM_PROMPT + "\n\n" + COMPACT_TEACHING + "\n\n" + COMPACT_SKILL
         if context:
             system += "\n\n" + context

@@ -1523,3 +1523,5 @@ body {
 .qst-begin-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 10px 14px; background: var(--paper, #fff); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 -4px 14px rgba(0,0,0,.08); font-size: 14px; }
 .qst-begin-bar .send { margin: 0; }
 .qst-again { font-size: 13px; font-weight: 600; color: var(--accent); margin-top: 4px; }
+.based-on { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.based-on cite { font-style: italic; }

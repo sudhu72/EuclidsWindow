@@ -13,6 +13,7 @@ export interface LessonScene {
   narration?: string | null;
   classmate_question?: string | null;
   classmate_answer?: string | null;
+  sources?: { title: string; page?: number | null }[];
   question?: string | null;
   choices?: string[] | null;
   correct_index?: number | null;

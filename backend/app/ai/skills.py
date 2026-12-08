@@ -23,8 +23,9 @@ COMPACT_SKILL = (
     "- If you cannot support an answer with a computation or a source given "
     "to you, say 'I don't know' and what would be needed to know — never "
     "invent facts, names, or formulas.\n"
-    "- When reference excerpts are provided, ground your answer in them and "
-    "mention the source; do not contradict them.\n"
+    "- When background reading is provided, ground your answer in it and do "
+    "not contradict it, but teach it in your own words: never name files, "
+    "documents, pages or 'the source' (the app lists sources itself).\n"
     "- Lead with the answer, then the reasoning, then any caveats."
 )
 
