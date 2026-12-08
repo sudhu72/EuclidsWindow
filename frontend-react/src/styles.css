@@ -1572,3 +1572,14 @@ body {
 .lesson-writing { margin: 0 0 8px; }
 .learn-modes { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
 .lesson-bar a.btn-ghost { text-decoration: none; display: inline-flex; align-items: center; }
+/* Today: a starter map and the day's bridge */
+.starter-map .set-hint { margin-top: 0; }
+.starter-row { display: grid; grid-template-columns: 190px 1fr; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px dashed var(--line); }
+.starter-branch { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 14px; padding-top: 4px; }
+.starter-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.starter-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+.daily-bridge { margin-top: 18px; padding: 12px 16px; border-left: 4px solid #b45309; background: #fff7ed; border-radius: 6px; }
+.daily-bridge h4 { margin: 0 0 4px; }
+.daily-bridge p { margin: 4px 0; }
+@media (max-width: 560px) { .starter-row { grid-template-columns: 1fr; } }
+.starter-map .set-hint, .daily-bridge .set-hint { margin: 0 0 8px; }

@@ -1,0 +1,80 @@
+import { useEffect, useState } from "react";
+import Markdown from "./Markdown";
+import { BRANCH_COLORS, type Bridge } from "./branches";
+
+// A first map for a learner with nothing on it yet: the branches, a couple of
+// ideas to start each with, chosen for the level. Picking one opens a lesson.
+const STARTERS: Record<string, [string, string[]][]> = {
+  kids: [
+    ["Arithmetic", ["Why does multiplying make things bigger?", "What are fractions, really?"]],
+    ["Geometry", ["Why do triangles make strong shapes?", "What is symmetry?"]],
+    ["Number Theory", ["What makes prime numbers special?", "Why is zero important?"]],
+    ["Probability & Statistics", ["What does a chance of 1 in 6 mean?", "What is an average?"]],
+  ],
+  default: [
+    ["Algebra", ["Why is a negative times a negative positive?", "Quadratic equations"]],
+    ["Geometry", ["What is the Pythagorean theorem, really?", "Why is the area of a circle πr²?"]],
+    ["Trigonometry", ["Where do sine and cosine come from?"]],
+    ["Calculus", ["What does a derivative actually measure?", "What does an integral add up?"]],
+    ["Probability & Statistics", ["The Monty Hall problem", "What is a probability, really?"]],
+    ["Number Theory", ["What makes prime numbers special?", "How does modular arithmetic power cryptography?"]],
+    ["Linear Algebra", ["Why does a determinant measure area?"]],
+  ],
+};
+
+export function StarterMap({ level, onPick }: { level: string; onPick: (topic: string) => void }) {
+  const rows = STARTERS[level] ?? STARTERS.default;
+  return (
+    <div className="starter-map">
+      <p className="set-hint">
+        Nothing on your map yet. Mathematics has a few big branches; pick any idea to start, and lessons, quizzes and
+        practice will fill this in.
+      </p>
+      {rows.map(([branch, ideas]) => (
+        <div key={branch} className="starter-row">
+          <span className="starter-branch">
+            <span className="starter-dot" style={{ background: BRANCH_COLORS[branch] }} aria-hidden="true" />
+            {branch}
+          </span>
+          <span className="starter-ideas">
+            {ideas.map((t) => (
+              <button key={t} className="chip" onClick={() => onPick(t)}>{t}</button>
+            ))}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One bridge a day (the same all day, a different one tomorrow). */
+export function DailyBridge({ onLearn }: { onLearn: (question: string) => void }) {
+  const [b, setB] = useState<Bridge | null>(null);
+  useEffect(() => {
+    fetch("/api/graph/bridges")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((all: Bridge[]) => {
+        if (!all.length) return;
+        const day = Math.floor(Date.now() / 86_400_000);
+        setB(all[day % all.length]);
+      })
+      .catch(() => {});
+  }, []);
+  if (!b) return null;
+  return (
+    <section className="daily-bridge" aria-labelledby="bridge-h">
+      <h4 id="bridge-h">🌉 Today&rsquo;s bridge: {b.title}</h4>
+      <p className="set-hint">
+        {b.branches.map((br, i) => (
+          <span key={br}>
+            {i > 0 && " ↔ "}
+            <span className="starter-dot" style={{ background: BRANCH_COLORS[br] ?? "#bab0ac" }} aria-hidden="true" /> {br}
+          </span>
+        ))}
+      </p>
+      <p>{b.idea}</p>
+      <Markdown>{`$$${b.example}$$`}</Markdown>
+      <button className="btn" onClick={() => onLearn(b.ask)}>Learn this bridge →</button>
+    </section>
+  );
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Markdown from "./Markdown";
-import type { Bridge } from "./ConceptGraph";
+import type { Bridge } from "./branches";
 import type { View } from "./crossViews";
 
 let cache: Promise<Record<string, Bridge>> | null = null;

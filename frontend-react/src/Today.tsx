@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DailyBridge, StarterMap } from "./StarterMap";
 import { ClassWork } from "./Classes";
 import { fetchToday, type Step, type Today as TodayData } from "./learningApi";
 import { LEVELS, useLevel } from "./level";
@@ -137,10 +138,7 @@ export default function Today({ onStep, onPractice }: { onStep: (step: Step) => 
           <section className="today-map">
             <h4>What you know</h4>
             {checked.length === 0 && unchecked.length === 0 && noted.length === 0 ? (
-              <p className="set-hint">
-                Nothing yet. Lessons, their quizzes, &ldquo;Check what I know&rdquo;, practice problems and card
-                reviews all add to this map.
-              </p>
+              <StarterMap level={level} onPick={(t) => onStep({ kind: "start", title: t, detail: "", tab: "learn", topic: t })} />
             ) : (
               <>
                 {checked.map((c) => (
@@ -169,6 +167,7 @@ export default function Today({ onStep, onPractice }: { onStep: (step: Step) => 
             )}
           </section>
         )}
+        {data && <DailyBridge onLearn={(q) => onStep({ kind: "start", title: q, detail: "", tab: "learn", topic: q })} />}
       </div>
     </div>
   );
