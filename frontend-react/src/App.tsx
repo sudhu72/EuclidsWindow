@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import AccessDock from "./AccessDock";
 import Lesson from "./Lesson";
 import Discover from "./Discover";
 import Practice from "./Practice";
@@ -285,6 +286,7 @@ export default function App() {
         </nav>
       </header>
       <TutorStatus />
+      <AccessDock />
       <main className="main">
         {(practiceOpened || tab === "practice") && (
           <div className="tab-keepalive" hidden={tab !== "practice"}>

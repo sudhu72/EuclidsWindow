@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { voice } from "./voice";
+import { accessProfile, onAccessChange } from "./access";
 
 /** What a key does: insert LaTeX at the cursor, run an editor command, or a writer action. */
 export type KeyAction =
@@ -81,7 +82,12 @@ export default function Keypad({ level, onKey, active = true }: {
   active?: boolean;
 }) {
   const rows = keyRows(level);
-  const [mode, setMode] = useState<ScanMode>(() => (localStorage.getItem("ew.scan") as ScanMode) || "off");
+  // With app-wide switch scanning on, the whole page (keypad rows included)
+  // is scanned by ./scan; the keypad's own scanner stands down.
+  const [global, setGlobal] = useState(() => accessProfile().scan !== "off");
+  useEffect(() => onAccessChange((p) => setGlobal(p.scan !== "off")), []);
+  const [ownMode, setMode] = useState<ScanMode>(() => (localStorage.getItem("ew.scan") as ScanMode) || "off");
+  const mode: ScanMode = global ? "off" : ownMode;
   const [speed, setSpeed] = useState(() => Number(localStorage.getItem("ew.scanSpeed")) || 1500);
   const [speakScan, setSpeakScan] = useState(() => localStorage.getItem("ew.scanSpeak") === "1");
   const [phase, setPhase] = useState<"row" | "key">("row");
@@ -91,11 +97,11 @@ export default function Keypad({ level, onKey, active = true }: {
 
   useEffect(() => {
     try {
-      localStorage.setItem("ew.scan", mode);
+      localStorage.setItem("ew.scan", ownMode);
       localStorage.setItem("ew.scanSpeed", String(speed));
       localStorage.setItem("ew.scanSpeak", speakScan ? "1" : "0");
     } catch { /* preferences just won't persist */ }
-  }, [mode, speed, speakScan]);
+  }, [ownMode, speed, speakScan]);
 
   const say = useCallback((text: string) => {
     if (speakScan) { voice.cancel(); void voice.speak(text); }
@@ -162,10 +168,13 @@ export default function Keypad({ level, onKey, active = true }: {
 
   return (
     <div className="keypad" aria-label="Maths keypad">
+      {global ? (
+        <p className="keypad-scan set-hint">Switch scanning is on for the whole app (Settings), keypad included.</p>
+      ) : (
       <div className="keypad-scan">
         <label>
           Switch scanning{" "}
-          <select value={mode} onChange={(e) => setMode(e.target.value as ScanMode)} aria-label="Switch scanning">
+          <select value={ownMode} onChange={(e) => setMode(e.target.value as ScanMode)} aria-label="Switch scanning">
             <option value="off">Off</option>
             <option value="auto">One switch (auto scan)</option>
             <option value="step">Two switches (Space moves, Enter picks)</option>
@@ -188,6 +197,7 @@ export default function Keypad({ level, onKey, active = true }: {
           </label>
         )}
       </div>
+      )}
       {rows.map((keys, r) => (
         <div key={r} className={`keypad-row ${mode !== "off" && phase === "row" && r === row ? "scan-on" : ""}`} role="group" aria-label={`Row ${r + 1}`}>
           {keys.map((key, c) => (

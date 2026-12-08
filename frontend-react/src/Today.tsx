@@ -28,6 +28,10 @@ function Welcome({ onStep }: { onStep: (step: Step) => void }) {
         Set your level above, then pick an idea. Everything you do here (lessons, practice, saved cards) builds a
         map of what you know, and this page turns it into your next step each day.
       </p>
+      <p className="set-hint">
+        ♿ Use your voice, switches or eye gaze instead of a mouse or pen?{" "}
+        <a href="#settings">Choose how you use the app</a>, and every page follows.
+      </p>
       <div className="ask-row">
         <input
           value={topic}

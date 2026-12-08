@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { accessProfile, onAccessChange, setAccessProfile, setWay, waysOn, WAYS, type ScanMode } from "./access";
 import TuningPanel from "./TuningPanel";
 import { useAuth } from "./auth";
 import { dwellEnabled, setDwell } from "./dwell";
@@ -516,6 +517,9 @@ function GuestProfile() {
 /** Per-browser access settings: dwell to click, and the read-aloud voice. */
 function AccessSettings() {
   const [dwell, setDwellState] = useState(dwellEnabled);
+  const [ways, setWays] = useState(() => waysOn());
+  const [prof, setProf] = useState(accessProfile);
+  useEffect(() => onAccessChange((p) => { setProf(p); setWays(waysOn(p)); setDwellState(dwellEnabled()); }), []);
   const [read, setRead] = useState(() => voice.readPrefs());
   const [voices, setVoices] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -532,6 +536,40 @@ function AccessSettings() {
   return (
     <section className="set-group" aria-labelledby="access-h">
       <h4 id="access-h">Accessibility</h4>
+      <fieldset className="access-ways">
+        <legend>How I use the app <em>(pick any; each turns on the right tools on every page)</em></legend>
+        {WAYS.map((w) => (
+          <label key={w.id} className="set-check">
+            <input type="checkbox" checked={ways.has(w.id)} onChange={(e) => setWay(w.id, e.target.checked)} />
+            <span>{w.label}<em> {w.hint}</em></span>
+          </label>
+        ))}
+      </fieldset>
+      {prof.scan !== "off" && (
+        <p className="access-row">
+          <label>
+            Switches{" "}
+            <select value={prof.scan} onChange={(e) => setAccessProfile({ scan: e.target.value as ScanMode })} aria-label="Switch scanning">
+              <option value="auto">One switch (the highlight moves by itself)</option>
+              <option value="step">Two switches (Space moves, Enter picks)</option>
+            </select>
+          </label>
+          {prof.scan === "auto" && (
+            <label>
+              Speed{" "}
+              <select value={prof.scanSpeed} onChange={(e) => setAccessProfile({ scanSpeed: Number(e.target.value) })} aria-label="Scanning speed">
+                <option value={800}>Fast</option>
+                <option value={1500}>Medium</option>
+                <option value={2500}>Slow</option>
+                <option value={4000}>Very slow</option>
+              </select>
+            </label>
+          )}
+          <label className="keypad-check">
+            <input type="checkbox" checked={prof.scanSpeak} onChange={(e) => setAccessProfile({ scanSpeak: e.target.checked })} /> Speak while scanning
+          </label>
+        </p>
+      )}
       <label className="set-check">
         <input type="checkbox" checked={dwell.on} onChange={(e) => saveDwell(e.target.checked, dwell.ms)} />
         <span>
