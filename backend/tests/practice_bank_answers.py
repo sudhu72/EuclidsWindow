@@ -77,3 +77,57 @@ R["n-inverse"] = pow(7, -1, 26)
 R["n-totient"] = sp.totient(100)
 R["n-diophantine"] = sum(1 for yy in range(1, 10) if (47-5*yy) > 0 and (47-5*yy) % 3 == 0)
 R["n-factor"] = max(sp.primefactors(221))
+# logic (truth-table counts; the rest are judged by the tutor and checked as text)
+from itertools import product as _prod
+R["lg-rows"] = 2**4
+R["lg-models"] = sum(1 for P, Q, Rr in _prod([0, 1], repeat=3) if P and (Q or Rr))
+R["lg-taut"] = "yes" if all(((not P) or Q) or ((not Q) or P) for P, Q in _prod([0, 1], repeat=2)) else "no"
+R["lg-valid"] = "invalid"
+R["lg-order"] = "second-order"
+R["lg-order2"] = "first-order"
+R["lg-translate"] = "∀x (Student(x) → ∃y (Teacher(y) ∧ Admires(x, y)))"
+R["lg-nodog"] = "∀x (Dog(x) → ¬Cat(x))"
+R["lg-negate"] = "∃x ∀y ¬(x < y)"
+R["lg-contra"] = "If the ground is not wet, it did not rain."
+# discrete mathematics
+R["d-subsets"] = 2**5
+R["d-pigeon"] = 12 + 1
+R["d-k6"] = comb(6, 2)
+R["d-tree"] = 10 - 1
+R["d-degree"] = 2*7
+R["d-level"] = math.factorial(5)//(math.factorial(2)*math.factorial(2))
+R["d-sum"] = sum(range(1, 101))
+R["d-binom"] = comb(7, 3)
+R["d-derange"] = sum((-1)**k*math.factorial(4)//math.factorial(k) for k in range(5))
+fib = [1, 1]
+while len(fib) < 10: fib.append(fib[-1]+fib[-2])
+R["d-fib"] = fib[9]
+R["d-union"] = 20+15-6
+R["d-paths"] = comb(6, 3)
+# linear algebra
+M = sp.Matrix
+R["m-det2"] = M([[3, 1], [4, 2]]).det()
+R["m-det3"] = M([[1, 2, 3], [0, 1, 4], [5, 6, 0]]).det()
+R["m-product"] = (M([[1, 2], [3, 4]])*M([[0, 1], [1, 0]]))[0, 0]
+R["m-inverse"] = M([[2, 1], [5, 3]]).inv()[0, 1]
+R["m-eigen"] = max(M([[2, 1], [1, 2]]).eigenvals())
+R["m-dot"] = M([1, 2, 3]).dot(M([4, -5, 6]))
+R["m-length"] = M([2, -3, 6]).norm()
+R["m-angle"] = sp.deg(sp.acos(M([1, 0]).dot(M([1, 1]))/(M([1, 0]).norm()*M([1, 1]).norm())))
+R["m-cross"] = M([1, 2, 3]).cross(M([4, 5, 6])).norm()
+R["m-area"] = abs(M([[3, 1], [1, 2]]).det())
+R["m-solve"] = M([[1, 2], [3, 4]]).LUsolve(M([5, 6]))[0]
+R["m-rank"] = M([[1, 2], [2, 4]]).rank()
+R["m-proj"] = M([3, 4]).dot(M([1, 0]))/M([1, 0]).norm()
+# complex numbers
+I = sp.I
+R["z-mul"] = sp.expand((2+3*I)*(1-I))
+R["z-mod"] = abs(3-4*I)
+R["z-div"] = sp.simplify((1+I)/(1-I))
+R["z-power"] = sp.expand((1+I)**4)
+R["z-arg"] = sp.deg(sp.arg(-1+I))
+R["z-roots"] = len(sp.roots(sp.Symbol("w")**3-8))
+R["z-unity"] = sp.simplify(sum(sp.exp(2*sp.pi*I*k/5) for k in range(5)))
+R["z-polar"] = sp.expand(2*(sp.cos(sp.pi/3)+I*sp.sin(sp.pi/3)))
+R["z-conj"] = sp.expand((3+2*I)*(3-2*I))
+R["z-euler"] = sp.exp(I*sp.pi)

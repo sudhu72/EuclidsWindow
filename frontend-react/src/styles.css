@@ -1628,3 +1628,7 @@ button.euc-chip.prop { cursor: pointer; border-color: #93c5fd; background: #eff6
 .proof-badge.valid { background: #dcfce7; color: #166534; } .proof-badge.gap { background: #fef9c3; color: #854d0e; }
 .proof-badge.invalid { background: #fee2e2; color: #991b1b; } .proof-badge.unchecked { background: #f5f5f4; color: #57534e; }
 .proof-step.invalid .proof-row > input:first-child { border-color: #fca5a5; } .proof-step.valid .proof-row > input:first-child { border-color: #86efac; }
+.logic-stop { border-top: 1px solid var(--line); padding: 10px 0; }
+.logic-stop h4 { margin: 4px 0; }
+.logic-stop table { border-collapse: collapse; font-size: 14px; margin: 6px 0; }
+.logic-stop th, .logic-stop td { border: 1px solid var(--line); padding: 4px 10px; }

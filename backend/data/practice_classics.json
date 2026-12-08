@@ -531,6 +531,331 @@
     "VII.31"
    ],
    "plan_hint": "Name the proposition, postulate or common notion that bridges Have to Want (e.g. Elements I.32)."
+  },
+  {
+   "key": "lg-rows",
+   "subject": "Logic (truth tables)",
+   "text": "How many rows does a full truth table have for a formula with four propositional variables $P, Q, R, S$?",
+   "answer": "16",
+   "solution": "Each variable is true or false independently: $2^4 = 16$ rows.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "lg-models",
+   "subject": "Logic (truth tables)",
+   "text": "How many of the eight truth assignments to $P, Q, R$ make $P \\land (Q \\lor R)$ true?",
+   "answer": "3",
+   "solution": "$P$ must be true (4 rows left), and $Q \\lor R$ is false only when both are false: $4 - 1 = 3$.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "lg-taut",
+   "subject": "Logic (tautologies)",
+   "text": "Is $(P \\to Q) \\lor (Q \\to P)$ a tautology (true under every assignment)? Answer yes or no.",
+   "answer": "yes",
+   "solution": "If $Q$ is true, $P \\to Q$ is true; if $Q$ is false, $Q \\to P$ is true. Either way the disjunction holds: yes.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "lg-valid",
+   "subject": "Logic (validity)",
+   "text": "Is this argument valid or invalid? 'All cats are mammals. Tom is a mammal. Therefore Tom is a cat.'",
+   "answer": "invalid",
+   "solution": "Affirming the consequent: the premises can be true while the conclusion is false (Tom could be a dog). A countermodel shows invalidity.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "lg-order",
+   "subject": "Logic (first- vs second-order)",
+   "text": "Is the statement 'there is a property that $a$ has and $b$ lacks', $\\exists X\\,(X(a) \\land \\lnot X(b))$, first-order or second-order?",
+   "answer": "second-order",
+   "solution": "It quantifies over properties ($\\exists X$), not just objects, so it is second-order.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "lg-order2",
+   "subject": "Logic (first- vs second-order)",
+   "text": "Is 'every number has a successor', $\\forall x\\,\\exists y\\, S(x, y)$, first-order or second-order?",
+   "answer": "first-order",
+   "solution": "Its quantifiers range only over objects (numbers), so it is first-order.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "lg-translate",
+   "subject": "Logic (translation into first-order logic)",
+   "text": "Translate into first-order logic, using $\\mathrm{Student}(x)$, $\\mathrm{Teacher}(y)$ and $\\mathrm{Admires}(x, y)$: 'Every student admires some teacher.'",
+   "answer": "∀x (Student(x) → ∃y (Teacher(y) ∧ Admires(x, y)))",
+   "solution": "'Every student' is $\\forall x\\,(\\mathrm{Student}(x) \\to \\dots)$; 'some teacher' is $\\exists y\\,(\\mathrm{Teacher}(y) \\land \\dots)$, inside it, because each student may admire a different teacher.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "lg-nodog",
+   "subject": "Logic (translation into first-order logic)",
+   "text": "Translate into first-order logic, using $\\mathrm{Dog}(x)$ and $\\mathrm{Cat}(x)$: 'No dog is a cat.'",
+   "answer": "∀x (Dog(x) → ¬Cat(x))",
+   "solution": "'No A is B' means every A is not B: $\\forall x\\,(\\mathrm{Dog}(x) \\to \\lnot \\mathrm{Cat}(x))$, equivalently $\\lnot\\exists x\\,(\\mathrm{Dog}(x) \\land \\mathrm{Cat}(x))$.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "lg-negate",
+   "subject": "Logic (negating quantifiers)",
+   "text": "Write the negation of $\\forall x\\,\\exists y\\,(x < y)$ with the negation moved all the way inside.",
+   "answer": "∃x ∀y ¬(x < y)",
+   "solution": "$\\lnot\\forall x\\,\\exists y\\, \\varphi \\equiv \\exists x\\,\\lnot\\exists y\\,\\varphi \\equiv \\exists x\\,\\forall y\\,\\lnot\\varphi$: $\\exists x\\,\\forall y\\,(x \\ge y)$, 'there is a largest number'.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "lg-contra",
+   "subject": "Logic (contrapositive)",
+   "text": "Write the contrapositive of 'If it rains, the ground is wet.'",
+   "answer": "If the ground is not wet, it did not rain.",
+   "solution": "The contrapositive of $P \\to Q$ is $\\lnot Q \\to \\lnot P$, and it is logically equivalent to the original.",
+   "plan_hint": "Which logical structure or rule turns what you have into what you want? (truth table, a quantifier rule, contrapositive…)"
+  },
+  {
+   "key": "d-subsets",
+   "subject": "Discrete maths (sets)",
+   "text": "How many subsets does a set with 5 elements have (including the empty set and the set itself)?",
+   "answer": "32",
+   "solution": "Each element is in or out: $2^5 = 32$."
+  },
+  {
+   "key": "d-pigeon",
+   "subject": "Discrete maths (pigeonhole principle)",
+   "text": "How many people must be in a room to guarantee that at least two were born in the same month?",
+   "answer": "13",
+   "solution": "12 months are the pigeonholes; with 12 people all could differ, so 13 forces a repeat."
+  },
+  {
+   "key": "d-k6",
+   "subject": "Discrete maths (graph theory)",
+   "text": "How many edges does the complete graph $K_6$ have?",
+   "answer": "15",
+   "solution": "Each pair of the 6 vertices is joined: $\\binom{6}{2} = 15$."
+  },
+  {
+   "key": "d-tree",
+   "subject": "Discrete maths (trees)",
+   "text": "A tree has 10 vertices. How many edges does it have?",
+   "answer": "9",
+   "solution": "Every tree on $n$ vertices has $n - 1$ edges: 9."
+  },
+  {
+   "key": "d-degree",
+   "subject": "Discrete maths (the handshake lemma)",
+   "text": "A graph has 7 edges. What is the sum of the degrees of its vertices?",
+   "answer": "14",
+   "solution": "Each edge adds 1 to the degree of each of its two ends: $2 \\times 7 = 14$."
+  },
+  {
+   "key": "d-level",
+   "subject": "Discrete maths (permutations)",
+   "text": "How many different arrangements are there of the letters of LEVEL?",
+   "answer": "30",
+   "solution": "5 letters with L and E each twice: $\\frac{5!}{2!\\,2!} = 30$."
+  },
+  {
+   "key": "d-sum",
+   "subject": "Discrete maths (induction and sums)",
+   "text": "What is $1 + 2 + 3 + \\dots + 100$?",
+   "answer": "5050",
+   "solution": "Pair the ends: 50 pairs each summing to 101, or $\\frac{n(n+1)}{2} = 5050$ (provable by induction)."
+  },
+  {
+   "key": "d-binom",
+   "subject": "Discrete maths (binomial theorem)",
+   "text": "What is the coefficient of $x^3$ in $(1 + x)^7$?",
+   "answer": "35",
+   "solution": "$\\binom{7}{3} = 35$."
+  },
+  {
+   "key": "d-derange",
+   "subject": "Discrete maths (derangements)",
+   "text": "Four letters are put into four addressed envelopes at random so that no letter is in its own envelope. How many such arrangements (derangements) are there?",
+   "answer": "9",
+   "solution": "$D_4 = 4!\\left(1 - 1 + \\frac{1}{2} - \\frac16 + \\frac{1}{24}\\right) = 9$."
+  },
+  {
+   "key": "d-fib",
+   "subject": "Discrete maths (recurrences)",
+   "text": "The Fibonacci numbers start $F_1 = F_2 = 1$ with $F_{n} = F_{n-1} + F_{n-2}$. What is $F_{10}$?",
+   "answer": "55",
+   "solution": "1, 1, 2, 3, 5, 8, 13, 21, 34, 55."
+  },
+  {
+   "key": "d-union",
+   "subject": "Discrete maths (inclusion-exclusion)",
+   "text": "$|A| = 20$, $|B| = 15$ and $|A \\cap B| = 6$. What is $|A \\cup B|$?",
+   "answer": "29",
+   "solution": "$|A \\cup B| = |A| + |B| - |A \\cap B| = 29$."
+  },
+  {
+   "key": "d-paths",
+   "subject": "Discrete maths (counting paths)",
+   "text": "On a grid, how many shortest paths go from $(0,0)$ to $(3,3)$ moving only right or up?",
+   "answer": "20",
+   "solution": "Choose which 3 of the 6 moves are 'right': $\\binom{6}{3} = 20$."
+  },
+  {
+   "key": "m-det2",
+   "subject": "Linear algebra (determinants)",
+   "text": "Find $\\det\\begin{pmatrix}3 & 1\\\\ 4 & 2\\end{pmatrix}$.",
+   "answer": "2",
+   "solution": "$ad - bc = 3\\cdot2 - 1\\cdot4 = 2$."
+  },
+  {
+   "key": "m-det3",
+   "subject": "Linear algebra (determinants)",
+   "text": "Find $\\det\\begin{pmatrix}1 & 2 & 3\\\\ 0 & 1 & 4\\\\ 5 & 6 & 0\\end{pmatrix}$.",
+   "answer": "1",
+   "solution": "Expand along the first row: $1(0-24) - 2(0-20) + 3(0-5) = -24 + 40 - 15 = 1$."
+  },
+  {
+   "key": "m-product",
+   "subject": "Linear algebra (matrix multiplication)",
+   "text": "Let $C = \\begin{pmatrix}1 & 2\\\\ 3 & 4\\end{pmatrix}\\begin{pmatrix}0 & 1\\\\ 1 & 0\\end{pmatrix}$. What is the top-left entry of $C$?",
+   "answer": "2",
+   "solution": "Row 1 of the first times column 1 of the second: $1\\cdot0 + 2\\cdot1 = 2$. (The product swaps the columns.)"
+  },
+  {
+   "key": "m-inverse",
+   "subject": "Linear algebra (inverses)",
+   "text": "Find the top-right entry of the inverse of $\\begin{pmatrix}2 & 1\\\\ 5 & 3\\end{pmatrix}$.",
+   "answer": "-1",
+   "solution": "$\\det = 6 - 5 = 1$, so the inverse is $\\begin{pmatrix}3 & -1\\\\ -5 & 2\\end{pmatrix}$: top-right $-1$."
+  },
+  {
+   "key": "m-eigen",
+   "subject": "Linear algebra (eigenvalues)",
+   "text": "What is the larger eigenvalue of $\\begin{pmatrix}2 & 1\\\\ 1 & 2\\end{pmatrix}$?",
+   "answer": "3",
+   "solution": "$\\det(A - \\lambda I) = (2-\\lambda)^2 - 1 = 0$ gives $\\lambda = 1, 3$; eigenvector for 3 is $(1, 1)$."
+  },
+  {
+   "key": "m-dot",
+   "subject": "Vectors (dot product)",
+   "text": "Find $\\mathbf u \\cdot \\mathbf v$ for $\\mathbf u = (1, 2, 3)$ and $\\mathbf v = (4, -5, 6)$.",
+   "answer": "12",
+   "solution": "$4 - 10 + 18 = 12$."
+  },
+  {
+   "key": "m-length",
+   "subject": "Vectors (length)",
+   "text": "What is the length of the vector $(2, -3, 6)$?",
+   "answer": "7",
+   "solution": "$\\sqrt{4 + 9 + 36} = \\sqrt{49} = 7$."
+  },
+  {
+   "key": "m-angle",
+   "subject": "Vectors (angles)",
+   "text": "What is the angle, in degrees, between $(1, 0)$ and $(1, 1)$?",
+   "answer": "45",
+   "solution": "$\\cos\\theta = \\frac{1}{1\\cdot\\sqrt2}$, so $\\theta = 45°$."
+  },
+  {
+   "key": "m-cross",
+   "subject": "Vectors (cross product)",
+   "text": "Find the length of $(1, 2, 3) \\times (4, 5, 6)$.",
+   "answer": "3sqrt(6)",
+   "solution": "The cross product is $(-3, 6, -3)$, of length $\\sqrt{54} = 3\\sqrt6 \\approx 7.35$, the area of the parallelogram the two vectors span."
+  },
+  {
+   "key": "m-area",
+   "subject": "Linear algebra (determinant as area)",
+   "text": "What is the area of the parallelogram spanned by $(3, 1)$ and $(1, 2)$?",
+   "answer": "5",
+   "solution": "$|\\det| = |3\\cdot2 - 1\\cdot1| = 5$."
+  },
+  {
+   "key": "m-solve",
+   "subject": "Linear algebra (systems)",
+   "text": "Solve $x + 2y = 5$, $3x + 4y = 6$. What is $x$?",
+   "answer": "-4",
+   "solution": "$\\det = 4 - 6 = -2$. Cramer: $x = \\frac{5\\cdot4 - 2\\cdot6}{-2} = -4$ (and $y = 4.5$). Check: $-4 + 9 = 5$."
+  },
+  {
+   "key": "m-rank",
+   "subject": "Linear algebra (rank)",
+   "text": "What is the rank of $\\begin{pmatrix}1 & 2\\\\ 2 & 4\\end{pmatrix}$?",
+   "answer": "1",
+   "solution": "The second row is twice the first, so only one row is independent: rank 1."
+  },
+  {
+   "key": "m-proj",
+   "subject": "Vectors (projection)",
+   "text": "What is the length of the projection of $(3, 4)$ onto the $x$-axis direction $(1, 0)$?",
+   "answer": "3",
+   "solution": "$\\frac{(3,4)\\cdot(1,0)}{|(1,0)|} = 3$."
+  },
+  {
+   "key": "z-mul",
+   "subject": "Complex numbers (multiplication)",
+   "text": "Compute $(2 + 3i)(1 - i)$ in the form $a + bi$.",
+   "answer": "5+i",
+   "solution": "$2 - 2i + 3i - 3i^2 = 2 + i + 3 = 5 + i$."
+  },
+  {
+   "key": "z-mod",
+   "subject": "Complex numbers (modulus)",
+   "text": "What is $|3 - 4i|$?",
+   "answer": "5",
+   "solution": "$\\sqrt{3^2 + 4^2} = 5$: the distance from 0 in the complex plane."
+  },
+  {
+   "key": "z-div",
+   "subject": "Complex numbers (division)",
+   "text": "Compute $\\dfrac{1 + i}{1 - i}$.",
+   "answer": "i",
+   "solution": "Multiply top and bottom by $1 + i$: $\\frac{(1+i)^2}{2} = \\frac{2i}{2} = i$."
+  },
+  {
+   "key": "z-power",
+   "subject": "Complex numbers (powers)",
+   "text": "Compute $(1 + i)^4$.",
+   "answer": "-4",
+   "solution": "$(1+i)^2 = 2i$, so $(1+i)^4 = (2i)^2 = -4$. In polar form: $(\\sqrt2)^4 = 4$ at angle $4\\cdot45° = 180°$."
+  },
+  {
+   "key": "z-arg",
+   "subject": "Complex numbers (argument)",
+   "text": "What is the argument of $-1 + i$, in degrees between $-180$ and $180$?",
+   "answer": "135",
+   "solution": "It lies in the second quadrant on the line $y = -x$: $135°$."
+  },
+  {
+   "key": "z-roots",
+   "subject": "Complex numbers (roots)",
+   "text": "How many distinct complex numbers $w$ satisfy $w^3 = 8$?",
+   "answer": "3",
+   "solution": "A degree-3 polynomial has 3 roots: $2$ and $2(\\cos120° \\pm i\\sin120°) = -1 \\pm \\sqrt3 i$, evenly spaced on a circle of radius 2."
+  },
+  {
+   "key": "z-unity",
+   "subject": "Complex numbers (roots of unity)",
+   "text": "What is the sum of the five fifth roots of unity?",
+   "answer": "0",
+   "solution": "They are the vertices of a regular pentagon centred at 0, so they balance: the sum is 0 (it is minus the $w^4$ coefficient of $w^5 - 1$)."
+  },
+  {
+   "key": "z-polar",
+   "subject": "Complex numbers (polar form)",
+   "text": "Write $2(\\cos 60° + i\\sin 60°)$ in the form $a + bi$.",
+   "answer": "1+sqrt(3)i",
+   "solution": "$2\\cdot\\frac12 + 2\\cdot\\frac{\\sqrt3}{2}i = 1 + \\sqrt3 i$."
+  },
+  {
+   "key": "z-conj",
+   "subject": "Complex numbers (conjugates)",
+   "text": "For $z = 3 + 2i$, compute $z\\bar z$.",
+   "answer": "13",
+   "solution": "$(3 + 2i)(3 - 2i) = 9 + 4 = 13 = |z|^2$."
+  },
+  {
+   "key": "z-euler",
+   "subject": "Complex numbers (Euler's formula)",
+   "text": "What is $e^{i\\pi}$?",
+   "answer": "-1",
+   "solution": "Euler's formula: $e^{i\\theta} = \\cos\\theta + i\\sin\\theta$, and at $\\theta = \\pi$ that is $-1$."
   }
  ]
 }

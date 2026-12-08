@@ -12,13 +12,14 @@ const STARTERS: Record<string, [string, string[]][]> = {
     ["Probability & Statistics", ["What does a chance of 1 in 6 mean?", "What is an average?"]],
   ],
   default: [
-    ["Algebra", ["Why is a negative times a negative positive?", "Quadratic equations"]],
+    ["Algebra", ["Why is a negative times a negative positive?", "Quadratic equations", "What does multiplying by i do to a number?"]],
     ["Geometry", ["What is the Pythagorean theorem, really?", "Why do a triangle's angles add to 180°?", "How did Euclid build geometry from five postulates?"]],
     ["Trigonometry", ["Where do sine and cosine come from?"]],
     ["Calculus", ["What does a derivative actually measure?", "What does an integral add up?"]],
     ["Probability & Statistics", ["The Monty Hall problem", "What does a standard deviation measure?", "What does a p-value really mean?"]],
     ["Number Theory", ["Why are there infinitely many primes?", "How does the Euclidean algorithm find a GCD?", "How does modular arithmetic power cryptography?"]],
-    ["Linear Algebra", ["Why does a determinant measure area?"]],
+    ["Linear Algebra", ["Why does a determinant measure area?", "What does a matrix do to the plane?", "What does the dot product measure?"]],
+    ["Discrete Math", ["What is first-order logic?", "Why can't first-order logic pin down the natural numbers?", "How does proof by induction work?", "What is the pigeonhole principle?"]],
   ],
 };
 

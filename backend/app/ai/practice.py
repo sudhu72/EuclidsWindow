@@ -56,6 +56,16 @@ NUMINA_SUBJECTS = {
     "probability": ("Probability", "\"problem\" ILIKE '%probability%' AND \"problem_type\" != 'Geometry'"),
     "numina_geometry": ("Geometry", "\"problem_type\"='Geometry'"),
     "numina_number_theory": ("Number Theory", "\"problem_type\"='Number Theory'"),
+    "discrete": ("Discrete Maths", "\"problem_type\"='Combinatorics' AND \"problem\" ILIKE '%graph%'"
+                 " OR \"problem_type\"='Combinatorics' AND \"problem\" ILIKE '%subset%'"
+                 " OR \"problem_type\"='Combinatorics' AND \"problem\" ILIKE '%how many ways%'"
+                 " OR \"problem_type\"='Combinatorics' AND \"problem\" ILIKE '%sequence%'"),
+    "logic_puzzles": ("Logic", "\"problem_type\"='Logic and Puzzles'"),
+    "linear_algebra": ("Linear Algebra", "(\"problem\" ILIKE '%matrix%' OR \"problem\" ILIKE '%matrices%' OR "
+                       "\"problem\" ILIKE '%determinant%' OR \"problem\" ILIKE '%eigen%' OR \"problem\" ILIKE '%vectors%')"
+                       " AND \"problem_type\" != 'Geometry'"),
+    "complex_numbers": ("Complex Numbers", "(\"problem\" ILIKE '%complex number%' OR \"problem\" ILIKE '%imaginary unit%' OR "
+                        "\"problem\" ILIKE '%complex plane%')"),
     "statistics": ("Statistics", "(" + " OR ".join(f"\"problem\" ILIKE '%{t}%'" for t in _STATS_TERMS) + ")"
                    " AND \"problem_type\" != 'Geometry' AND \"problem_type\" != 'Calculus'"),
 }
@@ -86,7 +96,12 @@ SOURCES = {
     "lib_statistics": "Statistics from your library",
     "lib_geometry": "Geometry from your library",
     "lib_number_theory": "Number theory from your library",
+    "lib_logic": "Logic from your library",
+    "lib_discrete": "Discrete maths from your library",
+    "lib_linear_algebra": "Linear algebra from your library",
+    "lib_complex": "Complex numbers from your library",
     "euclid": "Geometry & number theory, the Euclid way",
+    "logic_basics": "Logic basics: truth tables, translation, quantifiers",
     "proofs": "Proofs, step by step, Euclid's way",
     "logic_proofs": "Logic proofs: propositional, first- and second-order",
     "classic": "Classic examples (offline)",
@@ -182,7 +197,9 @@ _load_bank()
 _OFFLINE_FOR = {"calculus": "c-", "probability": "p-", "counting_and_probability": "p-", "statistics": "s-",
                 "geometry": "g-", "numina_geometry": "g-", "number_theory": "n-", "numina_number_theory": "n-",
                 "lib_calculus": "c-", "lib_probability": "p-", "lib_statistics": "s-", "lib_geometry": "g-",
-                "lib_number_theory": "n-"}
+                "lib_number_theory": "n-", "logic_puzzles": "lg-", "lib_logic": "lg-", "discrete": "d-",
+                "lib_discrete": "d-", "linear_algebra": "m-", "lib_linear_algebra": "m-", "complex_numbers": "z-",
+                "lib_complex": "z-"}
 
 
 # --------------------------------------------------------------------------
@@ -256,7 +273,8 @@ def _math_problem(subject: str, split: str, row_idx: int, row: dict) -> Dict[str
     }
 
 
-_HEADER = re.compile(r"^[^.?!$]{0,60}?\bProblem\s+\d+[.:]?\s+", re.I)  # "XLVIII OM - II - Problem 5"
+_HEADER = re.compile(r"^(?:#+\s*(?:Problem Statement|Task(?: Condition)?(?:\s+[A-Z]?-?[\d.]+)?|Problem\s*\d*)\.?\s*"
+                     r"|[^.?!$]{0,60}?\bProblem\s+\d+[.:]?\s+)", re.I)  # "## Task B-2.2.", "XLVIII OM - II - Problem 5"
 _ASKS = re.compile(r"\?|\b(find|calculate|compute|determine|evaluate|what|how|which|show|estimate|solve|prove|is it|"
                    r"give|write|state|express|differentiate|integrate|approximate)\b|____", re.I)
 _LEADING_NUMBER = re.compile(r"^\s*(?:#+\s*)?(?:(?:Example|Problem|Task|Exercise)\s*)?(?:\d+(?:\.\d+)*[.)]?|[IVX]+[.)])\s+(?:\([^)]{0,40}points?\)\s*)?", re.I)
@@ -268,7 +286,9 @@ def _numina_usable(row: dict) -> bool:
     text, answer = row.get("problem") or "", (row.get("answer") or "").strip()
     if not answer or len(answer) > 40 or answer.lower() in ("notfound", "proof", "none") or answer[0] in ")]:;":
         return False
-    if not re.search(r"\d|\\frac|\\sqrt|\\pi|\\infty|\be\b", answer) or ";" in answer or "\\text" in answer:
+    if not re.search(r"\d|\\frac|\\sqrt|\\pi|\\infty|\be\b|\bi\b", answer) or ";" in answer or "\\text" in answer:
+        return False
+    if "," in answer and "=" in answer:  # several values ("p=12, q=24"): not one checkable answer
         return False
     if re.search(r"\bFig(?:ure)?\b|\[asy\]|shown in the (?:figure|graph|table|diagram)|as shown|following (?:figure|graph|table)", text, re.I):
         return False
@@ -638,22 +658,25 @@ def _to_number(s: str):
     if not expr or "\\" in expr or "=" in expr or len(expr) > 120:
         return None
     try:
-        from sympy import E, log
+        from sympy import E, I, log
 
         # "e" is Euler's number and "ln" the natural log: calculus and
         # probability answers are full of e^{-2} and \ln 3.
         val = parse_expr(expr, transformations=standard_transformations + (implicit_multiplication_application,),
-                         local_dict={"e": E, "ln": log}, evaluate=True)
+                         local_dict={"e": E, "ln": log, "i": I}, evaluate=True)
         if val.free_symbols:
             return None
-        return nsimplify(val)
+        from sympy import expand
+
+        return expand(nsimplify(val))
     except Exception:  # noqa: BLE001 - not a plain value
         return None
 
 
 def _norm_text(s: str) -> str:
     s = re.sub(r"\\text\{([^}]*)\}", r"\1", s or "")
-    s = re.sub(r"[\s$\\{}]|left|right|dfrac|tfrac", "", s.lower())
+    s = re.sub(r"(?<=[a-z]{2})-(?=[a-z]{2})", " ", s.lower())  # "first-order" = "first order"; "x-y" keeps its minus
+    s = re.sub(r"[\s$\\{},;:!?]|left|right|dfrac|tfrac", "", s)
     return s.replace("frac", "").strip(".")
 
 

@@ -1168,7 +1168,6 @@
         "complex number",
         "square root of negative",
         "square root of -1",
-        "complex plane",
         "imaginary unit",
         "what is an imaginary number?",
         "what is an imaginary number",
@@ -1383,10 +1382,6 @@
         "matrices",
         "linear algebra",
         "array",
-        "matrix multiplication",
-        "determinant",
-        "inverse of a matrix",
-        "linear transformations",
         "what is a matrix?",
         "what is a matrix",
         "how do you multiply matrices?",
@@ -1397,7 +1392,6 @@
         "what is the inverse of a matrix",
         "how do matrices represent linear transformations?",
         "how do matrices represent linear transformations",
-        "determinants",
         "determinents"
       ],
       "response_text": "\ud83d\udca1 **The Core Idea**\n\nA matrix is a grid of numbers that represents a linear transformation.\n\n---\n\n\u2716\ufe0f **Matrix Multiplication**\n\nCombines transformations. Order matters: AB \u2260 BA.\n\n---\n\n\ud83d\udd0d **Determinant**\n\nThe determinant measures **volume scaling** and whether a matrix is invertible.\n\u2022 det(A) = 0 \u2192 not invertible (squashes space)\n\u2022 det(A) < 0 \u2192 flips orientation\n\n---\n\n\u21a9\ufe0f **Inverse**\n\nIf A has an inverse, then A^{-1}A = I. It \u201cundoes\u201d the transformation.\n\n---\n\n\ud83c\udfaf **Why it matters**\n\nMatrices solve systems, rotate graphics, and power neural networks.",
@@ -1421,8 +1415,6 @@
         "direction",
         "magnitude",
         "vector space",
-        "dot product",
-        "cross product",
         "vector magnitude",
         "what is a vector?",
         "what is a vector",
@@ -2864,14 +2856,9 @@
       "name": "Mathematical Logic",
       "keywords": [
         "mathematical logic",
-        "propositional logic",
-        "truth table",
         "if-then",
         "implication",
-        "proof by contradiction",
-        "mathematical induction",
         "induction",
-        "quantifiers",
         "for all",
         "there exists",
         "what is propositional logic?",
@@ -2907,7 +2894,6 @@
         "theorem",
         "lemma",
         "corollary",
-        "godel",
         "incompleteness",
         "what is an axiom in mathematics?",
         "what is an axiom in mathematics",
@@ -4859,6 +4845,314 @@
         "Hypothesis Testing",
         "Statistics",
         "Probability"
+      ]
+    },
+    {
+      "id": "propositional_logic",
+      "name": "Propositional Logic",
+      "keywords": [
+        "propositional logic",
+        "sentential logic",
+        "truth tables",
+        "truth table",
+        "connectives",
+        "tautology",
+        "logical equivalence"
+      ],
+      "related_concepts": [
+        "Mathematical Logic",
+        "First-Order Logic",
+        "Natural Deduction",
+        "Logic Puzzles & Deduction"
+      ]
+    },
+    {
+      "id": "first_order_logic",
+      "name": "First-Order Logic",
+      "keywords": [
+        "first-order logic",
+        "first order logic",
+        "predicate logic",
+        "predicate calculus",
+        "quantifiers",
+        "universal quantifier",
+        "existential quantifier"
+      ],
+      "related_concepts": [
+        "Propositional Logic",
+        "Second-Order Logic",
+        "Natural Deduction",
+        "Soundness and Completeness",
+        "Mathematical Logic",
+        "Set Theory"
+      ]
+    },
+    {
+      "id": "second_order_logic",
+      "name": "Second-Order Logic",
+      "keywords": [
+        "second-order logic",
+        "second order logic",
+        "quantifying over properties",
+        "higher-order logic",
+        "comprehension axiom",
+        "leibniz's law"
+      ],
+      "related_concepts": [
+        "First-Order Logic",
+        "G\u00f6del's Incompleteness Theorems",
+        "Mathematical Induction",
+        "Set Theory"
+      ]
+    },
+    {
+      "id": "natural_deduction",
+      "name": "Natural Deduction",
+      "keywords": [
+        "natural deduction",
+        "fitch proof",
+        "inference rules",
+        "modus ponens",
+        "modus tollens",
+        "conditional proof",
+        "reductio ad absurdum",
+        "proof by contradiction"
+      ],
+      "related_concepts": [
+        "Propositional Logic",
+        "First-Order Logic",
+        "Mathematical Proof",
+        "Axioms & Proofs"
+      ]
+    },
+    {
+      "id": "soundness_completeness",
+      "name": "Soundness and Completeness",
+      "keywords": [
+        "soundness and completeness",
+        "soundness",
+        "g\u00f6del's completeness theorem",
+        "completeness theorem",
+        "semantic consequence",
+        "models"
+      ],
+      "related_concepts": [
+        "First-Order Logic",
+        "Natural Deduction",
+        "G\u00f6del's Incompleteness Theorems"
+      ]
+    },
+    {
+      "id": "godel_incompleteness",
+      "name": "G\u00f6del's Incompleteness Theorems",
+      "keywords": [
+        "g\u00f6del's incompleteness theorems",
+        "godel's incompleteness theorems",
+        "incompleteness theorem",
+        "g\u00f6del",
+        "godel",
+        "unprovable truths"
+      ],
+      "related_concepts": [
+        "Second-Order Logic",
+        "Soundness and Completeness",
+        "Mathematical Logic",
+        "Axioms & Proofs"
+      ]
+    },
+    {
+      "id": "mathematical_induction",
+      "name": "Mathematical Induction",
+      "keywords": [
+        "mathematical induction",
+        "proof by induction",
+        "induction step",
+        "base case",
+        "strong induction"
+      ],
+      "related_concepts": [
+        "Mathematical Proof",
+        "Natural Numbers",
+        "Recurrence Relations",
+        "Second-Order Logic"
+      ]
+    },
+    {
+      "id": "inclusion_exclusion",
+      "name": "Inclusion-Exclusion Principle",
+      "keywords": [
+        "inclusion-exclusion",
+        "inclusion exclusion",
+        "principle of inclusion and exclusion",
+        "union of sets count",
+        "derangements"
+      ],
+      "related_concepts": [
+        "Combinatorics",
+        "Set Theory",
+        "Probability"
+      ]
+    },
+    {
+      "id": "recurrence_relations",
+      "name": "Recurrence Relations",
+      "keywords": [
+        "recurrence relation",
+        "recurrence relations",
+        "recursive sequence",
+        "fibonacci recurrence",
+        "solving recurrences"
+      ],
+      "related_concepts": [
+        "Combinatorics",
+        "Mathematical Induction",
+        "Sequences & Series"
+      ]
+    },
+    {
+      "id": "matrix_multiplication",
+      "name": "Matrix Multiplication",
+      "keywords": [
+        "matrix multiplication",
+        "multiply matrices",
+        "matrix product",
+        "row times column"
+      ],
+      "related_concepts": [
+        "Matrices",
+        "Linear Transformations",
+        "Vectors"
+      ]
+    },
+    {
+      "id": "determinant",
+      "name": "Determinants",
+      "keywords": [
+        "determinant",
+        "determinants",
+        "det of a matrix",
+        "cofactor expansion"
+      ],
+      "related_concepts": [
+        "Matrices",
+        "Linear Transformations",
+        "Matrix Inverse",
+        "Area"
+      ]
+    },
+    {
+      "id": "matrix_inverse",
+      "name": "Matrix Inverse",
+      "keywords": [
+        "inverse matrix",
+        "matrix inverse",
+        "invertible matrix",
+        "inverse of a matrix",
+        "gauss-jordan"
+      ],
+      "related_concepts": [
+        "Matrices",
+        "Determinants",
+        "Systems of Equations"
+      ]
+    },
+    {
+      "id": "linear_transformations",
+      "name": "Linear Transformations",
+      "keywords": [
+        "linear transformation",
+        "linear transformations",
+        "linear map",
+        "rotation matrix",
+        "shear",
+        "change of basis"
+      ],
+      "related_concepts": [
+        "Matrices",
+        "Vectors",
+        "Determinants",
+        "Eigenvalues & Eigenvectors"
+      ]
+    },
+    {
+      "id": "dot_product",
+      "name": "Dot Product",
+      "keywords": [
+        "dot product",
+        "scalar product",
+        "angle between vectors",
+        "orthogonal vectors",
+        "projection of a vector"
+      ],
+      "related_concepts": [
+        "Vectors",
+        "Cross Product",
+        "Trigonometry"
+      ]
+    },
+    {
+      "id": "cross_product",
+      "name": "Cross Product",
+      "keywords": [
+        "cross product",
+        "vector product",
+        "normal vector",
+        "torque"
+      ],
+      "related_concepts": [
+        "Vectors",
+        "Dot Product",
+        "Determinants"
+      ]
+    },
+    {
+      "id": "complex_plane",
+      "name": "The Complex Plane",
+      "keywords": [
+        "complex plane",
+        "argand diagram",
+        "argand plane",
+        "modulus and argument",
+        "modulus of a complex number"
+      ],
+      "related_concepts": [
+        "Complex Numbers",
+        "Polar Form and De Moivre",
+        "Vectors",
+        "Polar Coordinates"
+      ]
+    },
+    {
+      "id": "polar_form_demoivre",
+      "name": "Polar Form and De Moivre",
+      "keywords": [
+        "polar form of complex numbers",
+        "de moivre's theorem",
+        "de moivre",
+        "cis form",
+        "powers of complex numbers"
+      ],
+      "related_concepts": [
+        "Complex Numbers",
+        "The Complex Plane",
+        "Roots of Unity",
+        "Euler's Formula",
+        "Trigonometry"
+      ]
+    },
+    {
+      "id": "eulers_formula",
+      "name": "Euler's Formula",
+      "keywords": [
+        "euler's formula",
+        "e^(i theta)",
+        "e^{i theta}",
+        "cos theta + i sin theta"
+      ],
+      "related_concepts": [
+        "Complex Numbers",
+        "Polar Form and De Moivre",
+        "Trigonometry"
       ]
     }
   ]

@@ -15,9 +15,11 @@ BANK = json.loads((Path(__file__).resolve().parents[1] / "data" / "practice_clas
 def test_every_offline_answer_matches_an_independent_computation():
     from tests.practice_bank_answers import R
 
-    assert len(BANK) >= 60 and {p["key"][0] for p in BANK} == {"c", "p", "s", "g", "n"}
+    assert len(BANK) >= 100
+    assert {p["key"].split("-")[0] for p in BANK} >= {"c", "p", "s", "g", "n", "lg", "d", "m", "z"}
     for p in BANK:
-        assert check_answer(p["answer"], str(R[p["key"]])) is True, p["key"]
+        r = str(R[p["key"]])
+        assert check_answer(p["answer"], r) is True or p["answer"] == r, p["key"]
         assert p["key"] in CLASSICS
 
 

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import LogicTutorial from "./LogicTutorial";
 import Markdown from "./Markdown";
 import { levelHint, levelLabel } from "./levelLabels";
 import { useLevel } from "./level";
@@ -23,9 +24,10 @@ import {
   type GateType,
 } from "./circuitData";
 
-type Game = "truthtable" | "syllogism" | "knights" | "gates" | "argument" | "circuit";
+type Game = "tour" | "truthtable" | "syllogism" | "knights" | "gates" | "argument" | "circuit";
 
 const GAMES: [Game, string][] = [
+  ["tour", "First- & second-order logic"],
   ["truthtable", "Truth Tables"],
   ["syllogism", "Syllogisms"],
   ["knights", "Knights & Knaves"],
@@ -1023,7 +1025,7 @@ function CircuitBuilderGame() {
 
 /** Formal Logic Lab — truth tables, syllogisms, Knights & Knaves, logic gates. */
 export default function LogicLab({ onAsk }: { onAsk: (question: string) => void }) {
-  const [game, setGame] = useState<Game>("truthtable");
+  const [game, setGame] = useState<Game>("tour");
 
   return (
     <div className="lesson">
@@ -1042,14 +1044,14 @@ export default function LogicLab({ onAsk }: { onAsk: (question: string) => void 
       </div>
 
       <div className="lesson-body">
-        <GameShell game={game} onAsk={onAsk}>
+        {game === "tour" ? <LogicTutorial onAsk={onAsk} /> : <GameShell game={game as Exclude<Game, "tour">} onAsk={onAsk}>
           {game === "truthtable" && <TruthTableGame />}
           {game === "syllogism" && <SyllogismGame />}
           {game === "knights" && <KnightsGame />}
           {game === "gates" && <GatesGame />}
           {game === "argument" && <ArgumentBuilderGame />}
           {game === "circuit" && <CircuitBuilderGame />}
-        </GameShell>
+        </GameShell>}
       </div>
     </div>
   );
