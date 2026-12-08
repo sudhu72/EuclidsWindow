@@ -1553,3 +1553,7 @@ body {
 .class-access label { display: inline-flex; gap: 2px; align-items: center; }
 .habit { display: inline-block; min-width: 30px; text-align: center; border-radius: 6px; padding: 1px 4px; font-variant-numeric: tabular-nums; }
 .habit.good { background: #dcfce7; } .habit.mid { background: #fef9c3; } .habit.low { background: #fee2e2; }
+.scene-writing { padding: 24px; border: 1px dashed #d6d3d1; border-radius: 10px; color: var(--muted); background: #fafaf9; animation: pulse-bg 1.6s ease-in-out infinite; }
+@keyframes pulse-bg { 50% { background: #f5f5f4; } }
+@media (prefers-reduced-motion: reduce) { .scene-writing { animation: none; } }
+.lesson-writing { margin: 0 0 8px; }

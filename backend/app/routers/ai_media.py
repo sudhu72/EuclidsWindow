@@ -4,6 +4,7 @@ import json
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from ..ai.discovery import DiscoveryService
@@ -15,6 +16,7 @@ from ..ai.music_composer import SymbolicMusicComposer
 from ..deps import get_learner, get_db
 from ..db import User
 from ..services import ConversationService, mastery
+from ..logging_config import logger
 from ..models import (
     DiscoverRequest,
     DiscoverResponse,
@@ -161,6 +163,72 @@ async def ai_lesson_build(
     mastery.record(db, user.id if user else None, payload.topic, "lesson", None, source_ref=f"conversation:{conv.id}")
 
     return LessonBuildResponse(**lesson, conversation_id=conv.id)
+
+
+@router.post("/api/ai/lesson/stream")
+def ai_lesson_stream(
+    payload: LessonOutlineRequest,
+    user: Optional[User] = Depends(get_learner),
+) -> StreamingResponse:
+    """The lesson as it is written, as Server-Sent Events: the outline first,
+    then each scene the moment it is done (they are written in parallel), so
+    the learner reads scene 1 while the rest are still being written.
+
+    Frames: {"outline": {...}}, then {"scene": i, "data": {...} | null} per
+    section in completion order, then {"done": true, "conversation_id": ...}.
+    {"error": "..."} replaces the rest if the outline cannot be made.
+    """
+    if not lesson_service.is_available():
+        raise HTTPException(status_code=503, detail="Local LLM not available")
+    user_id = user.id if user else None
+
+    def frames():
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        from ..db.base import SessionLocal
+
+        def sse(obj: dict) -> str:
+            return f"data: {json.dumps(obj, default=str)}\n\n"
+
+        outline = lesson_service.outline(payload.topic, payload.level, payload.prior_knowledge)
+        if not outline:
+            yield sse({"error": "Could not generate a lesson outline"})
+            return
+        yield sse({"outline": outline})
+        sections = outline["sections"]
+        scenes: list = [None] * len(sections)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = {
+                pool.submit(
+                    lesson_service.scene, outline["topic"], outline["level"], sec["title"], sec["type"],
+                    sec.get("summary", ""), payload.prior_knowledge,
+                ): i
+                for i, sec in enumerate(sections)
+            }
+            for fut in as_completed(futures):
+                i = futures[fut]
+                try:
+                    scenes[i] = fut.result()
+                except Exception as exc:  # noqa: BLE001 - one scene failing leaves a retry, not a dead lesson
+                    logger.warning(f"Lesson stream: scene {i} failed: {exc}")
+                yield sse({"scene": i, "data": scenes[i]})
+
+        # The same record the one-shot build keeps (the request's own session
+        # is closed once streaming starts, so this one is opened here).
+        db = SessionLocal()
+        try:
+            lesson = {**outline, "scenes": scenes}
+            service = ConversationService(db)
+            conv = service.create_conversation(title=outline["title"], user_id=user_id)
+            service.add_message(conv.id, role="user", content=payload.topic)
+            service.add_message(conv.id, role="assistant", content=json.dumps(lesson))
+            mastery.record(db, user_id, payload.topic, "lesson", None, source_ref=f"conversation:{conv.id}")
+            yield sse({"done": True, "conversation_id": conv.id})
+        finally:
+            db.close()
+
+    return StreamingResponse(frames(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @router.post("/api/ai/lesson/scene", response_model=LessonSceneResponse)

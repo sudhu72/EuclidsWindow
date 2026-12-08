@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import BasedOn, { type Source } from "./BasedOn";
-import { buildLesson, fetchScene, type LessonBuild, type LessonScene,
+import { streamLesson, fetchScene, type LessonBuild, type LessonScene,
   assessProbes,
   fetchProbes,
   type Probe,
@@ -430,7 +430,9 @@ export default function Lesson({
   const [level, setLevel] = useLevel();
   const [status, setStatus] = useState("");
   const [lesson, setLesson] = useState<LessonBuild | null>(null);
-  const [scenes, setScenes] = useState<(LessonScene | null)[]>([]);
+  // undefined = still being written, null = failed (retry), else the scene.
+  const [scenes, setScenes] = useState<(LessonScene | null | undefined)[]>([]);
+  const [writing, setWriting] = useState(false);
   const [idx, setIdx] = useState(0);
   const [building, setBuilding] = useState(false);
   const [lastAnswer, setLastAnswer] = useState("");
@@ -491,12 +493,34 @@ export default function Lesson({
     const ctrl = new AbortController();
     buildAbort.current = ctrl;
     try {
-      const built = await buildLesson(t, level, prior?.prior_knowledge ?? "", ctrl.signal);
-      setLesson(built);
-      setScenes(built.scenes.slice());
-      setIdx(0);
-      setStatus("");
-      announce(`Lesson ready: ${built.title}. ${built.sections.length} scenes. Use Next to move through them.`);
+      // The plan arrives first and opens the lesson; scenes fill in as each
+      // is written, so the learner starts reading scene 1 straight away.
+      let firstIn = false;
+      await streamLesson(
+        t, level, prior?.prior_knowledge ?? "",
+        (outline) => {
+          setLesson({ ...outline, scenes: [] });
+          setScenes(outline.sections.map(() => undefined));
+          setIdx(0);
+          setStatus("");
+          setBuilding(false);
+          setWriting(true);
+          announce(`Lesson planned: ${outline.title}. ${outline.sections.length} scenes, being written now.`);
+        },
+        (i, sc) => {
+          setScenes((prev) => {
+            const copy = prev.slice();
+            copy[i] = sc;
+            return copy;
+          });
+          if (i === 0 && !firstIn) {
+            firstIn = true;
+            announce("Scene 1 is ready.");
+          }
+        },
+        ctrl.signal,
+      );
+      announce("Every scene is ready. Use Next to move through them.");
     } catch (e) {
       if (ctrl.signal.aborted) {
         setStatus("Cancelled.");
@@ -508,6 +532,9 @@ export default function Lesson({
     } finally {
       buildAbort.current = null;
       setBuilding(false);
+      setWriting(false);
+      // Anything still unwritten (cancelled, dropped) becomes retryable.
+      setScenes((prev) => prev.map((s) => (s === undefined ? null : s)));
     }
   }
 
@@ -580,7 +607,7 @@ export default function Lesson({
         </button>
         {lesson && <button
           className="btn-ghost"
-          onClick={() => lesson && exportLesson(lesson, scenes, qa)}
+          onClick={() => lesson && exportLesson(lesson, scenes.map((x) => x ?? null), qa)}
           disabled={!lesson || !scenes.some(Boolean)}
           title="Download this lesson as a standalone HTML file"
         >
@@ -591,8 +618,8 @@ export default function Lesson({
 
       {building && (
         <Waiting
-          what="Designing the lesson, then writing every scene and its quiz"
-          usually="1–2 minutes"
+          what="Planning the lesson; scene 1 opens as soon as it is written"
+          usually="10–30 seconds"
           onCancel={() => buildAbort.current?.abort()}
         />
       )}
@@ -708,7 +735,7 @@ export default function Lesson({
             {lesson.sections.map((s, i) => (
               <button key={i} className={`chip ${i === idx ? "active" : ""}`} onClick={() => setIdx(i)}>
                 {TYPE_ICON[s.type] || ""} {i + 1}. {s.title}
-                {!scenes[i] && i !== idx ? " ○" : ""}
+                {scenes[i] === undefined ? " ✍️" : !scenes[i] && i !== idx ? " ○" : ""}
               </button>
             ))}
           </div>
@@ -721,7 +748,15 @@ export default function Lesson({
               {section?.title}
               {scene && scene.type !== "quiz" && <SpeakButton text={scene.narration || ""} />}
             </h4>
-            {!scene ? (
+            {writing && lesson && (
+              <p className="set-hint lesson-writing" role="status">
+                ✍️ Writing scenes: {scenes.filter((x) => x !== undefined).length} of {lesson.sections.length} ready.{" "}
+                <button className="link" onClick={() => buildAbort.current?.abort()}>Stop</button>
+              </p>
+            )}
+            {scene === undefined ? (
+              <div className="scene-writing" aria-busy="true">✍️ Writing this scene… it appears here the moment it&rsquo;s done.</div>
+            ) : !scene ? (
               <div className="scene-failed">
                 This scene didn&rsquo;t generate.{" "}
                 <button className="link" onClick={() => void retryScene(idx)}>

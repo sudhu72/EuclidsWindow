@@ -4,7 +4,8 @@ test("Learn tab shows the lesson builder", async ({ page }) => {
   await page.goto("/app/#learn");
   await expect(page.locator(".lesson-bar input")).toBeVisible();
   await expect(page.locator("button.send", { hasText: "Build Lesson" })).toBeVisible();
-  await expect(page.locator(".lesson select")).toBeVisible();
+  // The learner level lives in the header, shared by every tab.
+  await expect(page.locator(".topbar select.level-pick")).toBeVisible();
 });
 
 // Full build hits the local LLM (slow); give it room.
@@ -14,8 +15,9 @@ test("builds a lesson and renders scenes with KaTeX", async ({ page }) => {
   await page.locator(".lesson-bar input").fill("the Pythagorean theorem");
   await page.locator("button.send", { hasText: "Build Lesson" }).click();
 
-  // Scene player appears once the build completes.
+  // The player opens once the plan is ready; scenes stream in after it.
   await expect(page.locator(".scene")).toBeVisible({ timeout: 170_000 });
+  await expect(page.locator(".lesson-writing")).toHaveCount(0, { timeout: 170_000 });
   await expect(page.locator(".chips .chip").first()).toBeVisible();
 
   // Walk to a couple of scenes and confirm math typesets somewhere.

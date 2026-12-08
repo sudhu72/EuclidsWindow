@@ -48,6 +48,51 @@ export async function buildLesson(
   return resp.json();
 }
 
+/**
+ * The lesson as it is written: ``onOutline`` once the plan is ready, then
+ * ``onScene`` for each scene as it finishes (null = failed, retryable).
+ * Resolves with the conversation id when every scene is in.
+ */
+export async function streamLesson(
+  topic: string,
+  level: string,
+  priorKnowledge: string,
+  onOutline: (outline: Omit<LessonBuild, "scenes">) => void,
+  onScene: (i: number, scene: LessonScene | null) => void,
+  signal?: AbortSignal
+): Promise<string | undefined> {
+  const resp = await fetch("/api/ai/lesson/stream", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ topic, level, prior_knowledge: priorKnowledge }),
+  });
+  if (!resp.ok || !resp.body) {
+    const detail = (await resp.json().catch(() => ({}))).detail;
+    throw new Error(detail || `HTTP ${resp.status}`);
+  }
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const frames = buffer.split("\n\n");
+    buffer = frames.pop() ?? "";
+    for (const frame of frames) {
+      const line = frame.trim();
+      if (!line.startsWith("data:")) continue;
+      const msg = JSON.parse(line.slice(5));
+      if (msg.error) throw new Error(msg.error);
+      if (msg.outline) onOutline(msg.outline);
+      else if (typeof msg.scene === "number") onScene(msg.scene, msg.data ?? null);
+      else if (msg.done) return msg.conversation_id;
+    }
+  }
+  return undefined;
+}
+
 // Retry a single scene that failed to generate during the parallel build.
 export async function fetchScene(
   topic: string,
