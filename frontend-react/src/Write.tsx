@@ -143,11 +143,12 @@ function GridVoice({ onDigits }: { onDigits: (s: string) => void }) {
   );
 }
 
-function GeometryPanel({ commands, onCommands, onAsk, onToGraph }: {
+/** The geometry builder: also embedded in Practice as a problem's figure. */
+export function GeometryPanel({ commands, onCommands, onAsk, onToGraph }: {
   commands: string[];
   onCommands: (c: string[]) => void;
   onAsk: (q: string) => void;
-  onToGraph: (equations: string[]) => void;
+  onToGraph?: (equations: string[]) => void;
 }) {
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");

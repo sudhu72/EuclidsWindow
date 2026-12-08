@@ -10,6 +10,7 @@ import {
   type Area, type Boxes, type Prereq, type Problem, type Progress, type Review,
 } from "./practiceApi";
 import { AREA_INFO, EXAMPLES, HABITS, LOOP } from "./practiceGuide";
+import { CiteElements, ElementsChips, FigurePanel, isGeometry } from "./PracticeGeometry";
 import { announce, focusNew, plainText } from "./announce";
 
 const AREAS: Area[] = ["want", "have", "plan", "execute"];
@@ -399,11 +400,21 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
                   )}
                 </div>
               )}
+              <ElementsChips refs={problem.elements} />
               <label className="pr-cover-toggle">
                 <input type="checkbox" checked={prefs.cover} onChange={(e) => changePref("cover", e.target.checked)} />
                 Cover the question while I read the setup
               </label>
             </div>
+
+            <FigurePanel
+              problemId={problem.id}
+              problemText={problem.text}
+              onFacts={(f) => setBoxes((b) => (b.figure === f ? b : { ...b, figure: f }))}
+              open={isGeometry(problem.subject, problem.elements)}
+              onToHave={(t) => setBoxes((b) => ({ ...b, have: b.have.trim() ? `${b.have.trim()}\n${t}` : t }))}
+              onAsk={onAsk}
+            />
 
             <details className="pr-prereqs">
               <summary>💡 Hint: what you need to know before you start</summary>
@@ -429,7 +440,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
               {(["want", "have", "plan"] as const).map((a) => (
                 <div key={a} className={`pr-cell pr-input ${focus === a ? "focus" : ""}`}>
                   <h6>{AREA_INFO[a].icon} {AREA_INFO[a].title}</h6>
-                  <p className="pr-tip">{AREA_INFO[a].tip}</p>
+                  <p className="pr-tip">{a === "plan" && problem.plan_hint ? problem.plan_hint : AREA_INFO[a].tip}</p>
                   <div className="ask-row">
                     <textarea
                       value={boxes[a]}
@@ -442,6 +453,13 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
                   </div>
                   <div className="pr-cell-actions">
                     <MicButton onDictate={append(a)} disabled={!!final} />
+                    {a === "plan" && !final && (problem.elements?.length || isGeometry(problem.subject) || /number theory/i.test(problem.subject)) && (
+                      <CiteElements
+                        suggested={problem.elements}
+                        numbers={/number theory/i.test(problem.subject)}
+                        onCite={(t) => setBoxes((b) => ({ ...b, plan: b.plan.trim() ? `${b.plan.trim()}\n${t}` : t }))}
+                      />
+                    )}
                     {tutor && !final && (
                       <button className="btn" onClick={() => void checkArea(a)} disabled={!!checking || !boxes[a].trim()}>
                         {checking === a ? "Checking…" : `Check ${AREA_INFO[a].title}`}

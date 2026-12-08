@@ -724,6 +724,36 @@ MODEL_FIELD = (',\n      "model_grid": {"want": "the target in one line", '
                '"have": ["each given, with units"], "plan": "the bridge as short numbered steps"}')
 
 
+_CITE = re.compile(r"\b((?:XIII|XII|XI|IX|X|VIII|VII|VI|IV|V|III|II|I)\.(?:(?:Post|CN|Def)\.)?\d+)\b")
+
+
+def citation_check(problem: Dict[str, Any], plan: str, work: str = "") -> Optional[Dict[str, Any]]:
+    """Which propositions of the Elements the learner cites, against the ones
+    the problem rests on. None when neither side mentions Euclid."""
+    from .euclid_chain import _data as chain, label
+
+    cited = list(dict.fromkeys(_CITE.findall(f"{plan}\n{work}")))
+    expected = list(problem.get("elements") or [])
+    if not cited and not expected:
+        return None
+    known = set(chain()["props"]) | set(chain()["axioms"])
+    unknown = [c for c in cited if c not in known]
+    matched = [c for c in cited if c in expected]
+    notes = []
+    if matched:
+        notes.append("📜 You named " + ", ".join(f"Elements {c} ({label(c)})" for c in matched) + ": the right bridge.")
+    other = [c for c in cited if c in known and c not in expected]
+    if other:
+        notes.append("📜 You cited " + ", ".join(f"{c} ({label(c)})" for c in other)
+                     + (": check it really carries the step you use it for." if expected else "."))
+    if unknown:
+        notes.append(f"📜 {', '.join(unknown)} isn't a result I can trace in the Elements; check the reference.")
+    if expected and not matched:
+        notes.append("📜 Name the proposition that justifies your plan, the way Euclid would (see the 'Rests on' chips above the grid).")
+    return {"cited": cited, "expected": expected, "matched": matched, "unknown": unknown,
+            "note": " ".join(notes)}
+
+
 class PracticeTutor:
     def __init__(self, engine=None) -> None:
         if engine is None:
@@ -744,6 +774,7 @@ class PracticeTutor:
         areas = [a for a in areas if a in AREAS] or list(AREAS)
         answer_ok = check_answer(boxes.get("answer", ""), problem.get("answer", "")) if "execute" in areas else None
         missing = missing_givens(problem.get("text", ""), boxes.get("have", "")) if "have" in areas else []
+        cites = citation_check(problem, boxes.get("plan", ""), boxes.get("work", "")) if "plan" in areas else None
 
         results: Dict[str, Dict[str, Any]] = {}
         to_ask = []
@@ -757,7 +788,7 @@ class PracticeTutor:
         summary = ""
         model_grid = None
         if to_ask and self.is_available():
-            raw = self._ask(problem, boxes, to_ask, level, final, answer_ok, missing)
+            raw = self._ask(problem, boxes, to_ask, level, final, answer_ok, missing, cites)
             if raw:
                 # Small models echo the prompt's "PLAN" casing; match boxes case-insensitively.
                 got = {str(k).strip().lower(): v for k, v in raw["areas"].items()}
@@ -788,6 +819,12 @@ class PracticeTutor:
             note = f"Givens not in your Have box yet: {', '.join(missing)}."
             if note not in r["feedback"]:
                 r["feedback"] = f"{r['feedback']} {note}".strip()
+        if "plan" in results and cites and to_ask.count("plan"):
+            r = results["plan"]
+            if cites["expected"] and not cites["matched"]:
+                r["score"] = min(r["score"], 2)  # the bridge was found but not named
+            if cites["note"] and cites["note"] not in r["feedback"]:
+                r["feedback"] = f"{r['feedback']}\n\n{cites['note']}".strip()
         if "execute" in results and to_ask.count("execute"):
             r = results["execute"]
             if answer_ok is False:
@@ -802,7 +839,7 @@ class PracticeTutor:
                 r["feedback"] = _redact(r["feedback"], problem)
                 r["hint"] = _redact(r["hint"], problem)
 
-        out: Dict[str, Any] = {"areas": results, "summary": summary, "missing_givens": missing}
+        out: Dict[str, Any] = {"areas": results, "summary": summary, "missing_givens": missing, "euclid": cites}
         if final:
             out.update({
                 "answer_correct": answer_ok,
@@ -812,7 +849,7 @@ class PracticeTutor:
             })
         return out
 
-    def _ask(self, problem, boxes, areas, level, final, answer_ok, missing) -> Optional[dict]:
+    def _ask(self, problem, boxes, areas, level, final, answer_ok, missing, cites=None) -> Optional[dict]:
         reveal_rule = (
             "The student has submitted; you may refer to the correct answer."
             if final else
@@ -826,6 +863,10 @@ class PracticeTutor:
             facts.append(f"Numbers in the problem missing from HAVE: {', '.join(missing)}.")
         if answer_ok is not None:
             facts.append(f"A mechanical check found the final answer {'CORRECT' if answer_ok else 'WRONG'}.")
+        if cites and cites["expected"]:
+            facts.append(f"This problem rests on Euclid's Elements {', '.join(cites['expected'])}. "
+                         f"The student cited: {', '.join(cites['cited']) or 'nothing'}. Judge whether the cited "
+                         "result justifies their plan; a plan should name its bridge the way Euclid does.")
         user = (
             LEVEL_INSTRUCTIONS.get(level, "")
             + f"PROBLEM:\n{problem['text'][:1500]}\n\n"
@@ -840,7 +881,10 @@ class PracticeTutor:
             + f"PLAN: {boxes.get('plan', '')[:1000]}\n"
             + f"EXECUTE (working): {boxes.get('work', '')[:1500]}\n"
             + f"FINAL ANSWER: {boxes.get('answer', '')[:200]}\n"
-            + f"VERIFY: {boxes.get('check', '')[:500]}\n\n"
+            + f"VERIFY: {boxes.get('check', '')[:500]}\n"
+            + (f"STUDENT'S FIGURE (built in the app, measured exactly): {boxes.get('figure', '')[:1500]}\n"
+               "Check that it matches the problem's givens and use it when judging HAVE.\n" if boxes.get("figure") else "")
+            + "\n"
             + ("\n".join(facts) + "\n\n" if facts else "")
             + "Output the JSON now."
         )

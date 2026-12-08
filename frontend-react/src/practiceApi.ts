@@ -29,6 +29,8 @@ export interface Boxes {
   work: string;
   answer: string;
   check: string;
+  /** What the learner's figure shows (geometry), measured by the app. */
+  figure?: string;
 }
 
 export interface AreaReview {

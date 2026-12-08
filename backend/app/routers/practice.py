@@ -48,6 +48,8 @@ class Boxes(BaseModel):
     work: str = Field("", max_length=8000)
     answer: str = Field("", max_length=400)
     check: str = Field("", max_length=2000)
+    # What the learner's figure shows (geometry), as the app measured it.
+    figure: str = Field("", max_length=3000)
 
 
 class ReviewRequest(BaseModel):
