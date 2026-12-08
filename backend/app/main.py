@@ -34,6 +34,7 @@ from .routers.ai_media import (
 )
 from .routers.polya import router as polya_router
 from .routers.practice import router as practice_router
+from .routers.classes import router as classes_router
 from .routers.learning import router as learning_router
 from .routers.assist import router as assist_router
 from .routers.library import router as library_router
@@ -287,6 +288,7 @@ async def guest_cookie(request: Request, call_next):
 app.include_router(ai_media_router)
 app.include_router(polya_router)
 app.include_router(practice_router)
+app.include_router(classes_router)
 app.include_router(learning_router)
 app.include_router(assist_router)
 app.include_router(library_router)

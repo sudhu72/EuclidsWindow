@@ -228,3 +228,45 @@ class LearningEvent(Base):
     score = Column(Float, nullable=True)       # 0..1, NULL = exposure only
     source_ref = Column(String(300), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class Classroom(Base):
+    """A teacher's class. Students join with ``code``; the teacher sets work
+    and sees each student's progress and access needs."""
+
+    __tablename__ = "classrooms"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    teacher_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    name = Column(String(120), nullable=False)
+    code = Column(String(12), unique=True, nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class ClassMember(Base):
+    """A student in a class (a logged-in user or a browser's guest profile)."""
+
+    __tablename__ = "class_members"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    class_id = Column(String(36), ForeignKey("classrooms.id"), nullable=False, index=True)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
+    display_name = Column(String(80), nullable=False)
+    # The access profile the teacher set (JSON, see frontend access.ts); the
+    # student's browser applies it when ``access_set_at`` is newer than its own.
+    access = Column(Text, nullable=True)
+    access_set_at = Column(DateTime, nullable=True)
+    joined_at = Column(DateTime, default=datetime.utcnow)
+
+
+class Assignment(Base):
+    """Work a teacher sets: a lesson or practice on a topic."""
+
+    __tablename__ = "assignments"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    class_id = Column(String(36), ForeignKey("classrooms.id"), nullable=False, index=True)
+    kind = Column(String(16), nullable=False)  # lesson | practice
+    topic = Column(String(300), nullable=False)
+    note = Column(String(300), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)

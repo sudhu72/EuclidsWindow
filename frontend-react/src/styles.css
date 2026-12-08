@@ -1531,3 +1531,25 @@ body {
 .access-dock { position: fixed; left: 16px; bottom: 16px; z-index: 50; display: flex; gap: 8px; padding: 8px; background: #1c1917; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 .access-dock button { font-size: 16px; padding: 10px 14px; min-height: 48px; border: none; border-radius: 10px; background: #fafaf9; color: #1c1917; cursor: pointer; }
 .access-dock button.on { background: #f59e0b; }
+/* Classes */
+.class-work { border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+.class-work h4 { margin: 0 0 6px; }
+.class-work ul { list-style: none; margin: 0; padding: 0; }
+.class-work li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed #dbeafe; }
+.class-work li:first-child { border-top: none; }
+.class-work li.done { opacity: .7; }
+.class-join, .class-assign, .class-new { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 12px 0; }
+.class-join h4, .class-assign h4 { flex-basis: 100%; margin: 0; }
+.class-join label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
+.class-join input, .class-assign input, .class-assign select, .class-new input { padding: 8px 10px; border: 1px solid #d6d3d1; border-radius: 8px; font-size: 14px; }
+.class-assign input:first-of-type { flex: 1; min-width: 200px; }
+.class-new { margin: 0; }
+.class-code { font-size: 15px; } .class-code code { font-size: 20px; letter-spacing: .15em; padding: 2px 8px; background: #fef3c7; border-radius: 6px; }
+.class-table-wrap { overflow-x: auto; }
+.class-table { border-collapse: collapse; font-size: 13px; width: 100%; }
+.class-table th, .class-table td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; white-space: nowrap; }
+.class-table caption { text-align: left; caption-side: bottom; padding-top: 6px; }
+.class-access { display: flex; gap: 6px; align-items: center; }
+.class-access label { display: inline-flex; gap: 2px; align-items: center; }
+.habit { display: inline-block; min-width: 30px; text-align: center; border-radius: 6px; padding: 1px 4px; font-variant-numeric: tabular-nums; }
+.habit.good { background: #dcfce7; } .habit.mid { background: #fef9c3; } .habit.low { background: #fee2e2; }

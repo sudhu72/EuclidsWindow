@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ClassWork } from "./Classes";
 import { fetchToday, type Step, type Today as TodayData } from "./learningApi";
 import { LEVELS, useLevel } from "./level";
 import { levelHint, levelLabel } from "./levelLabels";
@@ -61,7 +62,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 /** Home: one recommended next step at a time, from everything the learner has done. */
-export default function Today({ onStep }: { onStep: (step: Step) => void }) {
+export default function Today({ onStep, onPractice }: { onStep: (step: Step) => void; onPractice?: (topic: string) => void }) {
   const [data, setData] = useState<TodayData | null>(null);
   const [error, setError] = useState("");
   const [level, setLevel] = useLevel();
@@ -98,6 +99,8 @@ export default function Today({ onStep }: { onStep: (step: Step) => void }) {
 
         {error && <p className="status">Couldn&rsquo;t load your plan: {error}</p>}
         {!data && !error && <p className="status">Putting together your next steps…</p>}
+
+        <ClassWork compact onLesson={(t) => onStep({ kind: "start", title: t, detail: "", tab: "learn", topic: t })} onPractice={(t) => onPractice?.(t)} />
 
         {data?.new_learner && <Welcome onStep={onStep} />}
 

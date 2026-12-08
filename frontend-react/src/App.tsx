@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { applyTeacherAccess } from "./Classes";
 import AccessDock from "./AccessDock";
 import Lesson from "./Lesson";
 import Discover from "./Discover";
@@ -26,12 +27,13 @@ const MathMap = lazy(() => import("./MathMap"));
 const Gallery = lazy(() => import("./Gallery"));
 const Euclid = lazy(() => import("./Euclid"));
 const Quest = lazy(() => import("./Quest"));
+const Classes = lazy(() => import("./Classes"));
 const Login = lazy(() => import("./Login"));
 
 type Tab =
   | "today" | "learn" | "discover" | "practice" | "write" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
-  | "gallery" | "euclid" | "quest" | "settings" | "eval" | "login";
+  | "gallery" | "euclid" | "quest" | "classes" | "settings" | "eval" | "login";
 
 /** Primary destinations, always visible as labelled tabs. */
 const TABS: [Tab, string][] = [
@@ -55,6 +57,7 @@ const EXPLORE: [Tab, string, string][] = [
   ["gallery", "Cogito Gallery", "◉"],
   ["euclid", "Euclid's Elements", "△"],
   ["quest", "Math Quest", "★"],
+  ["classes", "Classes", "👥"],
   ["symbols", "Symbols", "𝑥"],
   ["resources", "Resources", "☰"],
   ["prompts", "Prompt Library", "❖"],
@@ -137,6 +140,8 @@ export default function App() {
     setPracticeSeed(source);
     setTab("practice");
   };
+  // An access profile a teacher set for this learner follows them in.
+  useEffect(() => void applyTeacherAccess(), []);
   const onStep = (step: Step) => {
     if (step.tab === "learn" && step.topic) askInLearn(step.topic, step.kind === "probe");
     else if (step.tab === "practice") {
@@ -300,7 +305,7 @@ export default function App() {
         )}
         <Suspense fallback={<div className="status" role="status">Loading…</div>}>
         {tab === "practice" ? null : tab === "today" ? (
-          <Today onStep={onStep} />
+          <Today onStep={onStep} onPractice={(t) => void practiseTopic(t)} />
         ) : tab === "discover" ? (
           <Discover />
         ) : tab === "write" ? (
@@ -327,6 +332,8 @@ export default function App() {
           <Euclid onAsk={askInLearn} />
         ) : tab === "quest" ? (
           <Quest />
+        ) : tab === "classes" ? (
+          <Classes onLesson={(t) => askInLearn(t)} onPractice={(t) => void practiseTopic(t)} />
         ) : tab === "settings" ? (
           <Settings />
         ) : tab === "eval" ? (
