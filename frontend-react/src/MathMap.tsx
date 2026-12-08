@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 
+/** The branch colour, darkened only as far as needed to read at 4.5:1 on white (WCAG 1.4.3). */
+function readable(hex: string | undefined): string | undefined {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? "");
+  if (!m) return hex;
+  let [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  const lum = (v: number[]) => v.map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; })
+    .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+  for (let k = 0; k < 20 && 1.05 / (lum([r, g, b]) + 0.05) < 4.5; k++) [r, g, b] = [r, g, b].map((c) => Math.round(c * 0.9));
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
 interface Topic {
   id: string;
   name: string;
@@ -105,7 +116,7 @@ export default function MathMap({ onAsk }: { onAsk: (question: string) => void }
             <div className="mm-hits">
               {hits.map((t) => (
                 <button key={t.id} className="mm-topic" onClick={() => setTopic(t)}>
-                  <span className="mm-icon" style={{ color: t.category_color }}>{t.icon}</span>
+                  <span className="mm-icon" aria-hidden="true" style={{ color: readable(t.category_color) }}>{t.icon}</span>
                   <span>
                     <strong>{t.name}</strong>
                     <em>{t.category_name} · {t.prompts.length} prompts</em>
@@ -118,7 +129,8 @@ export default function MathMap({ onAsk }: { onAsk: (question: string) => void }
           <div className="mm-grid">
             {cats.map((c) => (
               <section key={c.id} className="mm-cat" style={{ borderTopColor: c.color }}>
-                <h4 style={{ color: c.color }}>{c.name}</h4>
+                {/* The branch colour marks the heading; the text stays dark enough to read (WCAG 1.4.3). */}
+                <h4 className="mm-cat-h" style={{ borderLeftColor: c.color }}>{c.name}</h4>
                 <div className="mm-topics">
                   {c.topics.map((t) => (
                     <button
@@ -126,7 +138,7 @@ export default function MathMap({ onAsk }: { onAsk: (question: string) => void }
                       className="mm-topic"
                       onClick={() => setTopic({ ...t, category_name: c.name, category_color: c.color })}
                     >
-                      <span className="mm-icon" style={{ color: c.color }}>{t.icon}</span>
+                      <span className="mm-icon" aria-hidden="true" style={{ color: readable(c.color) }}>{t.icon}</span>
                       <span>
                         <strong>{t.name}</strong>
                         <em>{t.prompts.length} prompts</em>
@@ -142,7 +154,7 @@ export default function MathMap({ onAsk }: { onAsk: (question: string) => void }
         {topic && (
           <div className="mm-detail">
             <h4>
-              <span style={{ color: topic.category_color }}>{topic.icon}</span> {topic.name}
+              <span style={{ color: readable(topic.category_color) }}>{topic.icon}</span> {topic.name}
             </h4>
             <p className="set-hint" style={{ margin: "2px 0 10px" }}>
               {topic.category_name}

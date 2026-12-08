@@ -205,7 +205,9 @@ export default function Keypad({ level, onKey, active = true }: {
               key={`${r}-${c}`}
               type="button"
               className={`key ${key.wide ? "wide" : ""} ${mode !== "off" && phase === "key" && r === row && c === col ? "scan-on" : ""}`}
-              aria-label={key.name}
+              // The visible text is part of the name (WCAG 2.5.3), so voice-control
+              // users can say "click x²"; screen readers still hear "squared".
+              aria-label={key.name.toLowerCase().includes(key.label.toLowerCase()) ? key.name : `${key.label} ${key.name}`}
               title={key.name}
               tabIndex={mode === "off" ? 0 : -1}
               // Keep focus in the maths line: a pointer press must not steal it.

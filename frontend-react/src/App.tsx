@@ -209,6 +209,9 @@ export default function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>
+        Skip to content
+      </a>
       <header className="topbar">
         <div className="brand">Euclid&rsquo;s Window</div>
         <nav className="tabs">
@@ -321,7 +324,9 @@ export default function App() {
       </header>
       <TutorStatus />
       <AccessDock />
-      <main className="main">
+      <main className="main" id="main" tabIndex={-1}>
+        {/* Every screen has one top-level heading naming it, for heading navigation. */}
+        <h1 className="sr-only">{[...TABS, ...EXPLORE, ...UTILITY].find(([id]) => id === tab)?.[1] ?? "Euclid's Window"}</h1>
         {(practiceOpened || tab === "practice") && (
           <div className="tab-keepalive" hidden={tab !== "practice"}>
             <Practice onAsk={learnFromPractice} seedSource={practiceSeed} onSeedUsed={() => setPracticeSeed(null)} />

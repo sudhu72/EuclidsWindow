@@ -2,7 +2,7 @@
   --ink: #1c1917;
   --paper: #fafaf9;
   --line: #e7e5e4;
-  --muted: #78716c;
+  --muted: #6b645e; /* ≥ 4.5:1 on #fff and on the #f5f5f4 panels (WCAG 1.4.3) */
   --accent: #c2410c;
 }
 * { box-sizing: border-box; }
@@ -1665,3 +1665,10 @@ button.euc-chip.prop { cursor: pointer; border-color: #93c5fd; background: #eff6
 .la-items { min-width: 0; overflow-x: auto; }
 .la-view { min-width: 0; }
 .la-view .set-hint, .la .set-hint { margin: 4px 0; }
+/* Accessibility: skip link, and touch targets of at least 24px (WCAG 2.2) */
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 2000; background: #fff; color: #1c1917; padding: 10px 14px; border-radius: 8px; border: 2px solid #d9a62e; font-weight: 600; }
+.skip-link:focus { top: 8px; }
+main:focus { outline: none; }
+.la-item-tools .link, .two-view-actions .link, .euc-actions .link, .mx-plot ~ * .link { min-height: 28px; min-width: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 2px 6px; }
+.scan-menu { position: absolute; z-index: 3000; background: #1e3a8a; color: #fff; font-size: 16px; font-weight: 600; padding: 8px 12px; border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.25); max-width: 80vw; }
+.mm-cat-h { border-left: 6px solid; padding-left: 8px; color: var(--ink); }

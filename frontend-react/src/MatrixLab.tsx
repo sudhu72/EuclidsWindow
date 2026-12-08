@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { describeScene } from "./linalg";
 import Plot, { buildLayout } from "./Plot";
 import Markdown from "./Markdown";
 import {
@@ -383,6 +384,9 @@ export default function MatrixLab({ onAsk }: { onAsk: (question: string) => void
                     ariaLabel="Unit square and vectors before and after the transform"
                   />
                 </div>
+                {result.c.length === 2 && result.c[0].length === 2 && (
+                  <p className="la-desc" aria-live="polite">{describeScene([], { name: "C", value: { kind: "matrix", m: result.c } })}</p>
+                )}
                 <p className="set-hint">
                   {result.c.length === 3
                     ? "3×3 results are read as homogeneous coordinates and projected onto x-y."
@@ -397,7 +401,7 @@ export default function MatrixLab({ onAsk }: { onAsk: (question: string) => void
                 Renders a 3Blue1Brown-style Manim clip of the grid deforming under the matrix.
               </p>
               <div className="set-actions">
-                <select value={animWhich} onChange={(e) => setAnimWhich(e.target.value as "A" | "B" | "C")}>
+                <select value={animWhich} onChange={(e) => setAnimWhich(e.target.value as "A" | "B" | "C")} aria-label="Which matrix to animate">
                   <option value="A">Matrix A</option>
                   <option value="B">Matrix B</option>
                   <option value="C">Result C</option>

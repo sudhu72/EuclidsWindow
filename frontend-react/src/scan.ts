@@ -70,8 +70,23 @@ export function installScan(): void {
   onAccessChange(run);
 }
 
+/** Choose an option in a native dropdown the way a person would, so React hears it. */
+function chooseOption(sel: HTMLSelectElement, index: number) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
+  setter?.call(sel, sel.options[index].value);
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 function start(p: AccessProfile): () => void {
-  let level: "group" | "item" = "group";
+  let level: "group" | "item" | "option" = "group";
+  // A dropdown can't be opened by a script, so its options are scanned in place.
+  // Long grouped lists are scanned group first ("Postulates (5)"), then within it.
+  let menu: { sel: HTMLSelectElement; i: number; badge: HTMLDivElement; groups: HTMLOptGroupElement[] | null; group: number } | null = null;
+  const menuOptions = () => {
+    if (!menu) return [];
+    const pool = menu.groups ? [...menu.groups[menu.group].querySelectorAll("option")] : [...menu.sel.options];
+    return pool.filter((o) => !o.disabled);
+  };
   let gi = -1;
   let ii = -1;
   let laps = 0;
@@ -88,7 +103,30 @@ function start(p: AccessProfile): () => void {
     (els[0] as HTMLElement | undefined)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   };
 
+  const showOption = () => {
+    if (!menu) return;
+    if (menu.groups && menu.group < 0) {
+      const g = menu.groups[menu.i % menu.groups.length];
+      menu.badge.textContent = `▸ ${g.label} (${g.querySelectorAll("option").length} choices)`;
+      say(g.label);
+      return;
+    }
+    const opts = menuOptions();
+    const o = opts[menu.i % opts.length];
+    menu.badge.textContent = `▸ ${o.text}  (${(menu.i % opts.length) + 1} of ${opts.length})`;
+    say(o.text);
+  };
+  const closeMenu = () => {
+    menu?.badge.remove();
+    menu = null;
+  };
+
   const advance = () => {
+    if (level === "option" && menu) {
+      menu.i += 1;
+      showOption();
+      return;
+    }
     const gs = groups();
     if (!gs.length) return;
     if (level === "group") {
@@ -113,6 +151,23 @@ function start(p: AccessProfile): () => void {
   };
 
   const pick = (el: Element) => {
+    if (el instanceof HTMLSelectElement && el.options.length) {
+      // Scan its options: each step shows (and can speak) the next; a pick chooses it.
+      const badge = document.createElement("div");
+      badge.className = "scan-menu";
+      badge.setAttribute("role", "status");
+      const r = el.getBoundingClientRect();
+      badge.style.left = `${Math.max(8, r.left + window.scrollX)}px`;
+      badge.style.top = `${r.bottom + window.scrollY + 4}px`;
+      document.body.appendChild(badge);
+      const opts = [...el.options].filter((o) => !o.disabled);
+      const groups = [...el.querySelectorAll("optgroup")].filter((g) => g.querySelector("option"));
+      const grouped = opts.length > 12 && groups.length > 1;
+      menu = { sel: el, i: grouped ? 0 : Math.max(0, opts.findIndex((o) => o.selected)), badge, groups: grouped ? groups : null, group: -1 };
+      level = "option";
+      showOption();
+      return;
+    }
     lit.forEach((e) => e.classList.remove("scan-hi", "scan-group"));
     lit = [];
     level = "group";
@@ -124,6 +179,24 @@ function start(p: AccessProfile): () => void {
   };
 
   const select = () => {
+    if (level === "option" && menu) {
+      if (menu.groups && menu.group < 0) {
+        menu.group = menu.i % menu.groups.length;  // into that group's options
+        menu.i = 0;
+        showOption();
+        return;
+      }
+      const opts = menuOptions();
+      const chosen = opts[menu.i % opts.length];
+      chooseOption(menu.sel, [...menu.sel.options].indexOf(chosen));
+      say(`Chose ${chosen.text}`);
+      closeMenu();
+      lit.forEach((e) => e.classList.remove("scan-hi", "scan-group"));
+      lit = [];
+      level = "group";
+      gi -= 1;
+      return;
+    }
     const gs = groups();
     if (level === "group") {
       const g = gs[gi];
@@ -151,6 +224,7 @@ function start(p: AccessProfile): () => void {
   if (p.scan === "step") advance();
 
   return () => {
+    closeMenu();
     window.removeEventListener("keydown", onKey, true);
     window.clearInterval(timer);
     lit.forEach((e) => e.classList.remove("scan-hi", "scan-group"));
