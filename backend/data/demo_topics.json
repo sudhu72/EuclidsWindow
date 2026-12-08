@@ -846,8 +846,8 @@
       "id": "average",
       "name": "Average (Mean)",
       "keywords": [
-        "average",
         "mean",
+        "average",
         "arithmetic mean"
       ],
       "response_text": "**In plain English**: Add up all the numbers, divide by how many there are. That's the average!\n\n**Example**: Test scores of 80, 90, 85, 95, 90. Average = (80+90+85+95+90)/5 = 440/5 = 88.\n\n**Why averages can lie**: If Bill Gates walks into a bar, the AVERAGE wealth skyrockets, but nobody else got richer! One extreme value skews everything.\n\n**Types of \"average\"**:\n- **Mean**: Add and divide (what most people mean by \"average\")\n- **Median**: The middle value when sorted (better for income data!)\n- **Mode**: Most frequent value (useful for \"most common shoe size\")\n\n**Real trap**: \"Average salary at our company is $200,000!\" (But the CEO makes $5 million and everyone else makes $50k. Median would be more honest.)\n\n**Sports stats**: Batting average, points per game, yards per carry\u2014all averages.\n\n**Fun fact**: The word \"average\" comes from Arabic \"awar\" (damaged goods). Merchants used it to fairly distribute losses when cargo was damaged at sea!\n\n**When to be suspicious**: Always ask \"mean or median?\" and \"are there outliers?\"",
@@ -1070,7 +1070,6 @@
         "clock arithmetic",
         "clock math",
         "remainder",
-        "congruence",
         "modular arithmetic",
         "what is modular arithmetic?",
         "what is modular arithmetic",
@@ -1079,7 +1078,8 @@
         "caesar cipher",
         "check digit",
         "wrap around",
-        "cyclic"
+        "cyclic",
+        "congruence"
       ],
       "response_text": "**In plain English**: Modular arithmetic is \"clock math.\" On a 12-hour clock, after 11 comes 12, then back to 1. In math terms: 13 o'clock = 1 o'clock, or 13 mod 12 = 1. Any time numbers \"wrap around\" \u2014 clocks, calendars, game boards, encryption \u2014 you're using modular arithmetic.\n\n**The notation**: a mod n = the remainder when a is divided by n. We write a \u2261 b (mod n) to mean \"a and b leave the same remainder when divided by n.\" For example, 17 \u2261 2 (mod 5) because both leave remainder 2.\n\n**Where you already use it**:\n- Clocks (12 or 24 hour): 15:00 = 3 PM\n- Days of the week (every 7 days repeats)\n- Months (every 12 wraps to January)\n- Board games (moving around a circular board)\n\n**Cryptography \u2014 the killer application**:\nModular arithmetic is THE mathematical foundation of internet security.\n- **Caesar cipher**: shift letters by k positions (mod 26). 'A' shifted by 3 \u2192 'D'. Wraps: 'X' + 3 \u2192 'A'.\n- **RSA encryption**: the algorithm that secures every HTTPS connection. Bob picks two large primes p and q, computes n = p\u00b7q. Encryption: c = m\u1d49 mod n. Decryption: m = c\u1d48 mod n, where d\u00b7e \u2261 1 (mod \u03c6(n)). Security rests on the difficulty of factoring n back into p and q.\n- **Diffie-Hellman key exchange**: Alice and Bob agree on a shared secret over an insecure channel using g^(ab) mod p, without ever transmitting the secret itself.\n- **Elliptic Curve Cryptography**: mod arithmetic over points on elliptic curves over finite fields \u2014 the math behind Bitcoin, Signal, and modern TLS.\n\n**Games and puzzles**:\n- Nim and combinatorial game theory rely on XOR, which is addition mod 2\n- Sudoku constraint propagation uses mod 9 residue logic\n- Board games with circular tracks (Monopoly's 40 spaces: position = (current + dice roll) mod 40)\n- Magic squares, Latin squares, and card shuffling theory all use modular patterns\n\n**Error detection**: ISBN book codes use mod 11, credit cards use the Luhn algorithm (mod 10), UPC barcodes use weighted digit sums mod 10. These systems catch >99% of single-digit typos and all transposition errors.\n\n**Historical highlights**:\n- **Gauss (1801)**: Published *Disquisitiones Arithmeticae* at age 24, systematizing modular arithmetic and proving you can construct a regular 17-gon with compass and straightedge using properties of Z/17Z.\n- **WWII Enigma**: The machine's rotating wheels implemented chained modular substitutions. Breaking it required understanding how mod operations compose \u2014 work by Rejewski, Turing, and others at Bletchley Park.\n- **1977 RSA**: Rivest, Shamir, and Adleman built public-key cryptography on Euler's theorem: a^\u03c6(n) \u2261 1 (mod n).\n\n**Key theorems**: Fermat's Little Theorem, Euler's Theorem, Chinese Remainder Theorem, Wilson's Theorem \u2014 all live in this world.",
       "kids_content": "\ud83c\udfaa **Clock Math Magic!** \ud83d\udd50\u2728\n\nModular arithmetic is math that wraps around, just like a clock \u2014 after 12 comes 1 again, not 13! It's the secret math behind clocks, games, and even secret codes!\n\n---\n\n\ud83d\udd50 **Clock Time Challenge**\n\nUse a clock to do math:\n\n- It is 10 o'clock. Add 5 hours: 10 + 5 = 15, but clocks wrap at 12\n- 15 - 12 = **3 o'clock!**\n- It is 7 o'clock. Add 9 hours: 7 + 9 = 16 \u2192 16 - 12 = **4 o'clock!**\n- The leftover after dividing by 12 is called the **REMAINDER**\n- In mod 12: 15 mod 12 = 3, 16 mod 12 = 4\n\n---\n\n\ud83d\udd10 **Secret Code Game!**\n\nYou can make a secret code with mod math! Try the **Caesar Cipher**:\n\n- Write out the alphabet: A=0, B=1, C=2, ... Z=25 (that's 26 letters)\n- Pick a secret number, like **3**\n- To encode a letter, add 3 and wrap around: A\u2192D, B\u2192E, C\u2192F\n- What happens to X (=23)? 23 + 3 = 26, but we only have 0-25!\n- 26 mod 26 = **0** = A! So X\u2192A. It wraps around!\n- The word CAT (2,0,19) becomes **FDW** (5,3,22)\n- To decode: subtract 3 (or add 23 \u2014 same thing in mod 26!)\n\nJulius Caesar actually used this code 2,000 years ago to send secret messages to his generals!\n\n---\n\n\ud83c\udfb2 **Board Game Math!**\n\nIn Monopoly, there are 40 spaces on the board:\n- You're on space 37. You roll a 6.\n- 37 + 6 = 43, but there are only 40 spaces!\n- 43 mod 40 = **3** \u2192 you're on space 3!\n- The board is a circle, so you wrap around \u2014 that's mod math!\n\nAny circular game board uses clock math. Snakes & Ladders, Sorry!, and even musical chairs all have wrapping!\n\n---\n\n\ud83d\udcc5 **Calendar Tricks**\n\n- Today is Monday. What day is it in 10 days?\n- 10 mod 7 = **3** \u2192 count 3 days forward \u2192 **Thursday!**\n- What day is it in 100 days? 100 mod 7 = **2** \u2192 **Wednesday!**\n- Months wrap too: month 14 \u2192 14 mod 12 = 2 \u2192 **February!**\n\n---\n\n\ud83e\udde9 **Core Concept**\n\nModular arithmetic only cares about the **remainder** after dividing. Numbers wrap around like a clock, so they never go higher than the mod number.\n\n---\n\n\ud83c\udfc6 **Where Do We See This?**\n\n- \ud83d\udd50 Clocks \u2014 13 o'clock is really 1 o'clock\n- \ud83d\udcc5 Days of the week \u2014 every 7 days it wraps back to Monday\n- \ud83c\udfb2 Board games \u2014 circular tracks wrap around\n- \ud83d\udd10 Secret codes \u2014 scramble and unscramble messages\n- \ud83d\udcda Book codes (ISBN) \u2014 catch mistakes with remainder math\n\n---\n\n\ud83c\udfaf **Quick Check**\n\n1. What is 14 mod 12? \u2192 **2** (because 14 - 12 = 2)\n2. What is 10 mod 3? \u2192 **1** (10 \u00f7 3 = 3 remainder 1)\n3. What day is it 8 days after Monday? \u2192 **Tuesday** (8 mod 7 = 1 day later!)\n4. In the Caesar cipher with shift 3, what does DOG become? \u2192 **GRJ** (D+3=G, O+3=R, G+3=J)\n5. You're on space 38 of a 40-space board and roll 5. Where are you? \u2192 **Space 3** (43 mod 40 = 3)",
@@ -1641,14 +1641,7 @@
       "keywords": [
         "statistics",
         "mean",
-        "median",
-        "standard deviation",
         "data",
-        "correlation vs causation",
-        "hypothesis testing",
-        "p-value",
-        "mean median mode",
-        "normal distribution",
         "what is mean, median, and mode?",
         "what is mean, median, and mode",
         "what is standard deviation?",
@@ -1777,7 +1770,6 @@
         "counting",
         "place value",
         "positional notation",
-        "fundamental theorem of arithmetic",
         "what are natural numbers?",
         "what are natural numbers",
         "how do we count and why does it work?",
@@ -2945,7 +2937,6 @@
         "line segment",
         "ray",
         "midpoint formula",
-        "parallel lines",
         "perpendicular lines",
         "line vs line segment",
         "distance formula",
@@ -2959,7 +2950,8 @@
         "what is the distance formula?",
         "what is the distance formula",
         "what is the midpoint formula?",
-        "what is the midpoint formula"
+        "what is the midpoint formula",
+        "parallel lines"
       ],
       "response_text": "\ud83d\udca1 **The Core Idea**\n\nPoints have no size. Lines are infinite in both directions. Segments and rays are parts of lines.\n\n---\n\n\ud83d\udccc **Line vs Segment vs Ray**\n\n\u2022 **Line**: infinite both ways\n\u2022 **Segment**: finite piece with two endpoints\n\u2022 **Ray**: one endpoint, infinite in one direction\n\n---\n\n\ud83d\udccf **Parallel & Perpendicular**\n\n\u2022 Parallel lines never meet (same slope)\n\u2022 Perpendicular lines meet at 90\u00b0 (slopes multiply to \u22121)\n\n---\n\n\ud83c\udfaf **Midpoint Formula**\n\nFor points (x\u2081, y\u2081) and (x\u2082, y\u2082):\n$$\\left(\frac{x_1+x_2}{2},\frac{y_1+y_2}{2}\right)$$",
       "kids_content": "\ud83c\udfaa **Dots, Dashes, and Paths!** \u270f\ufe0f\n\nA point is the tiniest dot \u2014 it has no size at all. A line is a straight path of dots that goes on forever in both directions!\n\n---\n\n\ud83c\udfae **Connect the Dots Adventure**\n\nDraw two dots on paper. Now:\n- Connect them with a straight path. That is a LINE SEGMENT (it has two ends).\n- Extend one end forever with an arrow. That is a RAY (like a flashlight beam).\n- Extend BOTH ends forever. That is a LINE (never stops!).\n\nHow many straight lines can go through 2 points? Only ONE!\nHow about 1 point? Infinite lines can pass through it!\n\n---\n\n\ud83e\udde9 **Core Concept in Simple Words**\n\nA point marks a location but has no size. A line goes straight forever in both directions. A line segment is a piece of a line with two endpoints. A ray starts at one point and goes forever in one direction. These are the building blocks of all geometry!\n\n---\n\n\ud83c\udfc6 **Where Do We See This?**\n\n- \u270f\ufe0f The tip of a pencil is like a point\n- \ud83d\udee4\ufe0f Railroad tracks are like parallel lines\n- \ud83d\udd26 A flashlight beam is like a ray\n- \ud83d\udccf A ruler edge is like a line segment\n\n---\n\n\ud83c\udfaf **Quick Check \u2014 Can You Answer?**\n\n1. Does a line have endpoints?\n   *Answer: No \u2014 a line goes on forever.*\n\n2. What has two endpoints?\n   *Answer: A line segment.*\n\n3. How many straight lines can pass through two points?\n   *Answer: Exactly one.*\n",
@@ -3016,8 +3008,6 @@
         "rotation",
         "reflection",
         "dilation",
-        "similarity",
-        "scale factor",
         "what are geometric transformations?",
         "what are geometric transformations",
         "what is a translation?",
@@ -3031,7 +3021,8 @@
         "why is 'through the looking glass' about mirror symmetry?",
         "why is 'through the looking glass' about mirror symmetry",
         "how does carroll use chess board geometry in alice's journey?",
-        "how does carroll use chess board geometry in alice's journey"
+        "how does carroll use chess board geometry in alice's journey",
+        "scale factor"
       ],
       "response_text": "\ud83d\udca1 **The Core Idea**\n\nTransformations move or resize shapes while preserving some properties.\n\n---\n\n\ud83d\udd01 **Common Transformations**\n\n\u2022 **Translation**: slide without turning\n\u2022 **Rotation**: spin around a point\n\u2022 **Reflection**: mirror flip\n\u2022 **Dilation**: resize by a scale factor\n\n---\n\n\ud83d\udccf **Similarity & Dilation**\n\nDilation changes size but keeps angles. Similar shapes have the same angles and proportional sides.\n\n---\n\n\ud83e\udded **Why it matters**\n\nTransformations power geometry proofs, art, computer graphics, and physics.",
       "kids_content": "\ud83c\udfaa **Shape Movers and Shakers!** \ud83d\udd7a\n\nTransformations are ways to move, flip, spin, or resize shapes without breaking them. It is like a dance for shapes!\n\n---\n\n\ud83c\udfae **Shape Dance Moves**\n\nTake a triangle cutout and try these moves:\n- SLIDE it across the table (that is a translation).\n- FLIP it over like a pancake (that is a reflection).\n- SPIN it around a point (that is a rotation).\n- Make it BIGGER or SMALLER on a copier (that is dilation).\n\nThe shape stays the same \u2014 only its position or size changes!\n\n---\n\n\ud83e\udde9 **Core Concept in Simple Words**\n\nThere are four main transformations: slide (translation), flip (reflection), turn (rotation), and resize (dilation). The first three keep the shape the exact same size. Dilation makes it bigger or smaller but keeps the same proportions.\n\n---\n\n\ud83c\udfc6 **Where Do We See This?**\n\n- \ud83e\ude9e Your reflection in a mirror is a flip\n- \ud83c\udfa0 A merry-go-round is a rotation\n- \ud83d\udcf1 Pinch-to-zoom on a phone is dilation\n- \ud83e\uddca Sliding a hockey puck is translation\n\n---\n\n\ud83c\udfaf **Quick Check \u2014 Can You Answer?**\n\n1. What transformation is like flipping a pancake?\n   *Answer: Reflection.*\n\n2. What transformation changes a shape's size?\n   *Answer: Dilation.*\n\n3. If you slide a shape left, what transformation is that?\n   *Answer: Translation.*\n",
@@ -3050,12 +3041,7 @@
       "name": "Number Theory",
       "keywords": [
         "number theory",
-        "greatest common divisor",
-        "gcd",
         "euclid algorithm",
-        "fermat's little theorem",
-        "congruence",
-        "euclidean algorithm",
         "what is number theory about?",
         "what is number theory about",
         "what is the greatest common divisor (gcd)?",
@@ -3063,7 +3049,8 @@
         "what is the euclidean algorithm?",
         "what is the euclidean algorithm",
         "what is fermat's little theorem?",
-        "what is fermat's little theorem"
+        "what is fermat's little theorem",
+        "congruence"
       ],
       "response_text": "\ud83d\udca1 **The Core Idea**\n\nNumber theory studies whole numbers\u2014their patterns, divisibility, and structure.\n\n---\n\n\ud83e\uddee **Greatest Common Divisor (GCD)**\n\nThe GCD of a and b is the largest number that divides both.\nEuclid\u2019s algorithm finds it quickly using repeated remainders.\n\n---\n\n\ud83d\udd12 **Fermat\u2019s Little Theorem**\n\nIf p is prime and a is not divisible by p, then:\n$$a^{p-1} \\equiv 1 \\pmod{p}$$\n\nThis is fundamental in cryptography.\n\n---\n\n\ud83d\udccc **Why it matters**\n\nNumber theory powers encryption, coding theory, and some of the most beautiful problems in math.",
       "kids_content": "\ud83c\udfaa **The Secret Life of Numbers!** \ud83d\udd22\n\nNumber theory is like being a number detective \u2014 finding hidden patterns and secrets inside plain old numbers!\n\n---\n\n\ud83c\udfae **The Prime Number Hunt**\n\nPrime numbers are numbers that can only be divided by 1 and themselves:\n- 2, 3, 5, 7, 11, 13, 17, 19, 23...\n- Is 15 prime? No! 15 = 3 times 5.\n- Is 17 prime? Yes! Nothing divides it evenly.\n\nPrimes are like the atoms of math \u2014 every number is built from them!\n\n---\n\n\ud83e\udde9 **Core Concept in Simple Words**\n\nNumber theory studies patterns in whole numbers. Which numbers are prime? Which are even or odd? What happens when you add or multiply certain numbers? These simple questions lead to some of the hardest puzzles in all of math!\n\n---\n\n\ud83c\udfc6 **Where Do We See This?**\n\n- \ud83d\udd10 Secret codes and passwords use prime numbers\n- \ud83c\udfe7 Your bank account is protected by number theory\n- \ud83d\udc1b Cicadas use primes to decide when to come out (every 13 or 17 years!)\n- \ud83e\uddee Mathematicians still search for bigger prime numbers\n\n---\n\n\ud83c\udfaf **Quick Check \u2014 Can You Answer?**\n\n1. What is a prime number? \u2192 **A number divisible only by 1 and itself**\n2. Is 9 prime? \u2192 **No! 9 = 3 times 3**\n3. Why are primes important for security? \u2192 **They are used to make secret codes**\n",
@@ -4127,10 +4114,8 @@
       "keywords": [
         "non-euclidean",
         "non euclidean geometry",
-        "parallel postulate",
         "hyperbolic geometry",
-        "curved space geometry",
-        "fifth postulate"
+        "curved space geometry"
       ],
       "response_text": "**In plain English**: for 2,000 years everyone believed Euclid's geometry was *the* geometry of the universe. Then mathematicians dared to change one rule \u2014 and discovered curved worlds that Einstein later found we actually live in.\n\n**The itch**: Euclid built geometry on five postulates. Four are one-liners; the **fifth** (through a point not on a line passes exactly *one* parallel) reads like a theorem that lost its proof. For two millennia mathematicians tried to derive it from the others. All failed.\n\n**The revolution (~1830)**: **Lobachevsky** and **J\u00e1nos Bolyai** independently asked: what if *many* parallels pass through the point? The result was a perfectly consistent **hyperbolic geometry** \u2014 triangles' angles sum to *less* than 180\u00b0. Bolyai wrote to his father: \"Out of nothing I have created a strange new universe.\" **Gauss** confessed he'd found the same privately but feared the \"clamor of the Boeotians.\" **Riemann** (1854) then built spherical-style geometry (no parallels; angle sums *exceed* 180\u00b0) and the general machinery of curved spaces.\n\n**The punchline**: in 1915 **Einstein** needed exactly Riemann's mathematics \u2014 gravity *is* the curvature of spacetime. Light bends around the Sun because spacetime near mass isn't Euclidean. GPS satellites correct for it daily.\n\n**Try this**: on a globe, draw a triangle: North Pole \u2192 equator, along the equator a quarter turn, back up. Three right angles \u2014 270\u00b0!",
       "kids_content": "\ud83c\udfaa **What If Triangles Could Be Fat?**\n\nA wise Greek named **Euclid** wrote the rulebook of shapes 2,300 years ago. One rule says: triangles' corners always add up the same amount (180\u00b0) and parallel lines never, ever meet. On flat paper \u2014 always true! \ud83d\udcc4\n\nBut here's the question that took 2,000 years: what if the paper... **isn't flat?** \ud83c\udf0d\n\nTry this on a ball (or an orange \ud83c\udf4a):\n1. Start at the very top.\n2. Draw a line straight down to the middle (the \"equator\").\n3. Turn and walk a quarter of the way around.\n4. Draw a line straight back up to the top.\n\nYou made a **triangle with three square corners** \u2014 that's 270\u00b0, way more than 180\u00b0! On a ball, triangles are FAT. \ud83d\udd3a\u2795\n\nOn a saddle shape (like a potato chip \ud83e\udd54), triangles come out *skinny* \u2014 less than 180\u00b0!\n\nTwo brave mathematicians, **Bolyai** and **Lobachevsky**, discovered these strange new shape-worlds. One wrote to his dad: *\"Out of nothing I have created a strange new universe!\"* \ud83c\udf0c\n\nAnd the wildest part? **Einstein** later proved our real universe is the curvy kind \u2014 gravity bends space itself!\n\n**Quick Check** \ud83e\udde9: Can two \"straight\" paths on a globe stay the same distance apart forever? (Look at lines of longitude \u2014 they all crash at the poles!)",
@@ -4399,6 +4384,482 @@
         "mathematical_logic"
       ],
       "visualization": null
+    },
+    {
+      "id": "euclids_elements",
+      "name": "Euclid's Elements",
+      "keywords": [
+        "euclid's elements",
+        "elements of euclid",
+        "euclid",
+        "thirteen books",
+        "euclidean geometry"
+      ],
+      "related_concepts": [
+        "Axioms",
+        "Proof and Axiomatic Method",
+        "Parallel Postulate",
+        "Pythagorean Theorem",
+        "Prime Numbers",
+        "Euclidean Algorithm",
+        "Non-Euclidean Geometry"
+      ]
+    },
+    {
+      "id": "parallel_postulate",
+      "name": "The Parallel Postulate",
+      "keywords": [
+        "parallel postulate",
+        "fifth postulate",
+        "postulate 5",
+        "playfair's axiom"
+      ],
+      "related_concepts": [
+        "Euclid's Elements",
+        "Non-Euclidean Geometry",
+        "Triangle Angle Sum",
+        "Axioms"
+      ],
+      "euclid_refs": [
+        "I.Post.5",
+        "I.29"
+      ]
+    },
+    {
+      "id": "congruent_triangles",
+      "name": "Congruent Triangles",
+      "keywords": [
+        "congruent triangles",
+        "sas",
+        "sss",
+        "asa",
+        "side angle side",
+        "side side side"
+      ],
+      "related_concepts": [
+        "Triangles",
+        "Euclid's Elements",
+        "Proof",
+        "Similar Triangles"
+      ],
+      "euclid_refs": [
+        "I.4",
+        "I.8",
+        "I.26"
+      ]
+    },
+    {
+      "id": "similar_triangles",
+      "name": "Similar Triangles",
+      "keywords": [
+        "similar triangles",
+        "similarity",
+        "proportional sides",
+        "equiangular triangles"
+      ],
+      "related_concepts": [
+        "Triangles",
+        "Congruent Triangles",
+        "Euclid's Elements",
+        "Trigonometry"
+      ],
+      "euclid_refs": [
+        "VI.2",
+        "VI.4"
+      ]
+    },
+    {
+      "id": "triangle_angle_sum",
+      "name": "Triangle Angle Sum",
+      "keywords": [
+        "angle sum of a triangle",
+        "angles of a triangle add to 180",
+        "exterior angle theorem",
+        "triangle angle sum"
+      ],
+      "related_concepts": [
+        "Triangles",
+        "Angles",
+        "The Parallel Postulate",
+        "Euclid's Elements"
+      ],
+      "euclid_refs": [
+        "I.32"
+      ]
+    },
+    {
+      "id": "circle_theorems",
+      "name": "Circle Theorems",
+      "keywords": [
+        "circle theorems",
+        "inscribed angle",
+        "angle in a semicircle",
+        "thales theorem",
+        "thales' theorem",
+        "intersecting chords",
+        "central angle"
+      ],
+      "related_concepts": [
+        "Circles",
+        "Angles",
+        "Euclid's Elements",
+        "Triangle Angle Sum"
+      ],
+      "euclid_refs": [
+        "III.20",
+        "III.31",
+        "III.35"
+      ]
+    },
+    {
+      "id": "compass_straightedge",
+      "name": "Compass-and-Straightedge Constructions",
+      "keywords": [
+        "compass and straightedge",
+        "constructions with compass and straightedge",
+        "geometric construction",
+        "bisect an angle",
+        "construct a perpendicular"
+      ],
+      "related_concepts": [
+        "Euclid's Elements",
+        "Points & Lines",
+        "Circles",
+        "Axioms"
+      ],
+      "euclid_refs": [
+        "I.1",
+        "I.9",
+        "I.10",
+        "I.11",
+        "I.46"
+      ]
+    },
+    {
+      "id": "euclidean_algorithm",
+      "name": "Euclidean Algorithm (GCD and LCM)",
+      "keywords": [
+        "euclidean algorithm",
+        "greatest common divisor",
+        "gcd",
+        "highest common factor",
+        "least common multiple",
+        "lcm",
+        "euclid's algorithm"
+      ],
+      "related_concepts": [
+        "Number Theory",
+        "Prime Numbers",
+        "Modular Arithmetic",
+        "Euclid's Elements",
+        "Linear Diophantine Equations"
+      ],
+      "euclid_refs": [
+        "VII.1",
+        "VII.2",
+        "VII.34"
+      ]
+    },
+    {
+      "id": "fundamental_theorem_arithmetic",
+      "name": "Fundamental Theorem of Arithmetic",
+      "keywords": [
+        "fundamental theorem of arithmetic",
+        "unique factorization",
+        "unique factorisation",
+        "prime factorization",
+        "prime factorisation",
+        "euclid's lemma"
+      ],
+      "related_concepts": [
+        "Prime Numbers",
+        "Number Theory",
+        "Euclidean Algorithm (GCD and LCM)",
+        "Euclid's Elements"
+      ],
+      "euclid_refs": [
+        "VII.30",
+        "VII.31",
+        "IX.14"
+      ]
+    },
+    {
+      "id": "infinitude_of_primes",
+      "name": "Infinitely Many Primes",
+      "keywords": [
+        "infinitely many primes",
+        "infinitude of primes",
+        "euclid's proof of primes",
+        "how many primes"
+      ],
+      "related_concepts": [
+        "Prime Numbers",
+        "Proof",
+        "Euclid's Elements"
+      ],
+      "euclid_refs": [
+        "IX.20"
+      ]
+    },
+    {
+      "id": "fermats_little_theorem",
+      "name": "Fermat's Little Theorem",
+      "keywords": [
+        "fermat's little theorem",
+        "fermat little theorem",
+        "a^p mod p",
+        "primality test"
+      ],
+      "related_concepts": [
+        "Modular Arithmetic",
+        "Prime Numbers",
+        "Euler's Totient Function"
+      ]
+    },
+    {
+      "id": "eulers_totient",
+      "name": "Euler's Totient Function",
+      "keywords": [
+        "euler's totient",
+        "totient",
+        "phi function",
+        "euler phi",
+        "coprime count",
+        "relatively prime numbers"
+      ],
+      "related_concepts": [
+        "Modular Arithmetic",
+        "Prime Numbers",
+        "Fermat's Little Theorem",
+        "Number Theory"
+      ],
+      "euclid_refs": [
+        "VII.Def.12"
+      ]
+    },
+    {
+      "id": "diophantine_equations",
+      "name": "Linear Diophantine Equations",
+      "keywords": [
+        "diophantine equation",
+        "diophantine equations",
+        "integer solutions",
+        "bezout",
+        "b\u00e9zout's identity"
+      ],
+      "related_concepts": [
+        "Euclidean Algorithm (GCD and LCM)",
+        "Number Theory",
+        "Modular Arithmetic"
+      ]
+    },
+    {
+      "id": "chinese_remainder_theorem",
+      "name": "Chinese Remainder Theorem",
+      "keywords": [
+        "chinese remainder theorem",
+        "crt",
+        "simultaneous congruences",
+        "system of congruences"
+      ],
+      "related_concepts": [
+        "Modular Arithmetic",
+        "Euclidean Algorithm (GCD and LCM)",
+        "Number Theory"
+      ]
+    },
+    {
+      "id": "perfect_numbers",
+      "name": "Perfect Numbers",
+      "keywords": [
+        "perfect number",
+        "perfect numbers",
+        "mersenne prime",
+        "amicable numbers",
+        "sum of divisors"
+      ],
+      "related_concepts": [
+        "Prime Numbers",
+        "Number Theory",
+        "Euclid's Elements"
+      ],
+      "euclid_refs": [
+        "IX.36",
+        "VII.Def.22"
+      ]
+    },
+    {
+      "id": "mean_median_mode",
+      "name": "Mean, Median and Mode",
+      "keywords": [
+        "mean median mode",
+        "median",
+        "mode",
+        "measures of centre",
+        "measures of central tendency"
+      ],
+      "related_concepts": [
+        "Statistics",
+        "Standard Deviation",
+        "Mean vs Median (Outliers)",
+        "Average (Mean)"
+      ]
+    },
+    {
+      "id": "standard_deviation",
+      "name": "Standard Deviation and Variance",
+      "keywords": [
+        "standard deviation",
+        "variance",
+        "spread",
+        "sample variance",
+        "measures of spread",
+        "interquartile range"
+      ],
+      "related_concepts": [
+        "Statistics",
+        "Mean, Median and Mode",
+        "Normal Distribution",
+        "Z-Scores"
+      ]
+    },
+    {
+      "id": "normal_distribution",
+      "name": "Normal Distribution",
+      "keywords": [
+        "normal distribution",
+        "bell curve",
+        "gaussian distribution",
+        "68-95-99.7",
+        "empirical rule"
+      ],
+      "related_concepts": [
+        "Statistics",
+        "Probability",
+        "Z-Scores",
+        "Central Limit Theorem",
+        "Standard Deviation and Variance"
+      ]
+    },
+    {
+      "id": "z_scores",
+      "name": "Z-Scores",
+      "keywords": [
+        "z-score",
+        "z score",
+        "z-scores",
+        "standard score",
+        "standardize a value",
+        "standardise"
+      ],
+      "related_concepts": [
+        "Normal Distribution",
+        "Standard Deviation and Variance",
+        "Statistics"
+      ]
+    },
+    {
+      "id": "sampling_methods",
+      "name": "Sampling Methods",
+      "keywords": [
+        "sampling methods",
+        "random sampling",
+        "stratified sampling",
+        "systematic sampling",
+        "sampling bias",
+        "survey sampling"
+      ],
+      "related_concepts": [
+        "Statistics",
+        "Confidence Intervals",
+        "Probability"
+      ]
+    },
+    {
+      "id": "confidence_intervals",
+      "name": "Confidence Intervals",
+      "keywords": [
+        "confidence interval",
+        "confidence intervals",
+        "margin of error",
+        "standard error",
+        "interval estimate"
+      ],
+      "related_concepts": [
+        "Statistics",
+        "Normal Distribution",
+        "Central Limit Theorem",
+        "Hypothesis Testing"
+      ]
+    },
+    {
+      "id": "hypothesis_testing",
+      "name": "Hypothesis Testing",
+      "keywords": [
+        "hypothesis testing",
+        "hypothesis test",
+        "p-value",
+        "p value",
+        "null hypothesis",
+        "statistical significance",
+        "significance level"
+      ],
+      "related_concepts": [
+        "Statistics",
+        "Confidence Intervals",
+        "Normal Distribution",
+        "T-Tests",
+        "Chi-Square Test"
+      ]
+    },
+    {
+      "id": "correlation",
+      "name": "Correlation",
+      "keywords": [
+        "correlation",
+        "correlation coefficient",
+        "pearson correlation",
+        "scatter plot",
+        "correlation vs causation"
+      ],
+      "related_concepts": [
+        "Statistics",
+        "Linear Regression",
+        "Standard Deviation and Variance"
+      ]
+    },
+    {
+      "id": "t_test",
+      "name": "T-Tests",
+      "keywords": [
+        "t-test",
+        "t test",
+        "student's t",
+        "t distribution",
+        "comparing two means"
+      ],
+      "related_concepts": [
+        "Hypothesis Testing",
+        "Confidence Intervals",
+        "Normal Distribution"
+      ]
+    },
+    {
+      "id": "chi_square_test",
+      "name": "Chi-Square Test",
+      "keywords": [
+        "chi-square",
+        "chi square",
+        "chi-squared test",
+        "goodness of fit",
+        "test of independence",
+        "contingency table"
+      ],
+      "related_concepts": [
+        "Hypothesis Testing",
+        "Statistics",
+        "Probability"
+      ]
     }
   ]
 }

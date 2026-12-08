@@ -22,20 +22,25 @@ BRANCH_RULES = [
     ("Calculus", ("derivative", "integral", "limit", "calculus", "differential", "taylor", "rate of change", "tangent line")),
     ("Linear Algebra", ("matri", "vector", "eigen", "determinant", "linear transformation", "linear algebra", "dot product")),
     ("Trigonometry", ("trig", "sine", "cosine", "unit circle", "radian", "law of cosines", "law of sines", "polar")),
-    ("Probability & Statistics", ("probab", "statistic", "random", "distribution", "bayes", "expected", "variance", "regression", "monty hall", "birthday")),
-    ("Number Theory", ("prime", "divisib", "modular", "gcd", "number theory", "fermat", "congruen", "diophant", "perfect number", "collatz", "goldbach", "riemann")),
+    ("Probability & Statistics", ("probab", "statistic", "random", "distribution", "bayes", "expected", "variance", "regression", "monty hall", "birthday",
+                                  "standard deviation", "median", "z-score", "confidence interval", "correlation", "chi-square",
+                                  "t-test", "hypothesis test", "sampling")),
+    ("Number Theory", ("prime", "divisib", "modular", "gcd", "number theory", "fermat", "congruence", "diophant", "totient", "euclidean algorithm",
+                       "fundamental theorem of arithmetic", "factorization", "factorisation", "perfect number", "collatz", "goldbach", "riemann")),
     ("Discrete Math", ("graph theory", "combinat", "permutation", "pascal", "logic", "set theory", "boolean", "puzzle", "recursion", "induction", "fibonacci", "algorithm", "game theory", "binomial theorem")),
-    ("Geometry", ("triangle", "circle", "angle", "polygon", "pythag", "geometr", "area", "volume", "euclid", "conic", "ellipse", "parabola", "tessellat", "fractal", "topolog", "shape", "symmetr", "coordinate", "perpendicular", "transformation", "rotation", "golden ratio", "pi")),
+    ("Geometry", ("triangle", "circle", "postulate", "parallel", "angle", "polygon", "pythag", "geometr", "area", "volume", "euclid", "conic", "ellipse", "parabola", "tessellat", "fractal", "topolog", "shape", "symmetr", "coordinate", "perpendicular", "transformation", "rotation", "golden ratio", "pi")),
     ("Algebra", ("equation", "algebra", "quadratic", "polynomial", "function", "exponent", "logarithm", "factor", "inequalit", "complex number", "sequence", "euler", "imaginary", "completing the square", "expanding", "slope")),
     ("Arithmetic", ("fraction", "percent", "ratio", "decimal", "arithmetic", "negative", "number line", "integer", "place value", "multiplication", "division", "counting")),
 ]
 
 
 def branch_of(name: str, keywords: Optional[List[str]] = None) -> str:
-    text = " ".join([name or "", *(keywords or [])]).lower()
-    for branch, words in BRANCH_RULES:
-        if any(w in text for w in words):
-            return branch
+    """The name decides first, then the keywords: "Congruent Triangles" is
+    geometry even though a keyword ("congruence") also names number theory."""
+    for text in ((name or "").lower(), " ".join([name or "", *(keywords or [])]).lower()):
+        for branch, words in BRANCH_RULES:
+            if any(w in text for w in words):
+                return branch
     return "Other"
 
 

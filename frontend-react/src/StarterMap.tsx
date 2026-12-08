@@ -13,11 +13,11 @@ const STARTERS: Record<string, [string, string[]][]> = {
   ],
   default: [
     ["Algebra", ["Why is a negative times a negative positive?", "Quadratic equations"]],
-    ["Geometry", ["What is the Pythagorean theorem, really?", "Why is the area of a circle πr²?"]],
+    ["Geometry", ["What is the Pythagorean theorem, really?", "Why do a triangle's angles add to 180°?", "How did Euclid build geometry from five postulates?"]],
     ["Trigonometry", ["Where do sine and cosine come from?"]],
     ["Calculus", ["What does a derivative actually measure?", "What does an integral add up?"]],
-    ["Probability & Statistics", ["The Monty Hall problem", "What is a probability, really?"]],
-    ["Number Theory", ["What makes prime numbers special?", "How does modular arithmetic power cryptography?"]],
+    ["Probability & Statistics", ["The Monty Hall problem", "What does a standard deviation measure?", "What does a p-value really mean?"]],
+    ["Number Theory", ["Why are there infinitely many primes?", "How does the Euclidean algorithm find a GCD?", "How does modular arithmetic power cryptography?"]],
     ["Linear Algebra", ["Why does a determinant measure area?"]],
   ],
 };
