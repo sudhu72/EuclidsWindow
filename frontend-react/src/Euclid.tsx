@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import EuclidChain from "./EuclidChain";
+import { takeEuclidRef } from "./euclidLink";
 
 interface Entry {
   id: string;
@@ -47,7 +49,10 @@ const TYPE_LABEL: Record<string, string> = {
  * Each entry shows Euclid's own wording and a modern restatement, and can be
  * handed to the tutor.
  */
-export default function Euclid({ onAsk }: { onAsk: (question: string) => void }) {
+export default function Euclid({ onAsk, onPractice }: { onAsk: (question: string) => void; onPractice?: () => void }) {
+  // A proposition asked for from elsewhere opens straight onto its chain.
+  const [startRef] = useState(takeEuclidRef);
+  const [mode, setMode] = useState<"chain" | "browse">("chain");
   const [query, setQuery] = useState("");
   const [book, setBook] = useState("");
   const [type, setType] = useState("");
@@ -82,8 +87,24 @@ export default function Euclid({ onAsk }: { onAsk: (question: string) => void })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [book, type]);
 
+  if (mode === "chain") {
+    return (
+      <div className="lesson">
+        <EuclidModes mode={mode} onMode={setMode} />
+        <div className="lesson-body">
+          <p className="dsub">
+            Euclid built all of geometry, and a good deal of number theory, from five postulates and five common
+            notions. Pick a theorem to see exactly what it rests on, all the way down.
+          </p>
+          <EuclidChain start={startRef} onAsk={onAsk} onPractice={() => onPractice?.()} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="lesson">
+      <EuclidModes mode={mode} onMode={setMode} />
       <div className="lesson-bar">
         <input
           value={query}
@@ -128,6 +149,15 @@ export default function Euclid({ onAsk }: { onAsk: (question: string) => void })
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function EuclidModes({ mode, onMode }: { mode: "chain" | "browse"; onMode: (m: "chain" | "browse") => void }) {
+  return (
+    <div className="pr-mode euc-modes" role="group" aria-label="View">
+      <button className={mode === "chain" ? "on" : ""} onClick={() => onMode("chain")} aria-pressed={mode === "chain"}>From axioms to theorems</button>
+      <button className={mode === "browse" ? "on" : ""} onClick={() => onMode("browse")} aria-pressed={mode === "browse"}>Browse the Elements</button>
     </div>
   );
 }

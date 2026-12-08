@@ -348,7 +348,7 @@ export default function App() {
         ) : tab === "gallery" ? (
           <Gallery onAsk={askInLearn} />
         ) : tab === "euclid" ? (
-          <Euclid onAsk={askInLearn} />
+          <Euclid onAsk={askInLearn} onPractice={() => { setPracticeSeed("euclid"); setTab("practice"); }} />
         ) : tab === "quest" ? (
           <Quest />
         ) : tab === "classes" ? (

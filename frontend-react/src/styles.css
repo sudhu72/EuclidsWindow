@@ -1584,3 +1584,22 @@ body {
 @media (max-width: 560px) { .starter-row { grid-template-columns: 1fr; } }
 .starter-map .set-hint, .daily-bridge .set-hint { margin: 0 0 8px; }
 .setup-notice { margin: 0 0 12px; padding: 10px 14px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 8px; font-size: 14px; }
+/* Euclid: the axiomatic chain */
+.euc-modes { margin: 0 0 12px; }
+.euc-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; margin-bottom: 12px; }
+.euc-pick select { padding: 8px 10px; border-radius: 8px; border: 1px solid #d6d3d1; font-size: 14px; max-width: 100%; }
+.euc-node h4 { margin: 0 0 8px; font-size: 20px; }
+.euc-node h5 { margin: 16px 0 6px; }
+.euc-note { background: #fef3c7; border-left: 3px solid #d97706; padding: 6px 10px; border-radius: 4px; font-size: 14px; }
+.euc-tally { margin: 10px 0; padding: 10px 12px; background: #f5f5f4; border-radius: 8px; font-size: 14px; line-height: 1.6; }
+.euc-par { color: #b45309; font-weight: 600; } .euc-nopar { color: #15803d; font-weight: 600; }
+.euc-steps li { margin: 4px 0; } .euc-steps li p { margin: 0; }
+.euc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.euc-chip { font-size: 13px; padding: 4px 9px; border-radius: 999px; border: 1px solid #d6d3d1; background: #fff; }
+button.euc-chip.prop { cursor: pointer; border-color: #93c5fd; background: #eff6ff; }
+.euc-chip.postulate { background: #fef3c7; border-color: #fcd34d; } .euc-chip.common_notion { background: #ecfccb; border-color: #bef264; }
+.euc-chip.definition { background: #f3e8ff; border-color: #d8b4fe; }
+.euc-down { margin-top: 12px; } .euc-down summary { cursor: pointer; font-weight: 600; }
+.euc-axioms { font-size: 13px; padding-left: 18px; } .euc-axioms li { margin: 3px 0; }
+.euc-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 6px; }
+.euc-practice { font-size: 14px; padding-left: 18px; } .euc-practice li p { display: inline; }

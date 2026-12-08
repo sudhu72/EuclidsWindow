@@ -448,6 +448,26 @@ async def get_metrics():
 # =============================================================================
 # Auth endpoints
 # =============================================================================
+@app.get("/api/euclid-chain")
+def euclid_chain_list() -> list:
+    """The propositions whose axiomatic chain can be traced."""
+    from .ai.euclid_chain import summary
+
+    return summary()
+
+
+@app.get("/api/euclid-chain/{ref}")
+def euclid_chain_detail(ref: str) -> dict:
+    """One proposition: what it cites, what cites it, everything beneath it
+    down to the postulates and common notions, and practice that uses it."""
+    from .ai.euclid_chain import detail
+
+    d = detail(ref)
+    if not d:
+        raise HTTPException(status_code=404, detail=f"No chain recorded for {ref}")
+    return d
+
+
 @app.get("/api/setup")
 def setup_status(db: Session = Depends(get_db)) -> dict:
     """Whether this server still needs its administrator, so a fresh install
