@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 
 test("AI by Hand is a native React port (no iframe) with KaTeX", async ({ page }) => {
   await page.goto("/app/");
-  await page.locator('.tab', { hasText: "Labs" }).click();
+  await page.locator(".tab", { hasText: "Explore" }).click();
+  await page.locator(".tab-menu-item", { hasText: "Labs" }).click();
   await page.locator('.lab-card', { hasText: "AI by Hand" }).click();
 
   // Native gallery, not an embedded iframe.

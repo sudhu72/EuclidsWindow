@@ -66,6 +66,9 @@ export default function Discover() {
 
   return (
     <div className="lesson">
+      <p className="learn-modes">
+        <a href="#learn">← Lessons and quick answers</a> · <strong>Work it out yourself</strong>
+      </p>
       <div className="lesson-bar">
         <MicButton onDictate={setTopic} disabled={busy} />
         <input

@@ -2,7 +2,10 @@ import { test, expect } from "@playwright/test";
 
 test("Discover tab shows the topic input", async ({ page }) => {
   await page.goto("/app/");
-  await page.locator(".tab", { hasText: "Discover" }).click();
+  // Discover is Learn's "work it out yourself" mode.
+  await page.locator(".tab", { hasText: "Learn" }).click();
+  await page.locator(".lesson-bar a", { hasText: "Work it out" }).click();
+  await expect(page.locator(".learn-modes")).toBeVisible();
   await expect(page.locator(".lesson-bar input")).toBeVisible();
   await expect(page.locator("button.send", { hasText: "Discover" })).toBeVisible();
 });
@@ -11,7 +14,10 @@ test("Discover tab shows the topic input", async ({ page }) => {
 test("discovers a topic and renders the six stages", async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto("/app/");
-  await page.locator(".tab", { hasText: "Discover" }).click();
+  // Discover is Learn's "work it out yourself" mode.
+  await page.locator(".tab", { hasText: "Learn" }).click();
+  await page.locator(".lesson-bar a", { hasText: "Work it out" }).click();
+  await expect(page.locator(".learn-modes")).toBeVisible();
   await page.locator(".lesson-bar input").fill("why a 2x2 determinant measures area");
   await page.locator("button.send", { hasText: "Discover" }).click();
 

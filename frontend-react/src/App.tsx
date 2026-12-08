@@ -35,33 +35,37 @@ type Tab =
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
   | "gallery" | "euclid" | "quest" | "classes" | "settings" | "eval" | "login";
 
-/** Primary destinations, always visible as labelled tabs. */
+/** Primary destinations, always visible as labelled tabs (a bottom bar on
+ *  phones). Five, so a new learner sees where to start rather than a menu. */
 const TABS: [Tab, string][] = [
   ["today", "Today"],
   ["learn", "Learn"],
-  ["discover", "Discover"],
   ["practice", "Practice"],
   ["write", "Write"],
-  ["labs", "Labs"],
-  ["library", "Library"],
-  ["notebook", "Notebook"],
 ];
 
-/**
- * Reference surfaces, gathered under one menu. Deliberately kept out of the top
- * row: thirteen flat tabs is what made the classic header unusable.
- */
-const EXPLORE: [Tab, string, string][] = [
-  ["concepts", "Concept Graph", "◌"],
-  ["mathmap", "Map of Mathematics", "◈"],
-  ["gallery", "Cogito Gallery", "◉"],
-  ["euclid", "Euclid's Elements", "△"],
-  ["quest", "Math Quest", "★"],
-  ["classes", "Classes", "👥"],
-  ["symbols", "Symbols", "𝑥"],
-  ["resources", "Resources", "☰"],
-  ["prompts", "Prompt Library", "❖"],
+/** Learn's third way in: work it out yourself. Not a tab of its own; Learn
+ *  stays highlighted while it is open. */
+const LEARN_MODES = new Set<Tab>(["learn", "discover"]);
+
+/** Everything else, under Explore, in groups a learner can scan. */
+const EXPLORE_GROUPS: { title: string; items: [Tab, string, string][] }[] = [
+  { title: "Make and play", items: [["labs", "Labs", "⚗"], ["quest", "Math Quest", "★"]] },
+  { title: "Your work", items: [["notebook", "Notebook", "✎"], ["library", "Library", "▤"], ["classes", "Classes", "👥"]] },
+  {
+    title: "Maps and reference",
+    items: [
+      ["concepts", "Concept Graph", "◌"],
+      ["mathmap", "Map of Mathematics", "◈"],
+      ["gallery", "Cogito Gallery", "◉"],
+      ["euclid", "Euclid's Elements", "△"],
+      ["symbols", "Symbols", "𝑥"],
+      ["resources", "Resources", "☰"],
+      ["prompts", "Prompt Library", "❖"],
+    ],
+  },
 ];
+const EXPLORE: [Tab, string, string][] = [...EXPLORE_GROUPS.flatMap((g) => g.items), ["discover", "Discover", "?"]];
 
 /** Utility destinations, shown as icon buttons in the right-hand cluster. */
 const UTILITY: [Tab, string, string][] = [
@@ -190,7 +194,7 @@ export default function App() {
     document.querySelector(".tabs .tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tab]);
 
-  const exploreActive = EXPLORE.some(([id]) => id === tab);
+  const exploreActive = EXPLORE.some(([id]) => id === tab) && !LEARN_MODES.has(tab);
   const { user, loading: authLoading, logout } = useAuth();
 
   return (
@@ -199,7 +203,7 @@ export default function App() {
         <div className="brand">Euclid&rsquo;s Window</div>
         <nav className="tabs">
           {TABS.map(([id, label]) => (
-            <button key={id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined}>
+            <button key={id} className={tab === id || (id === "learn" && LEARN_MODES.has(tab)) ? "tab on" : "tab"} onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined}>
               {label}
             </button>
           ))}
@@ -229,17 +233,32 @@ export default function App() {
                   items[(go + items.length) % items.length]?.focus();
                 }}
               >
-                {EXPLORE.map(([id, label, icon]) => (
-                  <button
-                    key={id}
-                    role="menuitem"
-                    className={`tab-menu-item ${tab === id ? "on" : ""}`}
-                    onClick={() => setTab(id)}
-                  >
-                    <span className="tab-menu-icon" aria-hidden="true">{icon}</span>
-                    {label}
-                  </button>
+                {EXPLORE_GROUPS.map((g) => (
+                  <div key={g.title} role="group" aria-label={g.title}>
+                    <div className="tab-menu-h" aria-hidden="true">{g.title}</div>
+                    {g.items.map(([id, label, icon]) => (
+                      <button
+                        key={id}
+                        role="menuitem"
+                        className={`tab-menu-item ${tab === id ? "on" : ""}`}
+                        onClick={() => setTab(id)}
+                      >
+                        <span className="tab-menu-icon" aria-hidden="true">{icon}</span>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 ))}
+                {/* On phones the settings icons leave the bottom bar; they live here. */}
+                <div role="group" aria-label="App" className="phone-only">
+                  <div className="tab-menu-h" aria-hidden="true">App</div>
+                  {UTILITY.map(([id, label]) => (
+                    <button key={id} role="menuitem" className={`tab-menu-item ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>
+                      <span className="tab-menu-icon" aria-hidden="true">⚙</span>
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>

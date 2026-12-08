@@ -597,6 +597,9 @@ export default function Lesson({
         >
           Ask
         </button>
+        <a className="btn-ghost" href="#discover" title="Work the idea out yourself from what you already know, step by step">
+          Work it out
+        </a>
         <button
           className={`btn-ghost${prior ? " active" : ""}`}
           onClick={() => setProbing(true)}
@@ -708,7 +711,7 @@ export default function Lesson({
             of these:
             <p className="mode-switch">
               Rather work it out yourself from what you already know?{" "}
-              <a href="#discover">Try Discover →</a>
+              <a href="#discover">Work it out yourself →</a>
             </p>
           </div>
           <div className="starter-chips">
