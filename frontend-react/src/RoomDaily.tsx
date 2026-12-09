@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { openRoom } from "./euclidLink";
 import { PROBLEMS } from "./roomProblems";
+import { useRoomProgress } from "./roomProgress";
 
 /**
  * Today's construction: the next Compass Room problem not yet built, in the
@@ -8,9 +8,7 @@ import { PROBLEMS } from "./roomProblems";
  * a different one each day.
  */
 export function DailyConstruction() {
-  const [built] = useState<Record<string, number>>(() => {
-    try { return JSON.parse(localStorage.getItem("ew.compassRoom") || "{}") as Record<string, number>; } catch { return {}; }
-  });
+  const [built] = useRoomProgress();
   const open = PROBLEMS.filter((p) => !p.impossible);
   const done = open.filter((p) => built[p.id] !== undefined).length;
   const next = open.find((p) => built[p.id] === undefined);

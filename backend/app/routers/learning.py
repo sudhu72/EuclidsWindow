@@ -1,6 +1,6 @@
 """The learner's concept map of mastery and the Today screen's next steps."""
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -99,6 +99,12 @@ async def learning_event(payload: EventIn, user: Optional[User] = Depends(get_le
     """Record evidence from the browser (lesson-quiz answers)."""
     mastery.record(db, _uid(user), payload.concept, payload.kind, payload.score,
                    concept_id=payload.concept_id, source_ref=payload.source_ref)
+
+
+@router.get("/api/learning/constructions")
+async def learning_constructions(user: Optional[User] = Depends(get_learner), db: Session = Depends(get_db)) -> Dict[str, int]:
+    """Compass Room problems this learner has built: problem id -> fewest moves."""
+    return mastery.constructions(mastery.events_for(db, _uid(user)))
 
 
 @router.get("/api/learning/mastery", response_model=List[ConceptMastery])

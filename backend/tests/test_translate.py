@@ -65,3 +65,4 @@ def test_languages_and_voices_api(monkeypatch, tmp_path):
         assert c.post("/api/translate", json={"text": "A circle", "lang": "xx"}).status_code == 400
         # Tamil has no Kokoro voice: the speak endpoint says so, and the browser speaks it
         assert c.post("/api/voice/speak", json={"text": "வட்டம்", "lang": "ta"}).status_code == 422
+

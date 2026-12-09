@@ -5,16 +5,10 @@ import { MicButton, SpeakButton } from "./VoiceControls";
 import { angleAt, check, dist, justify, meet, moves, solve, type Obj, type Solved, type XY } from "./construct";
 import { apply, build, ctx, describe, nextName, TOOL_INFO, UNIT, type Tool } from "./roomCommands";
 import { EUCLID_TOOLS, FREE_TOOLS, GROUP_INTRO, GROUPS, PROBLEMS, type RoomProblem } from "./roomProblems";
+import { recordSolve, useRoomProgress, type RoomProgress } from "./roomProgress";
 
-// ── progress: best moves per problem, and the tools that earns ─────────────
-const STORE = "ew.compassRoom";
-type Progress = Record<string, number>;
-function loadProgress(): Progress {
-  try { return JSON.parse(localStorage.getItem(STORE) || "{}") as Progress; } catch { return {}; }
-}
-function saveProgress(p: Progress) {
-  try { localStorage.setItem(STORE, JSON.stringify(p)); } catch { /* progress lasts this visit only */ }
-}
+// ── progress: best moves per problem (on the learner's map), and the tools that earns
+type Progress = RoomProgress;
 const BASE: Tool[] = ["point", "straightedge", "compass", "ruler", "protractor"];
 function earned(p: Progress): Set<Tool> {
   return new Set(PROBLEMS.filter((x) => x.earns && p[x.id] !== undefined).map((x) => x.earns!));
@@ -31,7 +25,7 @@ const EARNED_BY: Partial<Record<Tool, string>> = Object.fromEntries(
  * follows, one placed by eye does not.
  */
 export default function CompassRoom({ onAsk }: { onAsk: (q: string) => void }) {
-  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [progress, setProgress] = useRoomProgress();
   // Arrived from the Elements on one construction: open it straight away.
   const [open, setOpen] = useState<RoomProblem | "free" | null>(() => {
     const pick = peekRoomPick();
@@ -50,9 +44,8 @@ export default function CompassRoom({ onAsk }: { onAsk: (q: string) => void }) {
         earnedTools={have}
         best={open === "free" ? undefined : progress[open.id]}
         onSolved={(id, n) => {
-          const next = { ...progress, [id]: Math.min(n, progress[id] ?? Infinity) };
-          setProgress(next);
-          saveProgress(next);
+          setProgress({ ...progress, [id]: Math.min(n, progress[id] ?? Infinity) });
+          recordSolve(id, n);
         }}
         onBack={() => { setOpen(null); setCarried([]); }}
         onAsk={onAsk}
@@ -215,6 +208,8 @@ function Workspace({ problem, carried = [], earnedTools, best, onSolved, onBack,
   const where = (p: XY) => whereIn(p, visiblePts.map((q) => ({ name: q.name, p: s.pts[q.id]! })));
   const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [showStep, setShowStep] = useState<number | null>(null);
+  // Set by "Show me"; cleared by Start over. A shown construction doesn't count as built.
+  const [wasShown, setShown] = useState(false);
   const [described, setDescribed] = useState(false);
 
   // crossings not yet marked: what a learner can pick next
@@ -373,6 +368,8 @@ function Workspace({ problem, carried = [], earnedTools, best, onSolved, onBack,
   function restart() {
     setHistory((h) => [...h, objs]);
     setObjs(start);
+    setShown(false);
+    setShowStep(null);
     setPending([]);
     setVerdict(null);
     announce("Back to the givens.");
@@ -383,7 +380,9 @@ function Workspace({ problem, carried = [], earnedTools, best, onSolved, onBack,
     const r = check(objs, (o, sol) => problem.goal(ctx(o, sol)), { jiggle: problem.jiggle ?? 0.2 });
     const n = moves(objs);
     let v: { ok: boolean; text: string };
-    if (r.ok) {
+    if (r.ok && wasShown) {
+      v = { ok: true, text: "That's the construction you were shown, and it holds. To count it as yours, press Start over and build it from the givens." };
+    } else if (r.ok) {
       const mv = (k: number) => `${k} move${k === 1 ? "" : "s"}`;
       const par = n < problem.classic ? `${mv(n)}: fewer than the classic ${problem.classic}! ` : n === problem.classic ? `${mv(n)}: par. ` : `${mv(n)} (it can be done in ${problem.classic}). `;
       v = { ok: true, text: `Q.E.F., which was to be done. ${par}It held every time the givens moved.` };
@@ -435,6 +434,7 @@ function Workspace({ problem, carried = [], earnedTools, best, onSolved, onBack,
     setHistory((h) => [...h, objs]);
     setObjs(start);
     setShowStep(0);
+    setShown(true);
     announce(`Showing a construction from the givens, ${problem.solution.length} steps. Press Next step.`);
   }
   function nextStep() {

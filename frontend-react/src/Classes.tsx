@@ -41,6 +41,7 @@ interface Student {
   last_active: string | null;
   access: Access | null;
   coverage?: Cover[] | null;
+  constructions?: number;
 }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -214,6 +215,7 @@ function ClassDetail({ cls, onChange }: { cls: TeachClass; onChange: () => void 
                 ))}
                 {AREAS.map((h) => <th scope="col" key={h}>{h[0].toUpperCase() + h.slice(1)}</th>)}
                 {(data.students[0]?.coverage ?? []).map((c) => <th scope="col" key={c.unit} title={c.unit}>U{c.number || "?"}</th>)}
+                <th scope="col" title="Compass Room constructions built">Built</th>
                 <th scope="col">Last active</th>
                 <th scope="col">Access</th>
               </tr>
@@ -227,6 +229,7 @@ function ClassDetail({ cls, onChange }: { cls: TeachClass; onChange: () => void 
                   ))}
                   {AREAS.map((h) => <td key={h}><Habit v={s.habits?.[h]} /></td>)}
                   {(s.coverage ?? []).map((c) => <td key={c.unit} title={`${c.unit}: ${c.solid} of ${c.topics} topics solid`}>{c.solid}/{c.topics}</td>)}
+                  <td title="Compass Room constructions built">{s.constructions ?? 0}</td>
                   <td>{s.last_active ? new Date(s.last_active + "Z").toLocaleDateString() : "never"}</td>
                   <td className="class-access">
                     {(["voice", "listen", "dwell"] as const).map((k) => (
