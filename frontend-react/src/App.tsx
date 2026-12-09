@@ -31,12 +31,13 @@ const Quest = lazy(() => import("./Quest"));
 const Classes = lazy(() => import("./Classes"));
 const EarlyMaths = lazy(() => import("./EarlyMaths"));
 const Paths = lazy(() => import("./Paths"));
+const About = lazy(() => import("./About"));
 const Login = lazy(() => import("./Login"));
 
 type Tab =
   | "today" | "learn" | "discover" | "practice" | "write" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
-  | "gallery" | "euclid" | "quest" | "classes" | "early" | "paths" | "settings" | "eval" | "login";
+  | "gallery" | "euclid" | "quest" | "classes" | "early" | "paths" | "about" | "settings" | "eval" | "login";
 
 /** Primary destinations, always visible as labelled tabs (a bottom bar on
  *  phones). Five, so a new learner sees where to start rather than a menu. */
@@ -55,6 +56,7 @@ const LEARN_MODES = new Set<Tab>(["learn", "discover"]);
 const EXPLORE_GROUPS: { title: string; items: [Tab, string, string][] }[] = [
   { title: "Make and play", items: [["early", "Early maths (K–5)", "🧸"], ["labs", "Labs", "⚗"], ["quest", "Math Quest", "★"]] },
   { title: "Your work", items: [["paths", "Learning paths", "🧭"], ["notebook", "Notebook", "✎"], ["library", "Library", "▤"], ["classes", "Classes", "👥"]] },
+  { title: "About", items: [["about", "Why “Euclid’s Window”", "◇"]] },
   {
     title: "Maps and reference",
     items: [
@@ -376,6 +378,8 @@ export default function App() {
           <Quest />
         ) : tab === "early" ? (
           <EarlyMaths key={earlyStart ?? "menu"} start={earlyStart} />
+        ) : tab === "about" ? (
+          <About onAsk={askInLearn} />
         ) : tab === "paths" ? (
           <Paths onAsk={askInLearn} onEarly={(a) => { setEarlyStart(a); setTab("early"); }} />
         ) : tab === "classes" ? (

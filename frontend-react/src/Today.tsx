@@ -32,6 +32,7 @@ function Welcome({ onStep }: { onStep: (step: Step) => void }) {
       </p>
       <p className="set-hint">
         🧭 Want a route through it? <a href="#paths">Follow a learning path</a>: early years, undergraduate or graduate.
+        {" "}<a href="#about">Why is it called Euclid&rsquo;s Window?</a>
       </p>
       <p className="set-hint">
         ♿ Use your voice, switches or eye gaze instead of a mouse or pen?{" "}
