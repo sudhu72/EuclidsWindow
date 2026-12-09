@@ -240,6 +240,8 @@ class Classroom(Base):
     teacher_id = Column(String(36), ForeignKey("users.id"), nullable=False, index=True)
     name = Column(String(120), nullable=False)
     code = Column(String(12), unique=True, nullable=False, index=True)
+    # The syllabus the class follows (syllabus mode), if any.
+    syllabus_id = Column(String(20), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

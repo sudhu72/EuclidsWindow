@@ -372,4 +372,15 @@ def learning_paths() -> dict:
                 item["concept_name"] = (node or {}).get("name")
                 if item.get("practice") not in SOURCES:
                     item.pop("practice", None)
+    # Published syllabi are paths too (syllabus mode).
+    from ..ai import syllabus as sy
+
+    for s in sy.load_all():
+        if s.get("published"):
+            track = sy.as_track(s)
+            for st in track["stages"]:
+                for item in st["items"]:
+                    node = graph.node(item["concept"]) if item["concept"] else None
+                    item["concept_name"] = (node or {}).get("name")
+            data["tracks"].append(track)
     return data

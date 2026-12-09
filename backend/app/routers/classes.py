@@ -42,6 +42,10 @@ class AssignmentIn(BaseModel):
     note: str = Field("", max_length=300)
 
 
+class SyllabusPick(BaseModel):
+    syllabus_id: Optional[str] = None
+
+
 class AccessIn(BaseModel):
     voice: bool = False
     listen: bool = False
@@ -96,7 +100,7 @@ def teaching(user: User = Depends(require_user), db: Session = Depends(get_db)) 
     for c in db.query(Classroom).filter(Classroom.teacher_id == user.id).order_by(Classroom.created_at):
         n = db.query(ClassMember).filter(ClassMember.class_id == c.id).count()
         work = db.query(Assignment).filter(Assignment.class_id == c.id).order_by(Assignment.created_at.desc())
-        out.append({"id": c.id, "name": c.name, "code": c.code, "students": n,
+        out.append({"id": c.id, "name": c.name, "code": c.code, "students": n, "syllabus_id": c.syllabus_id,
                     "assignments": [_assignment(a) for a in work]})
     return out
 
@@ -133,7 +137,8 @@ def joined(user: Optional[User] = Depends(get_learner), db: Session = Depends(ge
         for a in db.query(Assignment).filter(Assignment.class_id == c.id).order_by(Assignment.created_at.desc()):
             key = mastery.resolve(a.topic)["key"]
             work.append({**_assignment(a), **_status(events, a, key)})
-        classes.append({"id": c.id, "name": c.name, "display_name": m.display_name, "assignments": work})
+        classes.append({"id": c.id, "name": c.name, "display_name": m.display_name, "assignments": work,
+                        "syllabus_id": c.syllabus_id})
         if m.access and (access_at is None or (m.access_set_at and m.access_set_at > access_at)):
             access, access_at = json.loads(m.access), m.access_set_at
     return {"classes": classes, "access": access, "access_set_at": access_at}
@@ -164,6 +169,9 @@ def progress(class_id: str, user: User = Depends(require_user), db: Session = De
     """Per student: each assignment's status, the Pólya habits (mean 0-3 per
     area over their graded grids), and when they were last active."""
     c = _owned(db, class_id, user)
+    from ..ai import syllabus as sy
+
+    syl = sy.get(c.syllabus_id) if c.syllabus_id else None
     work = db.query(Assignment).filter(Assignment.class_id == c.id).order_by(Assignment.created_at.desc()).all()
     keys = {a.id: mastery.resolve(a.topic)["key"] for a in work}
     students = []
@@ -177,6 +185,10 @@ def progress(class_id: str, user: User = Depends(require_user), db: Session = De
                 for area in ("want", "have", "plan", "execute")
             }
         times = [e.created_at for e in events] + [g.created_at for g in grids]
+        cover = None
+        if syl:
+            status = {(x["concept_id"] or x["key"]): x["status"] for x in mastery.mastery(events)}
+            cover = sy.coverage(syl, status)
         students.append({
             "member_id": m.id,
             "name": m.display_name,
@@ -185,8 +197,10 @@ def progress(class_id: str, user: User = Depends(require_user), db: Session = De
             "grids": len(grids),
             "last_active": max(times) if times else None,
             "access": json.loads(m.access) if m.access else None,
+            "coverage": cover,
         })
-    return {"class": {"id": c.id, "name": c.name, "code": c.code},
+    return {"class": {"id": c.id, "name": c.name, "code": c.code, "syllabus_id": c.syllabus_id,
+                      "syllabus_title": syl["title"] if syl else None},
             "assignments": [_assignment(a) for a in work], "students": students}
 
 
@@ -201,3 +215,16 @@ def set_access(class_id: str, member_id: str, body: AccessIn, user: User = Depen
     m.access_set_at = datetime.utcnow()
     db.commit()
     return {"member_id": m.id, "access": body.model_dump()}
+
+
+@router.put("/{class_id}/syllabus")
+def set_syllabus(class_id: str, body: SyllabusPick, user: User = Depends(require_user), db: Session = Depends(get_db)) -> Dict:
+    """The syllabus this class follows (or none)."""
+    from ..ai import syllabus as sy
+
+    c = _owned(db, class_id, user)
+    if body.syllabus_id and not (sy.get(body.syllabus_id) or {}).get("published"):
+        raise HTTPException(status_code=404, detail="No published syllabus with that id")
+    c.syllabus_id = body.syllabus_id
+    db.commit()
+    return {"syllabus_id": c.syllabus_id}

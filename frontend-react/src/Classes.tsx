@@ -31,6 +31,7 @@ interface Access {
   scan: "off" | "auto" | "step";
   dwell: boolean;
 }
+interface Cover { unit: string; number: string; solid: number; topics: number }
 interface Student {
   member_id: string;
   name: string;
@@ -39,6 +40,7 @@ interface Student {
   grids: number;
   last_active: string | null;
   access: Access | null;
+  coverage?: Cover[] | null;
 }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -136,7 +138,13 @@ function Habit({ v }: { v: number | undefined }) {
 }
 
 function ClassDetail({ cls, onChange }: { cls: TeachClass; onChange: () => void }) {
-  const [data, setData] = useState<{ assignments: Work[]; students: Student[] } | null>(null);
+  const [data, setData] = useState<{ assignments: Work[]; students: Student[]; class?: { syllabus_id: string | null; syllabus_title: string | null } } | null>(null);
+  const [syllabi, setSyllabi] = useState<{ id: string; title: string; published: boolean }[]>([]);
+  useEffect(() => { api<{ id: string; title: string; published: boolean }[]>("/api/syllabi").then((l) => setSyllabi(l.filter((x) => x.published))).catch(() => {}); }, []);
+  async function pickSyllabus(id: string) {
+    await api(`/api/classes/${cls.id}/syllabus`, { method: "PUT", body: JSON.stringify({ syllabus_id: id || null }) });
+    load();
+  }
   const [kind, setKind] = useState<"lesson" | "practice">("lesson");
   const [topic, setTopic] = useState("");
   const [note, setNote] = useState("");
@@ -170,6 +178,13 @@ function ClassDetail({ cls, onChange }: { cls: TeachClass; onChange: () => void 
       <p className="class-code">
         Students join at <strong>Explore → Classes</strong> with the code <code>{cls.code}</code>
       </p>
+      <label className="class-syl">
+        Follows syllabus{" "}
+        <select value={data?.class?.syllabus_id ?? ""} onChange={(e) => void pickSyllabus(e.target.value)} aria-label="Syllabus this class follows">
+          <option value="">None</option>
+          {syllabi.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+        </select>
+      </label>
       <form className="class-assign" onSubmit={assign}>
         <h4>Set work</h4>
         <select value={kind} onChange={(e) => setKind(e.target.value as "lesson" | "practice")} aria-label="Kind of work">
@@ -198,6 +213,7 @@ function ClassDetail({ cls, onChange }: { cls: TeachClass; onChange: () => void 
                   </th>
                 ))}
                 {AREAS.map((h) => <th scope="col" key={h}>{h[0].toUpperCase() + h.slice(1)}</th>)}
+                {(data.students[0]?.coverage ?? []).map((c) => <th scope="col" key={c.unit} title={c.unit}>U{c.number || "?"}</th>)}
                 <th scope="col">Last active</th>
                 <th scope="col">Access</th>
               </tr>
@@ -210,6 +226,7 @@ function ClassDetail({ cls, onChange }: { cls: TeachClass; onChange: () => void 
                     <td key={a.assignment_id}>{a.done ? `✅${a.score !== null ? ` ${Math.round(a.score * 100)}%` : ""}` : "—"}</td>
                   ))}
                   {AREAS.map((h) => <td key={h}><Habit v={s.habits?.[h]} /></td>)}
+                  {(s.coverage ?? []).map((c) => <td key={c.unit} title={`${c.unit}: ${c.solid} of ${c.topics} topics solid`}>{c.solid}/{c.topics}</td>)}
                   <td>{s.last_active ? new Date(s.last_active + "Z").toLocaleDateString() : "never"}</td>
                   <td className="class-access">
                     {(["voice", "listen", "dwell"] as const).map((k) => (
