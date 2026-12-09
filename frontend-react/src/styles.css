@@ -1728,7 +1728,10 @@ main:focus { outline: none; }
 .syl-unit { border-left: 4px solid #d9a62e; padding-left: 12px; margin: 14px 0; }
 .syl-unit h4 input { font-size: 15px; font-weight: 600; padding: 4px 8px; border: 1px solid #d6d3d1; border-radius: 6px; width: min(420px, 70%); }
 .syl-topics { list-style: none; padding: 0; margin: 0; }
-.syl-topics li { padding: 4px 0; border-top: 1px dashed var(--line); } .syl-topics li.out { opacity: .45; }
+.syl-topics li { padding: 4px 0; border-top: 1px dashed var(--line); }
+/* Out of scope: struck through and labelled, not faded (fading fails text contrast). */
+.syl-topics li.out .syl-num, .syl-topics li.out .syl-ttl, .syl-topics li.out .syl-topic > span:not(.syl-tag):not(.syl-out) { text-decoration: line-through; color: var(--muted); }
+.syl-out { font-size: 11px; color: var(--muted); border: 1px dashed var(--muted); border-radius: 4px; padding: 0 4px; }
 .syl-topic { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .syl-num { font-variant-numeric: tabular-nums; min-width: 42px; color: var(--muted); }
 .syl-ttl { flex: 1 1 260px; padding: 5px 8px; border: 1px solid #e7e5e4; border-radius: 6px; font-size: 14px; }

@@ -169,6 +169,7 @@ function Review({ s: initial, admin, onClose }: { s: Syllabus; admin: boolean; o
                     <span className="syl-num">{t.number}</span>
                     {admin ? <input className="syl-ttl" value={t.title} onChange={(e) => setTopic(ui, ti, { title: e.target.value })} aria-label={`Topic ${t.number} title`} /> : <span>{t.title}</span>}
                     {t.tags.map((g) => <span key={g} className="syl-tag">{g}</span>)}
+                    {excluded(t) && <span className="syl-out">out of scope</span>}
                     {!excluded(t) && <span className="syl-ready" title="Practice problems written for this topic and checked">{ready[t.id] ?? 0} ready</span>}
                     <label className="syl-concept">
                       concept{" "}
