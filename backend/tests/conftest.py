@@ -64,4 +64,4 @@ def _no_rate_limit_between_tests(monkeypatch):
     the per-minute limit is for real clients (tested in test_rate_limit.py)."""
     from app.middleware import RateLimitMiddleware
 
-    monkeypatch.setattr(RateLimitMiddleware, "MAX_REQUESTS", 10_000)
+    monkeypatch.setattr(RateLimitMiddleware, "LIMITS", {p: 10_000 for p in RateLimitMiddleware.LIMITS})

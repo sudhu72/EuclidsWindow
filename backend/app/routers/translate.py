@@ -11,7 +11,8 @@ router = APIRouter(tags=["translate"])
 
 
 class TranslateIn(BaseModel):
-    text: str = Field(..., min_length=1, max_length=20000)
+    # A long lesson is about 6,000 characters; more than this is not one passage.
+    text: str = Field(..., min_length=1, max_length=8000)
     lang: str = Field(..., min_length=2, max_length=5)
 
 

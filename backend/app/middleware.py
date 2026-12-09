@@ -17,8 +17,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     a single client hammering them can wedge the whole app.
     """
 
-    LIMITED_PREFIX = "/api/ai/"
-    MAX_REQUESTS = 30
+    # path prefix -> requests allowed per client per window. Translation runs
+    # the large model on whole passages; read-aloud is one request a sentence
+    # or two, so it gets more room.
+    LIMITS = {"/api/ai/": 30, "/api/translate": 20, "/api/voice/speak": 120}
     WINDOW_SECONDS = 60.0
 
     def __init__(self, app) -> None:
@@ -26,14 +28,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._hits: Dict[Tuple[str, str], Deque[float]] = defaultdict(deque)
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        if request.method == "POST" and request.url.path.startswith(self.LIMITED_PREFIX):
+        prefix = next((p for p in self.LIMITS if request.url.path.startswith(p)), None)
+        if request.method == "POST" and prefix:
             client_ip = request.client.host if request.client else "unknown"
-            key = (client_ip, self.LIMITED_PREFIX)
+            key = (client_ip, prefix)
             now = time.monotonic()
             hits = self._hits[key]
             while hits and now - hits[0] > self.WINDOW_SECONDS:
                 hits.popleft()
-            if len(hits) >= self.MAX_REQUESTS:
+            if len(hits) >= self.LIMITS[prefix]:
                 return JSONResponse(
                     status_code=429,
                     content={"detail": "Too many generation requests; slow down."},
