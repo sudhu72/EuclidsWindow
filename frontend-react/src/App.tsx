@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { applyTeacherAccess } from "./Classes";
 import { openPractice } from "./euclidLink";
 import AccessDock from "./AccessDock";
+import TranslationPanel from "./TranslationPanel";
+import { useLanguage, useLanguages } from "./language";
 import Lesson from "./Lesson";
 import Discover from "./Discover";
 import Practice from "./Practice";
@@ -101,6 +103,8 @@ function retiredFromHash(): string | null {
 }
 
 export default function App() {
+  const [lang, setLang] = useLanguage();
+  const langs = useLanguages();
   const [tab, setTabState] = useState<Tab>(tabFromHash);
   // Arrived by an old #chat / #solve link: open the mode that replaced it.
   const [askMode, setAskMode] = useState(() => retiredFromHash() === "chat");
@@ -312,6 +316,15 @@ export default function App() {
               <option key={l} value={l} title={levelHint(l)}>{levelLabel(l)}</option>
             ))}
           </select>
+          <select
+            className="level-pick lang-pick"
+            value={lang}
+            onChange={(e) => setLang(e.target.value)}
+            aria-label="Language for read-aloud and translation"
+            title="Read-aloud speaks this language, and 🌐 shows text in it"
+          >
+            {langs.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
+          </select>
           {authLoading ? null : user ? (
             <>
               <span className="badge">{user.name || user.email}</span>
@@ -332,6 +345,7 @@ export default function App() {
       </header>
       <TutorStatus />
       <AccessDock />
+      <TranslationPanel />
       <main className="main" id="main" tabIndex={-1}>
         {/* Every screen has one top-level heading naming it, for heading navigation. */}
         <h1 className="sr-only">{[...TABS, ...EXPLORE, ...UTILITY].find(([id]) => id === tab)?.[1] ?? "Euclid's Window"}</h1>

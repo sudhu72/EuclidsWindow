@@ -45,7 +45,7 @@ def test_transcribe_uses_the_app_recognizer(monkeypatch):
 def test_speak_returns_wav_from_the_app_voice(monkeypatch):
     import app.ai.narration as narration
 
-    monkeypatch.setattr(narration, "speak_wav", lambda text, voice, speed: b"RIFF....WAVE" if text.strip() else None)
+    monkeypatch.setattr(narration, "speak_wav", lambda text, voice, speed, lang="en": b"RIFF....WAVE" if text.strip() else None)
     with TestClient(app) as client:
         r = client.post("/api/voice/speak", json={"text": "x squared plus one", "speed": 0.9})
         assert r.status_code == 200 and r.headers["content-type"] == "audio/wav" and r.content.startswith(b"RIFF")

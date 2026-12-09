@@ -128,29 +128,52 @@ def synthesize(text: str, out_path: Path, learner_level: str = "teen", stretch: 
         return None
 
 
+# Languages Kokoro speaks with a voice trained on that language: code -> (Kokoro lang, voice).
+# Others (Tamil, German, ...) are spoken by the browser's own voices, which have the right accent.
+LANG_VOICES = {
+    "hi": ("hi", "hf_alpha"),
+    "fr": ("fr-fr", "ff_siwis"),
+    "es": ("es", "ef_dora"),
+    "it": ("it", "if_sara"),
+    "pt": ("pt-br", "pf_dora"),
+}
+
 # Read-aloud voices offered to learners.
 VOICES = {k: label for k, (label, _) in VOICE_PRESETS.items()}
 _cache: "dict[tuple, bytes]" = {}
 _CACHE_MAX = 96
 
 
-def speak_wav(text: str, voice: str = VOICE, speed: float = 1.0) -> Optional[bytes]:
+def _speakable_other(text: str) -> str:
+    """Read-aloud cleanup for a language other than English: drop markup and
+    LaTeX syntax but keep the words (speakable() would say the maths in English)."""
+    t = re.sub(r"\\(frac|dfrac)\{([^{}]*)\}\{([^{}]*)\}", r"\2 / \3", text)
+    t = re.sub(r"\\[a-zA-Z]+", " ", t)
+    t = re.sub(r"[$*_#`{}\\]", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def speak_wav(text: str, voice: str = VOICE, speed: float = 1.0, lang: str = "en") -> Optional[bytes]:
     """WAV bytes for read-aloud (a sentence or two at a time), cached by text."""
     import io
 
-    text = speakable(re.sub(r"<[^>]*>", " ", text))[:900]  # never read markup aloud
+    text = re.sub(r"<[^>]*>", " ", text)  # never read markup aloud
+    if lang != "en" and lang not in LANG_VOICES:
+        return None  # no Kokoro voice for this language: the browser speaks it
+    text = (speakable(text) if lang == "en" else _speakable_other(text))[:900]
     engine = _engine()
     if not text or engine is None:
         return None
+    kokoro_lang, style = ("en-us", None) if lang == "en" else LANG_VOICES[lang]
     voice = voice if voice in VOICES else VOICE
     speed = max(0.6, min(1.5, speed)) * BASE_SPEED
-    key = (text, voice, round(speed, 2))
+    key = (text, voice if lang == "en" else style, round(speed, 2))
     if key in _cache:
         return _cache[key]
     import soundfile as sf
 
     with _lock:
-        audio, sr = engine.create(text, voice=_style(voice), speed=speed, lang="en-us",
+        audio, sr = engine.create(text, voice=_style(voice) if style is None else style, speed=speed, lang=kokoro_lang,
                                   sentence_pause=SENTENCE_PAUSE, clause_pause=CLAUSE_PAUSE)
     buf = io.BytesIO()
     sf.write(buf, audio, sr, format="WAV", subtype="PCM_16")

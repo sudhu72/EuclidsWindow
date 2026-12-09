@@ -86,12 +86,24 @@ class VoiceService {
   }
 
   // ---- TTS ----
-  async speak(text: string): Promise<void> {
+  /**
+   * Read `text` aloud. In a language other than English, the app's voice is
+   * used where it has one for that language, else the browser's. Resolves
+   * false when nothing on this device can speak the language.
+   */
+  async speak(text: string, lang = "en"): Promise<boolean> {
     const clean = text.trim().slice(0, 4000);
-    if (!clean) return;
+    if (!clean) return true;
     this.cancel();
     const gen = this.generation;
     if (!this.status) await this.detect();
+    let tag = "en-US";
+    if (lang !== "en") {
+      const { languageInfo } = await import("./language");
+      const info = await languageInfo(lang);
+      tag = info.bcp47;
+      if (info.voice !== "app" || this.status?.backend !== "app") return this.speakBrowser(clean, tag);
+    }
     if (this.status?.backend === "app") {
       // Sentence by sentence: the first starts playing while the next is made.
       const parts = splitSentences(clean);
@@ -100,7 +112,7 @@ class VoiceService {
         fetch("/api/voice/speak", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: t, voice, speed }),
+          body: JSON.stringify({ text: t, voice, speed, lang }),
         }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))));
       let next: Promise<Blob> | null = fetchPart(parts[0]);
       for (let i = 0; i < parts.length; i++) {
@@ -108,18 +120,18 @@ class VoiceService {
         try {
           blob = await next!;
         } catch {
-          if (gen === this.generation) await this.speakBrowser(parts.slice(i).join(" ")); // app voice failed: carry on in the browser's
-          return;
+          if (gen === this.generation) return this.speakBrowser(parts.slice(i).join(" "), tag); // app voice failed: carry on in the browser's
+          return true;
         }
-        if (gen !== this.generation) return;
+        if (gen !== this.generation) return true;
         next = i + 1 < parts.length ? fetchPart(parts[i + 1]) : null;
         next?.catch(() => {}); // handled when awaited
         await this.playBlob(blob, gen);
-        if (gen !== this.generation) return;
+        if (gen !== this.generation) return true;
       }
-      return;
+      return true;
     }
-    await this.speakBrowser(clean);
+    return this.speakBrowser(clean, tag);
   }
 
   private playBlob(blob: Blob, gen: number): Promise<void> {
@@ -140,16 +152,20 @@ class VoiceService {
     });
   }
 
-  private speakBrowser(text: string): Promise<void> {
+  private speakBrowser(text: string, tag = "en-US"): Promise<boolean> {
     return new Promise((resolve) => {
-      if (!("speechSynthesis" in window)) return resolve();
+      if (!("speechSynthesis" in window)) return resolve(false);
+      const all = this.browserVoices.length ? this.browserVoices : window.speechSynthesis.getVoices();
+      const best = pickNaturalVoice(all, tag);
+      // No voice for the language: say so rather than read it in an English voice.
+      if (!best && !tag.startsWith("en")) return resolve(false);
       const u = new SpeechSynthesisUtterance(text);
+      u.lang = tag;
       u.rate = 1.0;
       u.pitch = 1.0;
-      const best = pickNaturalVoice(this.browserVoices.length ? this.browserVoices : window.speechSynthesis.getVoices());
       if (best) u.voice = best;
-      u.onend = () => resolve();
-      u.onerror = () => resolve();
+      u.onend = () => resolve(true);
+      u.onerror = () => resolve(true);
       window.speechSynthesis.speak(u);
     });
   }
@@ -266,16 +282,17 @@ class VoiceService {
 }
 
 /** The most natural English voice the browser has (fallback only). */
-function pickNaturalVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
-  const en = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+function pickNaturalVoice(voices: SpeechSynthesisVoice[], tag = "en-US"): SpeechSynthesisVoice | undefined {
+  const base = tag.split("-")[0].toLowerCase();
+  const mine = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(base));
   const score = (v: SpeechSynthesisVoice) =>
-    (/natural|neural|premium|enhanced|siri/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.lang === "en-US" ? 1 : 0) - (v.localService ? 0 : 0);
-  return en.sort((a, b) => score(b) - score(a))[0];
+    (/natural|neural|premium|enhanced|siri/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.lang === tag ? 1 : 0);
+  return mine.sort((a, b) => score(b) - score(a))[0];
 }
 
 /** Read-aloud chunks: whole sentences, merged up to a few hundred characters. */
 function splitSentences(text: string): string[] {
-  const sentences = text.replace(/\s+/g, " ").match(/[^.!?\n]+[.!?]*\s*/g) ?? [text];
+  const sentences = text.replace(/\s+/g, " ").match(/[^.!?।。！？\n]+[.!?।。！？]*\s*/g) ?? [text];
   const out: string[] = [];
   for (const s of sentences) {
     const last = out[out.length - 1];

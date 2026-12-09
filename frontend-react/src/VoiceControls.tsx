@@ -5,6 +5,31 @@
 import { useEffect, useRef, useState } from "react";
 import { voice, type VoiceStatus } from "./voice";
 import { announce } from "./announce";
+import { getLanguage, languageInfo, useLanguage } from "./language";
+import { panel, translate } from "./translateApi";
+
+/**
+ * Read text aloud in the learner's language: translated first when that
+ * isn't English. Says so (rather than reading it in the wrong voice) when
+ * this device has no voice for the language.
+ */
+export async function speakInLanguage(text: string, lang = getLanguage()): Promise<void> {
+  if (lang === "en") { await voice.speak(text); return; }
+  const info = await languageInfo(lang);
+  let said: string;
+  try {
+    said = await translate(text, lang);
+  } catch (e) {
+    announce(`Couldn't translate into ${info.name}: ${(e as Error).message}. Reading it in English.`, true);
+    await voice.speak(text);
+    return;
+  }
+  const ok = await voice.speak(said, lang);
+  if (!ok) {
+    announce(`This device has no ${info.name} voice, so the translation is shown instead.`, true);
+    panel.show(text);
+  }
+}
 
 export function MicButton({
   onDictate,
@@ -54,6 +79,9 @@ export function MicButton({
 
 export function SpeakButton({ text, disabled }: { text: string; disabled?: boolean }) {
   const [speaking, setSpeaking] = useState(false);
+  const [lang] = useLanguage();
+  const [native, setNative] = useState("");
+  useEffect(() => { void languageInfo(lang).then((l) => setNative(l.code === "en" ? "" : l.native)); }, [lang]);
 
   async function toggle() {
     if (speaking) {
@@ -62,20 +90,40 @@ export function SpeakButton({ text, disabled }: { text: string; disabled?: boole
       return;
     }
     setSpeaking(true);
-    await voice.speak(text);
-    setSpeaking(false);
+    if (native) announce(`Translating and reading in ${native}…`);
+    try { await speakInLanguage(text, lang); } finally { setSpeaking(false); }
   }
 
+  const label = native ? `Read this aloud in ${native}` : "Read this aloud";
+  return (
+    <>
+      <button
+        type="button"
+        className={`icon ${speaking ? "on" : ""}`}
+        title={label}
+        aria-label={label}
+        onClick={() => void toggle()}
+        disabled={disabled || !text.trim()}
+      >
+        {speaking ? "⏹" : "🔊"}
+      </button>
+      {native && <TranslateButton text={text} native={native} disabled={disabled} />}
+    </>
+  );
+}
+
+/** Show this text in the learner's language, in the translation panel. */
+export function TranslateButton({ text, native, disabled }: { text: string; native: string; disabled?: boolean }) {
   return (
     <button
       type="button"
-      className={`icon ${speaking ? "on" : ""}`}
-      title="Read this aloud"
-      aria-label="Read this aloud"
-      onClick={() => void toggle()}
+      className="icon"
+      title={`Show this in ${native}`}
+      aria-label={`Show this in ${native}`}
+      onClick={() => panel.show(text)}
       disabled={disabled || !text.trim()}
     >
-      {speaking ? "⏹" : "🔊"}
+      🌐
     </button>
   );
 }

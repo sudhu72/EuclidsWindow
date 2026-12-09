@@ -5,7 +5,7 @@ test("Learn tab shows the lesson builder", async ({ page }) => {
   await expect(page.locator(".lesson-bar input")).toBeVisible();
   await expect(page.locator("button.send", { hasText: "Build Lesson" })).toBeVisible();
   // The learner level lives in the header, shared by every tab.
-  await expect(page.locator(".topbar select.level-pick")).toBeVisible();
+  await expect(page.locator(".topbar select.level-pick:not(.lang-pick)")).toBeVisible();
 });
 
 // Full build hits the local LLM (slow); give it room.

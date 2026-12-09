@@ -32,6 +32,7 @@ class SpeakRequest(BaseModel):
     text: str
     voice: Optional[str] = None
     speed: float = 1.0
+    lang: str = "en"
 
 
 @router.post("/api/voice/speak")
@@ -39,7 +40,9 @@ async def voice_speak(req: SpeakRequest) -> Response:
     """Read text aloud with the app's own voice (Kokoro, on the server)."""
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Nothing to read.")
-    wav = await asyncio.to_thread(narration.speak_wav, req.text, req.voice or narration.VOICE, req.speed)
+    if req.lang != "en" and req.lang not in narration.LANG_VOICES:
+        raise HTTPException(status_code=422, detail="The app has no voice for this language; the browser's voice is used.")
+    wav = await asyncio.to_thread(narration.speak_wav, req.text, req.voice or narration.VOICE, req.speed, req.lang)
     if not wav:
         raise HTTPException(status_code=503, detail="The app's voice isn't available.")
     return Response(content=wav, media_type="audio/wav", headers={"Cache-Control": "private, max-age=3600"})

@@ -44,6 +44,10 @@ class LocalLLMEngine:
             return overrides.get("local_polya_model") or default
         if task == "discover":
             return overrides.get("local_discover_model") or default
+        if task == "translate":
+            # Translation wants the strongest multilingual model, which is the
+            # problem-solving one (gpt-oss) rather than the small tutor model.
+            return overrides.get("local_translate_model") or overrides.get("local_polya_model") or default
         if task == "polya_olympiad":
             return (
                 overrides.get("local_polya_olympiad_model")

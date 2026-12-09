@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { speakInLanguage } from "./VoiceControls";
 import { accessProfile, onAccessChange, type AccessProfile } from "./access";
 import { announce } from "./announce";
 import { spokenToLatex } from "./spokenMath";
@@ -97,7 +98,7 @@ export default function AccessDock() {
     const t = readable();
     if (!t) return;
     setSpeaking(true);
-    try { await voice.speak(t); } finally { setSpeaking(false); }
+    try { await speakInLanguage(t); } finally { setSpeaking(false); }
   }
 
   if (!p.voice && !p.listen) return null;
