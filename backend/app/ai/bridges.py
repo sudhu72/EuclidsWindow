@@ -19,6 +19,12 @@ from .concept_graph import get_concept_graph
 DATA = Path(__file__).resolve().parent.parent.parent / "data" / "bridges.json"
 
 BRANCH_RULES = [
+    # Advanced branches first: "complex analysis" is analysis, "algebraic topology" is not algebra.
+    ("Analysis", ("real analysis", "complex analysis", "functional analysis", "measure", "lebesgue", "hilbert", "banach",
+                  "metric space", "manifold", "differential geometry", "riemannian", "partial differential", "fourier analysis",
+                  "numerical methods", "ordinary differential")),
+    ("Algebra & Topology", ("group theory", "rings and fields", "galois", "representation theory", "algebraic topology",
+                            "homology", "category theory", "algebraic geometry", "commutative algebra", "topolog")),
     ("Calculus", ("derivative", "integral", "limit", "calculus", "differential", "taylor", "rate of change", "tangent line")),
     ("Linear Algebra", ("matri", "vector", "eigen", "determinant", "linear transformation", "linear algebra", "dot product")),
     ("Trigonometry", ("trig", "sine", "cosine", "unit circle", "radian", "law of cosines", "law of sines", "polar")),
@@ -28,10 +34,10 @@ BRANCH_RULES = [
     ("Number Theory", ("prime", "divisib", "modular", "gcd", "number theory", "fermat", "congruence", "diophant", "totient", "euclidean algorithm",
                        "fundamental theorem of arithmetic", "factorization", "factorisation", "perfect number", "collatz", "goldbach", "riemann")),
     ("Discrete Math", ("graph theory", "combinat", "permutation", "pascal", "logic", "set theory", "boolean", "puzzle", "recursion", "induction", "fibonacci", "algorithm", "game theory", "binomial theorem",
-                       "deduction", "gödel", "godel", "soundness", "inclusion-exclusion", "recurrence")),
+                       "deduction", "gödel", "godel", "soundness", "inclusion-exclusion", "recurrence", "model theory")),
     ("Geometry", ("triangle", "circle", "postulate", "parallel", "angle", "polygon", "pythag", "geometr", "area", "volume", "euclid", "conic", "ellipse", "parabola", "tessellat", "fractal", "topolog", "shape", "symmetr", "coordinate", "perpendicular", "transformation", "rotation", "golden ratio", "pi")),
     ("Algebra", ("equation", "algebra", "quadratic", "polynomial", "function", "exponent", "logarithm", "factor", "inequalit", "complex number", "sequence", "euler", "imaginary", "completing the square", "expanding", "slope")),
-    ("Arithmetic", ("fraction", "percent", "ratio", "decimal", "arithmetic", "negative", "number line", "integer", "place value", "multiplication", "division", "counting")),
+    ("Arithmetic", ("comparing numbers", "telling time", "clock", "volume and capacity", "fraction", "percent", "ratio", "decimal", "arithmetic", "negative", "number line", "integer", "place value", "multiplication", "division", "counting")),
 ]
 
 

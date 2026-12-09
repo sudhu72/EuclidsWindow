@@ -133,7 +133,6 @@
       "id": "topology_puzzles",
       "name": "Topology Puzzles",
       "keywords": [
-        "topology",
         "mobius",
         "m\u00f6bius strip",
         "klein bottle",
@@ -1760,7 +1759,6 @@
         "counting numbers",
         "whole numbers",
         "counting",
-        "place value",
         "positional notation",
         "what are natural numbers?",
         "what are natural numbers",
@@ -1818,7 +1816,6 @@
       "name": "Geometry",
       "keywords": [
         "geometry",
-        "shapes",
         "angles",
         "euclidean",
         "chess board geometry",
@@ -2599,8 +2596,6 @@
       "name": "Differential Equations",
       "keywords": [
         "differential equation",
-        "ode",
-        "pde",
         "dy/dx",
         "first-order differential equation",
         "second-order differential equation",
@@ -3054,16 +3049,13 @@
       "id": "topology",
       "name": "Topology",
       "keywords": [
-        "topology",
         "coffee cup",
         "donut",
         "torus",
-        "homeomorphism",
         "mobius strip",
         "m\u00f6bius strip",
         "open sets",
         "closed sets",
-        "euler characteristic",
         "what is topology?",
         "what is topology",
         "why is a coffee cup the same as a donut?",
@@ -3073,7 +3065,9 @@
         "what are open and closed sets?",
         "what are open and closed sets",
         "what is the euler characteristic?",
-        "what is the euler characteristic"
+        "what is the euler characteristic",
+        "topology",
+        "homeomorphism"
       ],
       "response_text": "\ud83d\udca1 **The Core Idea**\n\nTopology studies properties of shapes that don\u2019t change under stretching or bending.\n\n---\n\n\u2615 **Coffee Cup = Donut**\n\nBoth have one hole, so they\u2019re equivalent in topology.\n\n---\n\n\ud83c\udf00 **M\u00f6bius Strip**\n\nA surface with only one side and one edge.\n\n---\n\n\ud83d\udd0e **Open vs Closed Sets**\n\nOpen sets don\u2019t include their boundary; closed sets do.\n\n---\n\n\ud83e\uddee **Euler Characteristic**\n\nFor many shapes: V \u2212 E + F is constant (like 2 for a sphere).\n\n---\n\nUsed in data analysis, robotics, and physics.",
       "kids_content": "\ud83c\udfaa **The Squishy Shape Science!** \ud83c\udf69\n\nTopology is like playing with Play-Doh \u2014 you can stretch and squish shapes, but you cannot poke holes or tear them!\n\n---\n\n\ud83c\udfae **The Shape-Shifting Game**\n\nIn topology, these shapes are the SAME:\n- A coffee mug and a donut (both have exactly 1 hole!)\n- A ball and a cube (zero holes \u2014 just squish the corners!)\n\nThese shapes are DIFFERENT:\n- A ball (0 holes) and a donut (1 hole)\n- You cannot turn one into the other without poking a hole!\n\n---\n\n\ud83e\udde9 **Core Concept in Simple Words**\n\nTopology does not care about size, angles, or distance. It only cares about connections and holes. Two shapes are the same if you can morph one into the other without cutting or gluing. It is the science of squishy shapes!\n\n---\n\n\ud83c\udfc6 **Where Do We See This?**\n\n- \ud83c\udf69 The famous joke: a donut = a coffee mug\n- \ud83d\uddfa\ufe0f Subway maps care about connections, not exact distances\n- \ud83e\uddec Scientists use topology to study DNA tangles\n- \ud83c\udf10 The internet is a topology \u2014 it is about connections!\n\n---\n\n\ud83c\udfaf **Quick Check \u2014 Can You Answer?**\n\n1. Are a donut and a coffee mug the same in topology? \u2192 **Yes! Both have 1 hole**\n2. What are you NOT allowed to do? \u2192 **Cut or poke new holes**\n3. What does topology care about most? \u2192 **Holes and connections, not shape or size**\n",
@@ -3703,7 +3697,6 @@
       "id": "wave_equation_sound",
       "name": "Wave Equation & Sound Physics",
       "keywords": [
-        "wave equation",
         "sound physics",
         "standing waves",
         "resonant frequency",
@@ -3867,7 +3860,6 @@
       "keywords": [
         "riemann sum",
         "riemann sums",
-        "numerical integration",
         "trapezoidal rule",
         "simpson's rule",
         "left endpoint",
@@ -4379,7 +4371,11 @@
         "elements of euclid",
         "euclid",
         "thirteen books",
-        "euclidean geometry"
+        "euclidean geometry",
+        "geometric proofs",
+        "geometry proofs",
+        "two-column proof",
+        "proving geometry theorems"
       ],
       "related_concepts": [
         "Axioms",
@@ -5153,6 +5149,674 @@
         "Complex Numbers",
         "Polar Form and De Moivre",
         "Trigonometry"
+      ]
+    },
+    {
+      "id": "comparing_numbers",
+      "name": "Comparing Numbers",
+      "keywords": [
+        "comparing numbers",
+        "greater than",
+        "less than",
+        "more or less",
+        "biggest number"
+      ],
+      "related_concepts": [
+        "Counting",
+        "Number Line",
+        "Place Value"
+      ]
+    },
+    {
+      "id": "place_value",
+      "name": "Place Value",
+      "keywords": [
+        "place value",
+        "tens and ones",
+        "hundreds tens ones",
+        "base ten blocks",
+        "expanded form"
+      ],
+      "related_concepts": [
+        "Counting",
+        "Addition",
+        "Decimals"
+      ]
+    },
+    {
+      "id": "measuring_length",
+      "name": "Measuring Length",
+      "keywords": [
+        "measuring length",
+        "measure length",
+        "ruler",
+        "centimetres",
+        "inches",
+        "how long"
+      ],
+      "related_concepts": [
+        "Number Line",
+        "Area and Perimeter"
+      ]
+    },
+    {
+      "id": "telling_time",
+      "name": "Telling Time",
+      "keywords": [
+        "telling time",
+        "tell the time",
+        "clock",
+        "o'clock",
+        "half past",
+        "quarter past",
+        "analog clock"
+      ],
+      "related_concepts": [
+        "Fractions",
+        "Counting"
+      ]
+    },
+    {
+      "id": "money_counting",
+      "name": "Money and Coins",
+      "keywords": [
+        "money",
+        "counting coins",
+        "coins",
+        "making change",
+        "cents",
+        "dollars and cents"
+      ],
+      "related_concepts": [
+        "Addition",
+        "Decimals"
+      ]
+    },
+    {
+      "id": "shapes_2d_3d",
+      "name": "2D and 3D Shapes",
+      "keywords": [
+        "2d shapes",
+        "3d shapes",
+        "shapes",
+        "sides and corners",
+        "faces edges vertices",
+        "cube cylinder cone sphere"
+      ],
+      "related_concepts": [
+        "Polygons",
+        "Symmetry",
+        "Triangles"
+      ]
+    },
+    {
+      "id": "skip_counting",
+      "name": "Skip Counting",
+      "keywords": [
+        "skip counting",
+        "count by twos",
+        "count by fives",
+        "count by tens"
+      ],
+      "related_concepts": [
+        "Multiplication",
+        "Counting"
+      ]
+    },
+    {
+      "id": "decimals",
+      "name": "Decimals",
+      "keywords": [
+        "decimals",
+        "decimal numbers",
+        "tenths and hundredths",
+        "decimal point"
+      ],
+      "related_concepts": [
+        "Fractions",
+        "Place Value",
+        "Percentages"
+      ]
+    },
+    {
+      "id": "area_perimeter",
+      "name": "Area and Perimeter",
+      "keywords": [
+        "area and perimeter",
+        "perimeter",
+        "area of a rectangle",
+        "square units"
+      ],
+      "related_concepts": [
+        "Area",
+        "Multiplication",
+        "Measuring Length"
+      ]
+    },
+    {
+      "id": "factors_multiples",
+      "name": "Factors and Multiples",
+      "keywords": [
+        "factors and multiples",
+        "factors",
+        "multiples",
+        "times tables",
+        "factor pairs"
+      ],
+      "related_concepts": [
+        "Multiplication",
+        "Prime Numbers",
+        "Divisibility"
+      ]
+    },
+    {
+      "id": "rounding_estimation",
+      "name": "Rounding and Estimation",
+      "keywords": [
+        "rounding",
+        "round to the nearest",
+        "estimation",
+        "estimate"
+      ],
+      "related_concepts": [
+        "Place Value",
+        "Decimals"
+      ]
+    },
+    {
+      "id": "equivalent_fractions",
+      "name": "Equivalent Fractions",
+      "keywords": [
+        "equivalent fractions",
+        "simplifying fractions",
+        "same fraction",
+        "fraction equivalence"
+      ],
+      "related_concepts": [
+        "Fractions",
+        "Factors and Multiples"
+      ]
+    },
+    {
+      "id": "scientific_notation",
+      "name": "Scientific Notation",
+      "keywords": [
+        "scientific notation",
+        "standard form",
+        "powers of ten",
+        "very large numbers"
+      ],
+      "related_concepts": [
+        "Exponents",
+        "Decimals"
+      ]
+    },
+    {
+      "id": "group_theory",
+      "name": "Group Theory",
+      "keywords": [
+        "group theory",
+        "groups",
+        "subgroup",
+        "lagrange's theorem",
+        "cyclic group",
+        "symmetric group",
+        "permutation group",
+        "homomorphism"
+      ],
+      "related_concepts": [
+        "Symmetry",
+        "Rings and Fields",
+        "Galois Theory",
+        "Representation Theory"
+      ]
+    },
+    {
+      "id": "rings_fields",
+      "name": "Rings and Fields",
+      "keywords": [
+        "rings and fields",
+        "ring theory",
+        "field theory",
+        "ideals",
+        "integral domain",
+        "polynomial rings",
+        "finite fields"
+      ],
+      "related_concepts": [
+        "Group Theory",
+        "Galois Theory",
+        "Commutative Algebra",
+        "Modular Arithmetic"
+      ]
+    },
+    {
+      "id": "real_analysis",
+      "name": "Real Analysis",
+      "keywords": [
+        "real analysis",
+        "epsilon delta",
+        "sequences and series convergence",
+        "completeness of the reals",
+        "uniform convergence",
+        "riemann integral"
+      ],
+      "related_concepts": [
+        "Limits",
+        "Measure Theory",
+        "Functional Analysis",
+        "Topology"
+      ]
+    },
+    {
+      "id": "complex_analysis",
+      "name": "Complex Analysis",
+      "keywords": [
+        "complex analysis",
+        "holomorphic",
+        "analytic functions",
+        "cauchy's theorem",
+        "residues",
+        "residue theorem",
+        "contour integral",
+        "cauchy-riemann"
+      ],
+      "related_concepts": [
+        "Complex Numbers",
+        "The Complex Plane",
+        "Real Analysis"
+      ]
+    },
+    {
+      "id": "numerical_methods",
+      "name": "Numerical Methods",
+      "keywords": [
+        "numerical methods",
+        "numerical analysis",
+        "newton's method",
+        "trapezoid rule",
+        "bisection method",
+        "floating point error",
+        "numerical integration"
+      ],
+      "related_concepts": [
+        "Derivatives (Calculus)",
+        "Integrals",
+        "Real Analysis"
+      ]
+    },
+    {
+      "id": "mathematical_statistics",
+      "name": "Mathematical Statistics",
+      "keywords": [
+        "mathematical statistics",
+        "maximum likelihood",
+        "estimators",
+        "unbiased estimator",
+        "sufficient statistic",
+        "method of moments"
+      ],
+      "related_concepts": [
+        "Statistics",
+        "Probability",
+        "Hypothesis Testing",
+        "Confidence Intervals"
+      ]
+    },
+    {
+      "id": "ordinary_differential_equations",
+      "name": "Ordinary Differential Equations",
+      "keywords": [
+        "ordinary differential equations",
+        "ode",
+        "first-order ode",
+        "separable equations",
+        "linear ode",
+        "initial value problem"
+      ],
+      "related_concepts": [
+        "Differential Equations",
+        "Partial Differential Equations"
+      ]
+    },
+    {
+      "id": "metric_spaces",
+      "name": "Metric Spaces",
+      "keywords": [
+        "metric spaces",
+        "metric space",
+        "open and closed sets",
+        "compactness",
+        "cauchy sequence"
+      ],
+      "related_concepts": [
+        "Real Analysis",
+        "Topology",
+        "Functional Analysis"
+      ]
+    },
+    {
+      "id": "measure_theory",
+      "name": "Measure Theory",
+      "keywords": [
+        "measure theory",
+        "sigma algebra",
+        "\u03c3-algebra",
+        "measurable functions",
+        "lebesgue measure",
+        "outer measure"
+      ],
+      "related_concepts": [
+        "Lebesgue Integration",
+        "Real Analysis",
+        "Measure-Theoretic Probability"
+      ]
+    },
+    {
+      "id": "lebesgue_integration",
+      "name": "Lebesgue Integration",
+      "keywords": [
+        "lebesgue integration",
+        "lebesgue integral",
+        "dominated convergence",
+        "monotone convergence",
+        "fatou's lemma"
+      ],
+      "related_concepts": [
+        "Measure Theory",
+        "Functional Analysis"
+      ]
+    },
+    {
+      "id": "functional_analysis",
+      "name": "Functional Analysis",
+      "keywords": [
+        "functional analysis",
+        "banach spaces",
+        "banach space",
+        "normed spaces",
+        "bounded operators",
+        "dual space",
+        "hahn-banach"
+      ],
+      "related_concepts": [
+        "Hilbert Spaces",
+        "Real Analysis",
+        "Lebesgue Integration"
+      ]
+    },
+    {
+      "id": "hilbert_spaces",
+      "name": "Hilbert Spaces",
+      "keywords": [
+        "hilbert spaces",
+        "hilbert space",
+        "inner product spaces",
+        "orthonormal basis",
+        "l2 space",
+        "spectral theorem"
+      ],
+      "related_concepts": [
+        "Functional Analysis",
+        "Fourier Transform",
+        "Linear Transformations"
+      ]
+    },
+    {
+      "id": "galois_theory",
+      "name": "Galois Theory",
+      "keywords": [
+        "galois theory",
+        "galois group",
+        "field extensions",
+        "solvability by radicals",
+        "splitting field"
+      ],
+      "related_concepts": [
+        "Group Theory",
+        "Rings and Fields",
+        "Polynomials"
+      ]
+    },
+    {
+      "id": "representation_theory",
+      "name": "Representation Theory",
+      "keywords": [
+        "representation theory",
+        "group representations",
+        "characters",
+        "character table",
+        "irreducible representations"
+      ],
+      "related_concepts": [
+        "Group Theory",
+        "Linear Transformations"
+      ]
+    },
+    {
+      "id": "algebraic_topology",
+      "name": "Algebraic Topology",
+      "keywords": [
+        "algebraic topology",
+        "fundamental group",
+        "homotopy",
+        "covering spaces",
+        "euler characteristic"
+      ],
+      "related_concepts": [
+        "Topology",
+        "Homology",
+        "Group Theory"
+      ]
+    },
+    {
+      "id": "homology",
+      "name": "Homology",
+      "keywords": [
+        "homology",
+        "homology groups",
+        "simplicial homology",
+        "betti numbers",
+        "chain complexes"
+      ],
+      "related_concepts": [
+        "Algebraic Topology",
+        "Category Theory"
+      ]
+    },
+    {
+      "id": "manifolds",
+      "name": "Manifolds",
+      "keywords": [
+        "manifolds",
+        "smooth manifolds",
+        "manifold",
+        "tangent space",
+        "charts and atlases"
+      ],
+      "related_concepts": [
+        "Differential Geometry",
+        "Topology",
+        "Multivariable & Vector Calculus"
+      ]
+    },
+    {
+      "id": "differential_geometry",
+      "name": "Differential Geometry",
+      "keywords": [
+        "differential geometry",
+        "curvature",
+        "gaussian curvature",
+        "geodesics",
+        "riemannian geometry",
+        "riemannian metric",
+        "semi-riemannian"
+      ],
+      "related_concepts": [
+        "Manifolds",
+        "Non-Euclidean Geometry",
+        "General Relativity"
+      ]
+    },
+    {
+      "id": "partial_differential_equations",
+      "name": "Partial Differential Equations",
+      "keywords": [
+        "partial differential equations",
+        "pde",
+        "heat equation",
+        "wave equation",
+        "laplace equation",
+        "separation of variables"
+      ],
+      "related_concepts": [
+        "Ordinary Differential Equations",
+        "Fourier Transform",
+        "Functional Analysis"
+      ]
+    },
+    {
+      "id": "stochastic_processes",
+      "name": "Stochastic Processes",
+      "keywords": [
+        "stochastic processes",
+        "stochastic process",
+        "brownian motion",
+        "random walk",
+        "martingale",
+        "poisson process",
+        "markov chains"
+      ],
+      "related_concepts": [
+        "Probability",
+        "Measure-Theoretic Probability",
+        "Markov Chains"
+      ]
+    },
+    {
+      "id": "measure_theoretic_probability",
+      "name": "Measure-Theoretic Probability",
+      "keywords": [
+        "measure-theoretic probability",
+        "probability spaces",
+        "law of large numbers proof",
+        "almost sure convergence",
+        "conditional expectation"
+      ],
+      "related_concepts": [
+        "Measure Theory",
+        "Stochastic Processes",
+        "Probability"
+      ]
+    },
+    {
+      "id": "category_theory",
+      "name": "Category Theory",
+      "keywords": [
+        "category theory",
+        "functors",
+        "natural transformations",
+        "universal property",
+        "categories and morphisms"
+      ],
+      "related_concepts": [
+        "Group Theory",
+        "Homology",
+        "Set Theory"
+      ]
+    },
+    {
+      "id": "model_theory",
+      "name": "Model Theory",
+      "keywords": [
+        "model theory",
+        "models of a theory",
+        "l\u00f6wenheim-skolem",
+        "compactness theorem",
+        "nonstandard models"
+      ],
+      "related_concepts": [
+        "First-Order Logic",
+        "Soundness and Completeness",
+        "Set Theory"
+      ]
+    },
+    {
+      "id": "algebraic_geometry",
+      "name": "Algebraic Geometry",
+      "keywords": [
+        "algebraic geometry",
+        "varieties",
+        "algebraic varieties",
+        "zariski topology",
+        "schemes",
+        "nullstellensatz"
+      ],
+      "related_concepts": [
+        "Commutative Algebra",
+        "Rings and Fields",
+        "Polynomials"
+      ]
+    },
+    {
+      "id": "commutative_algebra",
+      "name": "Commutative Algebra",
+      "keywords": [
+        "commutative algebra",
+        "noetherian rings",
+        "localization",
+        "prime ideals",
+        "modules"
+      ],
+      "related_concepts": [
+        "Rings and Fields",
+        "Algebraic Geometry"
+      ]
+    },
+    {
+      "id": "fourier_analysis",
+      "name": "Fourier Analysis",
+      "keywords": [
+        "fourier analysis",
+        "fourier series",
+        "parseval",
+        "harmonic analysis"
+      ],
+      "related_concepts": [
+        "Fourier Transform",
+        "Hilbert Spaces",
+        "Partial Differential Equations"
+      ]
+    },
+    {
+      "id": "optimization_theory",
+      "name": "Optimization Theory",
+      "keywords": [
+        "convex optimization",
+        "optimization theory",
+        "lagrange multipliers",
+        "duality"
+      ],
+      "related_concepts": [
+        "Constrained Optimization and KKT",
+        "Multivariable & Vector Calculus"
+      ]
+    },
+    {
+      "id": "volume_capacity",
+      "name": "Volume and Capacity",
+      "keywords": [
+        "volume of a box",
+        "volume of a cuboid",
+        "volume and capacity",
+        "cubic units",
+        "capacity",
+        "litres and millilitres"
+      ],
+      "related_concepts": [
+        "Area and Perimeter",
+        "2D and 3D Shapes",
+        "Multiplication"
       ]
     }
   ]
