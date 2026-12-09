@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "./Markdown";
 import { BRANCH_COLORS, type Bridge } from "./branches";
+import { openRoom } from "./euclidLink";
+import { roomsForConcept } from "./roomProblems";
 
 interface ApiNode {
   id: string;
@@ -339,6 +341,14 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
                 <button className="link" onClick={() => onAsk(b.ask)}>Learn this bridge →</button>
               </div>
             ))}
+            {roomsForConcept(picked.id) && (
+              <p className="cg-room">
+                📐 Construct it in the Compass Room:{" "}
+                {roomsForConcept(picked.id)!.length ? roomsForConcept(picked.id)!.map((p) => (
+                  <button key={p.id} className="euc-chip prop" onClick={() => openRoom(p.id)}>{p.title}</button>
+                )) : <button className="link" onClick={() => openRoom()}>all constructions →</button>}
+              </p>
+            )}
             <div className="set-actions">
               <button className="send" onClick={() => onAsk(`Explain ${picked.name}`)}>
                 Learn this

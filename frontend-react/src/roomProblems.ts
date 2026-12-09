@@ -92,6 +92,37 @@ export function problemsForRef(ref: string): RoomProblem[] {
   return [...(exact ? [exact] : []), ...PROBLEMS.filter((p) => p !== exact && !p.impossible && p.uses?.includes(ref))];
 }
 
+/**
+ * Concept-graph ids → the constructions that teach them, best first. A
+ * concept listed with no problems opens the room's menu.
+ */
+export const CONCEPT_ROOMS: Record<string, string[]> = {
+  compass_straightedge: ["i1", "i2", "mohr"],
+  euclids_elements: ["post1", "i1"],
+  axioms: ["post1", "post5", "pasch"],
+  proof_and_axiomatic_method: ["post1", "cn2", "sas"],
+  geometry: [],
+  parallel_postulate: ["post5", "i31"],
+  non_euclidean_geometry: ["post5"],
+  angles: ["i9", "post4", "trisect90"],
+  triangles: ["i1", "sss", "i22"],
+  congruent_triangles: ["sss", "ssa", "sas"],
+  similar_triangles: ["vi2", "vi9", "mult"],
+  pythagorean_theorem: ["i46", "sqrt2"],
+  sqrt2_story: ["sqrt2"],
+  circles: ["post3", "iii1", "iv5"],
+  circle_theorems: ["iii17", "iv5", "vi13"],
+  polygons: ["iv15", "iv6", "iv11"],
+  pi: ["archimedes", "circle"],
+  fibonacci_rhythm: ["ii11"],
+};
+
+/** The constructions for a concept, or null if the room has nothing on it. */
+export function roomsForConcept(id: string): RoomProblem[] | null {
+  const ids = CONCEPT_ROOMS[id];
+  return ids ? ids.map((x) => PROBLEMS.find((p) => p.id === x)!).filter(Boolean) : null;
+}
+
 /** A sentence under each group's heading. */
 export const GROUP_INTRO: Record<string, string> = {
   "The postulates":

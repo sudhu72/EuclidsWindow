@@ -38,3 +38,8 @@ const missing = rooms.filter((r: string) => !PROBLEMS.some((p) => p.id === r));
 console.log(`learning paths: ${rooms.length} constructions linked${missing.length ? `, MISSING: ${missing.join(", ")}` : ""}`);
 if (missing.length) bad++;
 if (bad) process.exit(1);
+// every concept the Concept Graph links to the room names real constructions
+import { CONCEPT_ROOMS } from "../src/roomProblems";
+const unknown = Object.values(CONCEPT_ROOMS).flat().filter((id) => !PROBLEMS.some((p) => p.id === id));
+console.log(`concept graph: ${Object.keys(CONCEPT_ROOMS).length} concepts linked${unknown.length ? `, MISSING: ${unknown.join(", ")}` : ""}`);
+if (unknown.length) process.exit(1);

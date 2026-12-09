@@ -1820,3 +1820,4 @@ main:focus { outline: none; }
 .daily-room { margin-top: 14px; padding: 12px 16px; border-left: 4px solid #1d4ed8; background: #eff6ff; border-radius: 6px; }
 .daily-room h4 { margin: 0 0 4px; }
 .daily-room p { margin: 4px 0; }
+.cg-room { font-size: 13px; margin: 6px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
