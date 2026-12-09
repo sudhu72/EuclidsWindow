@@ -79,6 +79,11 @@ function regularIn(c: Ctx, O: XY, r: number, n: number): boolean {
 
 const NOT_POSSIBLE = () => false;
 
+/** The construction that does a given entry of the Elements ("I.1", "I.Post.3"), if the room has one. */
+export function problemForRef(ref: string): RoomProblem | undefined {
+  return PROBLEMS.find((p) => p.euclid === ref && !p.impossible);
+}
+
 /** A sentence under each group's heading. */
 export const GROUP_INTRO: Record<string, string> = {
   "The postulates":

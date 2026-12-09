@@ -35,3 +35,19 @@ export function takeEuclidRef(): string | null {
     return null;
   }
 }
+
+// The Compass Room, opened on one construction (e.g. "i1") or on its menu.
+const ROOM_KEY = "ew.room.pick";
+
+export function openRoom(problemId = ""): void {
+  try { sessionStorage.setItem(ROOM_KEY, problemId); } catch { /* opens on the menu */ }
+  window.location.hash = "compass";
+}
+
+/** The construction asked for. Read during render (which may run twice), cleared afterwards by clearRoomPick. */
+export function peekRoomPick(): string {
+  try { return sessionStorage.getItem(ROOM_KEY) || ""; } catch { return ""; }
+}
+export function clearRoomPick(): void {
+  try { sessionStorage.removeItem(ROOM_KEY); } catch { /* nothing to clear */ }
+}

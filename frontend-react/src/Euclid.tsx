@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import EuclidChain from "./EuclidChain";
-import { takeEuclidRef } from "./euclidLink";
+import { openRoom, takeEuclidRef } from "./euclidLink";
+import { problemForRef } from "./roomProblems";
 
 interface Entry {
   id: string;
@@ -100,6 +101,10 @@ export default function Euclid({ onAsk, onPractice, onProve }: {
             Euclid built all of geometry, and a good deal of number theory, from five postulates and five common
             notions. Pick a theorem to see exactly what it rests on, all the way down.
           </p>
+          <p className="euc-room">
+            Euclid&rsquo;s geometry begins with construction: the postulates are what a straightedge and compass may do.{" "}
+            <button className="link" onClick={() => openRoom()}>Build the figures yourself in the Compass Room →</button>
+          </p>
           <EuclidChain start={startRef} onAsk={onAsk} onPractice={() => onPractice?.()} onProve={onProve} />
         </div>
       </div>
@@ -130,7 +135,8 @@ export default function Euclid({ onAsk, onPractice, onProve }: {
       <div className="lesson-body">
         <p className="dsub">
           The <em>Elements</em>, as Euclid wrote it and as we would say it now — 2,300 years of
-          deriving everything from a handful of self-evident starting points.
+          deriving everything from a handful of self-evident starting points.{" "}
+          <button className="link" onClick={() => openRoom()}>Build them in the Compass Room →</button>
         </p>
         {status && <div className="status" style={{ marginBottom: 10 }}>{status}</div>}
 
@@ -146,6 +152,9 @@ export default function Euclid({ onAsk, onPractice, onProve }: {
                 >
                   explain this
                 </button>
+                {problemForRef(e.reference) && (
+                  <button className="link" onClick={() => openRoom(problemForRef(e.reference)!.id)}>construct it</button>
+                )}
               </div>
               <blockquote className="euc-original">{e.original_text}</blockquote>
               {e.modern_text && <p className="euc-modern">{e.modern_text}</p>}

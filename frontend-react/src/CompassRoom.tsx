@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { announce } from "./announce";
-import { openEuclid } from "./euclidLink";
+import { clearRoomPick, openEuclid, peekRoomPick } from "./euclidLink";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import { angleAt, check, dist, justify, meet, moves, solve, type Obj, type Solved, type XY } from "./construct";
 import { apply, build, ctx, describe, nextName, TOOL_INFO, UNIT, type Tool } from "./roomCommands";
@@ -32,7 +32,9 @@ const EARNED_BY: Partial<Record<Tool, string>> = Object.fromEntries(
  */
 export default function CompassRoom({ onAsk }: { onAsk: (q: string) => void }) {
   const [progress, setProgress] = useState<Progress>(loadProgress);
-  const [open, setOpen] = useState<RoomProblem | "free" | null>(null);
+  // Arrived from the Elements on one construction: open it straight away.
+  const [open, setOpen] = useState<RoomProblem | "free" | null>(() => PROBLEMS.find((p) => p.id === peekRoomPick()) ?? null);
+  useEffect(clearRoomPick, []);
   const have = earned(progress);
 
   if (open) {

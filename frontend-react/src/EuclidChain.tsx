@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { openRoom } from "./euclidLink";
+import { problemForRef } from "./roomProblems";
 import Markdown from "./Markdown";
 import { announce } from "./announce";
 
@@ -141,6 +143,9 @@ export default function EuclidChain({ start, onAsk, onPractice, onProve }: {
             </button>
             {d.provable && onProve && (
               <button className="btn" onClick={() => onProve(d.ref)}>Prove it yourself, step by step →</button>
+            )}
+            {problemForRef(d.ref) && (
+              <button className="btn" onClick={() => openRoom(problemForRef(d.ref)!.id)}>Construct it in the Compass Room →</button>
             )}
             {d.practice.length > 0 && (
               <button className="btn" onClick={onPractice}>Practise problems that use it ({d.practice.length}) →</button>
