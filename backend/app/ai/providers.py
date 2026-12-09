@@ -13,7 +13,7 @@ routed through it instead. Providers:
 
 SDKs are imported lazily so the app still runs when they aren't installed.
 """
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterator, List, Optional, Tuple
 
 from ..logging_config import logger
 
@@ -76,6 +76,71 @@ def cloud_chat(
         return None
 
 
+def cloud_stream(
+    provider: str,
+    model: str,
+    api_key: str,
+    messages: List[Dict[str, str]],
+    *,
+    max_tokens: int = 2048,
+    timeout_seconds: int = 120,
+) -> Iterator[str]:
+    """Yield a cloud provider's reply as it is written (answer text only).
+
+    Errors end the stream quietly, like the local stream: the caller falls
+    back to the local model if nothing came, and keeps what did otherwise.
+    """
+    if provider not in CLOUD_PROVIDERS or not api_key:
+        return
+    try:
+        if provider == "anthropic":
+            yield from _anthropic_stream(model, api_key, messages, max_tokens, timeout_seconds)
+        else:
+            yield from _openai_compat_stream(provider, model, api_key, messages, max_tokens, timeout_seconds)
+    except Exception as exc:  # provider errors must never crash callers
+        logger.error(f"Cloud provider '{provider}' stream failed: {exc}")
+
+
+def _anthropic_request(model: str, messages: List[Dict[str, str]], max_tokens: int, json_mode: bool = False) -> Dict:
+    """The Messages API arguments: system prompt split out, token floor applied."""
+    system = "\n\n".join(m["content"] for m in messages if m.get("role") == "system") or None
+    chat_messages = [m for m in messages if m.get("role") != "system"]
+    if not chat_messages:
+        chat_messages = [{"role": "user", "content": "Go ahead."}]
+    if json_mode and system:
+        system += "\n\nRespond with a single valid JSON object and nothing else."
+    kwargs: Dict = {"model": model, "max_tokens": max(max_tokens, ANTHROPIC_MIN_MAX_TOKENS), "messages": chat_messages}
+    if system:
+        kwargs["system"] = system
+    return kwargs
+
+
+def _anthropic_stream(model: str, api_key: str, messages: List[Dict[str, str]], max_tokens: int,
+                      timeout_seconds: int) -> Iterator[str]:
+    import anthropic
+
+    client = anthropic.Anthropic(api_key=api_key, timeout=float(timeout_seconds), max_retries=1)
+    # text_stream carries only the answer's text, not the model's thinking
+    with client.messages.stream(**_anthropic_request(model, messages, max_tokens)) as stream:
+        for text in stream.text_stream:
+            if text:
+                yield text
+        if stream.get_final_message().stop_reason == "refusal":
+            logger.warning("Anthropic stream was refused by safety classifiers")
+
+
+def _openai_compat_stream(provider: str, model: str, api_key: str, messages: List[Dict[str, str]],
+                          max_tokens: int, timeout_seconds: int) -> Iterator[str]:
+    import openai
+
+    client = openai.OpenAI(api_key=api_key, base_url=_OPENAI_COMPAT_BASE_URLS[provider],
+                           timeout=float(timeout_seconds), max_retries=1)
+    for chunk in client.chat.completions.create(model=model, messages=messages, stream=True, max_completion_tokens=max_tokens):
+        delta = chunk.choices[0].delta.content if chunk.choices else None
+        if delta:
+            yield delta
+
+
 def _dispatch_chat(
     provider: str,
     model: str,
@@ -113,28 +178,13 @@ def _anthropic_chat(
     import anthropic
 
     client = anthropic.Anthropic(api_key=api_key, timeout=float(timeout_seconds), max_retries=1)
-    system = "\n\n".join(m["content"] for m in messages if m.get("role") == "system") or None
-    chat_messages = [m for m in messages if m.get("role") != "system"]
-    if not chat_messages:
-        chat_messages = [{"role": "user", "content": "Go ahead."}]
-    if json_mode and system:
-        system += "\n\nRespond with a single valid JSON object and nothing else."
-
     # No `temperature` (removed on current Claude models) and no `thinking`
     # config — omitting it is valid on every model the user might configure.
     # Current Claude models think by default and max_tokens caps thinking plus
     # reply together, so a budget sized for a small Ollama JSON reply (200-3000)
-    # is spent before any text appears. Floor it; the reply itself stays short.
-    kwargs: Dict = {
-        "model": model,
-        "max_tokens": max(max_tokens, ANTHROPIC_MIN_MAX_TOKENS),
-        "messages": chat_messages,
-    }
-    # Omit `system` entirely when there is none: an explicit null is rejected
-    # by the API ("Input should be a valid array").
-    if system:
-        kwargs["system"] = system
-    response = client.messages.create(**kwargs)
+    # is spent before any text appears: _anthropic_request floors it. `system`
+    # is omitted when empty (an explicit null is rejected by the API).
+    response = client.messages.create(**_anthropic_request(model, messages, max_tokens, json_mode))
     if response.stop_reason == "refusal":
         logger.warning("Anthropic request was refused by safety classifiers")
         return None

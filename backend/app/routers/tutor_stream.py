@@ -242,8 +242,8 @@ async def tutor_stream(
             yield _sse({"done": True})
             return
         if not got_any:
-            # Streaming is Ollama-only; a cloud route yields nothing, so fall
-            # back to the one-shot call rather than showing an empty answer.
+            # Neither the cloud nor the local stream produced anything: try the
+            # one-shot call rather than showing an empty answer.
             text = engine.chat(messages, num_predict=1200, num_ctx=4096, temperature=0.4)
             collected.append(text or "The tutor is unavailable right now.")
             yield _sse({"t": collected[-1]})

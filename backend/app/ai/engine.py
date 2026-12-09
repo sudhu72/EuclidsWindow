@@ -11,7 +11,7 @@ from typing import Dict, List, Optional
 from ..config import get_settings
 from ..settings_store import SettingsStore
 from ..logging_config import logger
-from .providers import CLOUD_PROVIDERS, cloud_chat, resolve_cloud_model
+from .providers import CLOUD_PROVIDERS, cloud_chat, cloud_stream, resolve_cloud_model
 
 
 class LocalLLMEngine:
@@ -315,12 +315,23 @@ class LocalLLMEngine:
         temperature: Optional[float] = None,
         timeout_seconds: Optional[int] = None,
     ):
-        """Yield answer text chunks as Ollama generates them (real-time chat).
+        """Yield answer text chunks as they are generated (real-time chat).
 
-        Ollama-only — streaming cloud providers is out of scope here, so a cloud
-        route or CLI fallback yields nothing and the caller can fall back to the
-        non-streaming ``chat``. Errors end the stream quietly.
+        The cloud provider streams first when one is configured (Settings →
+        Model Provider); if it fails before any text arrives, the local model
+        streams instead, as ``chat`` falls back. Errors end the stream quietly.
         """
+        cloud = self._cloud_route()
+        if cloud is not None:
+            provider, cloud_model, api_key = cloud
+            got = False
+            for chunk in cloud_stream(provider, cloud_model, api_key, messages,
+                                      max_tokens=num_predict or 2048, timeout_seconds=timeout_seconds or self.timeout):
+                got = True
+                yield chunk
+            if got:
+                return
+            logger.warning(f"Cloud provider '{provider}' stream failed; falling back to local Ollama")
         if not self.is_available() or self.provider != "ollama" or not self.base_url:
             return
         model = self._model_for_task(task)
