@@ -29,6 +29,35 @@ export interface CommandResult {
 
 const NUM = "(-?\\d+(?:\\.\\d+)?)";
 
+/**
+ * The figure as Compass Room commands, scaled to fit the room's canvas
+ * (100 × 70, y downward). Circles of a stated radius, angle marks and
+ * labels have no straightedge-and-compass equivalent and are left out.
+ */
+export function toRoomCommands(fig: Figure): { commands: string[]; skipped: number } {
+  const names = Object.keys(fig.points).filter((n) => /^[A-Z][0-9']*$/.test(n));
+  if (!names.length) return { commands: [], skipped: fig.shapes.length };
+  const xs = names.map((n) => fig.points[n][0]), ys = names.map((n) => fig.points[n][1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.min(70 / Math.max(x1 - x0, 1e-9), 45 / Math.max(y1 - y0, 1e-9), 12);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const at = (n: string) => [50 + (fig.points[n][0] - cx) * k, 35 - (fig.points[n][1] - cy) * k].map((v) => Math.round(v * 100) / 100);
+  const out = names.map((n) => `point ${n} at ${at(n).join(" ")}`);
+  const seen = new Set<string>();
+  const add = (c: string, key: string) => { if (!seen.has(key)) { seen.add(key); out.push(c); } };
+  let skipped = 0;
+  for (const s of fig.shapes) {
+    if (s.kind === "segment") add(`segment ${s.a} ${s.b}`, `segment ${[s.a, s.b].sort().join(" ")}`);
+    else if (s.kind === "line") add(`line ${s.a} ${s.b}`, `line ${[s.a, s.b].sort().join(" ")}`);
+    else if (s.kind === "ray") add(`ray ${s.a} ${s.b}`, `ray ${s.a} ${s.b}`);
+    else if (s.kind === "polygon") s.pts.forEach((p, i) => { const q = s.pts[(i + 1) % s.pts.length]; add(`segment ${p} ${q}`, `segment ${[p, q].sort().join(" ")}`); });
+    else if (s.kind === "circle" && s.through) add(`circle ${s.c} ${s.through}`, `circle ${s.c} ${s.through}`);
+    else if (s.kind === "angle") add(`angle ${s.a} ${s.b} ${s.c}`, `angle ${s.a} ${s.b} ${s.c}`);
+    else skipped++;
+  }
+  return { commands: out, skipped };
+}
+
 /** Apply one command to the figure (mutates); returns what happened, in words. */
 export function applyCommand(fig: Figure, raw: string): CommandResult {
   // Punctuation first (a recogniser's "four." must still read as a number),

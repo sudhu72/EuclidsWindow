@@ -1821,3 +1821,4 @@ main:focus { outline: none; }
 .daily-room h4 { margin: 0 0 4px; }
 .daily-room p { margin: 4px 0; }
 .cg-room { font-size: 13px; margin: 6px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.geo-room { font-size: 14px; line-height: 1.6; margin: 4px 0 10px; padding: 8px 12px; background: #eff6ff; border-left: 3px solid #1d4ed8; border-radius: 4px; }

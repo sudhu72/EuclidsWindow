@@ -6,7 +6,8 @@ import { figureViews } from "./crossViews";
 import GridPaper, { newGrid, type GridHandle, type GridState } from "./GridPaper";
 import Keypad, { type Key } from "./Keypad";
 import { GeometryView } from "./Diagrams";
-import { applyCommand, buildFigure, fmt, placedPoints, type Figure } from "./geometry";
+import { applyCommand, buildFigure, fmt, placedPoints, toRoomCommands, type Figure } from "./geometry";
+import { openRoom } from "./euclidLink";
 import { useLevel } from "./level";
 import { voice } from "./voice";
 import { announce } from "./announce";
@@ -114,7 +115,12 @@ export default function Write({ onAsk }: { onAsk: (q: string) => void }) {
             />
           </>
         )}
-        {panel === "geometry" && <GeometryPanel commands={commands} onCommands={setCommands} onAsk={onAsk} onToGraph={toGraph} />}
+        {panel === "geometry" && (
+          <>
+            <RoomNote commands={commands} />
+            <GeometryPanel commands={commands} onCommands={setCommands} onAsk={onAsk} onToGraph={toGraph} />
+          </>
+        )}
         {panel === "linalg" && (
           <Suspense fallback={<p className="set-hint">Loading…</p>}>
             <LinAlgPanel
@@ -154,6 +160,26 @@ function GridVoice({ onDigits }: { onDigits: (s: string) => void }) {
     <button className={`say small ${listening ? "on" : ""}`} onClick={() => void go()} aria-pressed={listening}>
       {listening ? "■ Listening…" : "🎤 Say digits"}
     </button>
+  );
+}
+
+/**
+ * This panel places points by coordinates; the Compass Room builds figures
+ * with straightedge and compass only. Offer the room, and carry the figure.
+ */
+function RoomNote({ commands }: { commands: string[] }) {
+  const { commands: room, skipped } = useMemo(() => toRoomCommands(buildFigure(commands)), [commands]);
+  return (
+    <p className="geo-room">
+      📐 Here you place points by coordinates. To build figures the way Euclid did, with a straightedge and compass and
+      no measuring, use the <button className="link" onClick={() => openRoom()}>Compass Room</button>.
+      {room.length > 0 && (
+        <>
+          {" "}<button className="btn" onClick={() => { openRoom("free", room); }}>Take this figure to the Compass Room →</button>
+          {skipped > 0 && <span className="set-hint"> ({skipped === 1 ? "One step has" : `${skipped} steps have`} no straightedge-and-compass equivalent, such as a circle of a stated radius, and {skipped === 1 ? "stays" : "stay"} here.)</span>}
+        </>
+      )}
+    </p>
   );
 }
 

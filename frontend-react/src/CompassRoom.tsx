@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { announce } from "./announce";
-import { clearRoomPick, openEuclid, peekRoomPick } from "./euclidLink";
+import { clearRoomPick, openEuclid, peekRoomFigure, peekRoomPick } from "./euclidLink";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import { angleAt, check, dist, justify, meet, moves, solve, type Obj, type Solved, type XY } from "./construct";
 import { apply, build, ctx, describe, nextName, TOOL_INFO, UNIT, type Tool } from "./roomCommands";
@@ -37,6 +37,7 @@ export default function CompassRoom({ onAsk }: { onAsk: (q: string) => void }) {
     const pick = peekRoomPick();
     return pick === "free" ? "free" : PROBLEMS.find((p) => p.id === pick) ?? null;
   });
+  const [carried, setCarried] = useState(peekRoomFigure);
   useEffect(clearRoomPick, []);
   const have = earned(progress);
 
@@ -45,6 +46,7 @@ export default function CompassRoom({ onAsk }: { onAsk: (q: string) => void }) {
       <Workspace
         key={open === "free" ? "free" : open.id}
         problem={open === "free" ? null : open}
+        carried={open === "free" ? carried : []}
         earnedTools={have}
         best={open === "free" ? undefined : progress[open.id]}
         onSolved={(id, n) => {
@@ -52,7 +54,7 @@ export default function CompassRoom({ onAsk }: { onAsk: (q: string) => void }) {
           setProgress(next);
           saveProgress(next);
         }}
-        onBack={() => setOpen(null)}
+        onBack={() => { setOpen(null); setCarried([]); }}
         onAsk={onAsk}
       />
     );
@@ -158,15 +160,17 @@ const STEPS: Record<Tool, string[]> = {
 
 type Sub = "segment" | "ray" | "line";
 
-function Workspace({ problem, earnedTools, best, onSolved, onBack, onAsk }: {
+function Workspace({ problem, carried = [], earnedTools, best, onSolved, onBack, onAsk }: {
   problem: RoomProblem | null;
+  /** free drawing only: a figure brought from elsewhere, as commands */
+  carried?: string[];
   earnedTools: Set<Tool>;
   best?: number;
   onSolved: (id: string, moves: number) => void;
   onBack: () => void;
   onAsk: (q: string) => void;
 }) {
-  const start = useMemo(() => build(problem?.givens ?? [], { given: true }).objs, [problem]);
+  const start = useMemo(() => (problem ? build(problem.givens, { given: true }).objs : build(carried).objs), [problem, carried]);
   const [objs, setObjsState] = useState<Obj[]>(start);
   const objsRef = useRef<Obj[]>(start);
   const setObjs = (v: Obj[] | ((o: Obj[]) => Obj[])) => {

@@ -39,9 +39,17 @@ export function takeEuclidRef(): string | null {
 // The Compass Room, opened on one construction (e.g. "i1") or on its menu.
 const ROOM_KEY = "ew.room.pick";
 
-export function openRoom(problemId = ""): void {
-  try { sessionStorage.setItem(ROOM_KEY, problemId); } catch { /* opens on the menu */ }
+export function openRoom(problemId = "", figure: string[] = []): void {
+  try {
+    sessionStorage.setItem(ROOM_KEY, problemId);
+    if (figure.length) sessionStorage.setItem(`${ROOM_KEY}.figure`, JSON.stringify(figure));
+  } catch { /* opens on the menu */ }
   window.location.hash = "compass";
+}
+
+/** A figure carried into free drawing, as Compass Room commands (read, then cleared with the pick). */
+export function peekRoomFigure(): string[] {
+  try { return JSON.parse(sessionStorage.getItem(`${ROOM_KEY}.figure`) || "[]") as string[]; } catch { return []; }
 }
 
 /** The construction asked for. Read during render (which may run twice), cleared afterwards by clearRoomPick. */
@@ -49,5 +57,8 @@ export function peekRoomPick(): string {
   try { return sessionStorage.getItem(ROOM_KEY) || ""; } catch { return ""; }
 }
 export function clearRoomPick(): void {
-  try { sessionStorage.removeItem(ROOM_KEY); } catch { /* nothing to clear */ }
+  try {
+    sessionStorage.removeItem(ROOM_KEY);
+    sessionStorage.removeItem(`${ROOM_KEY}.figure`);
+  } catch { /* nothing to clear */ }
 }
