@@ -33,12 +33,13 @@ const EarlyMaths = lazy(() => import("./EarlyMaths"));
 const Paths = lazy(() => import("./Paths"));
 const About = lazy(() => import("./About"));
 const Syllabi = lazy(() => import("./Syllabi"));
+const CompassRoom = lazy(() => import("./CompassRoom"));
 const Login = lazy(() => import("./Login"));
 
 type Tab =
   | "today" | "learn" | "discover" | "practice" | "write" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
-  | "gallery" | "euclid" | "quest" | "classes" | "early" | "paths" | "syllabi" | "about" | "settings" | "eval" | "login";
+  | "gallery" | "euclid" | "quest" | "classes" | "early" | "paths" | "syllabi" | "compass" | "about" | "settings" | "eval" | "login";
 
 /** Primary destinations, always visible as labelled tabs (a bottom bar on
  *  phones). Five, so a new learner sees where to start rather than a menu. */
@@ -55,7 +56,7 @@ const LEARN_MODES = new Set<Tab>(["learn", "discover"]);
 
 /** Everything else, under Explore, in groups a learner can scan. */
 const EXPLORE_GROUPS: { title: string; items: [Tab, string, string][] }[] = [
-  { title: "Make and play", items: [["early", "Early maths (K–5)", "🧸"], ["labs", "Labs", "⚗"], ["quest", "Math Quest", "★"]] },
+  { title: "Make and play", items: [["early", "Early maths (K–5)", "🧸"], ["compass", "The Compass Room", "⊙"], ["labs", "Labs", "⚗"], ["quest", "Math Quest", "★"]] },
   { title: "Your work", items: [["paths", "Learning paths", "🧭"], ["syllabi", "Syllabi", "📋"], ["notebook", "Notebook", "✎"], ["library", "Library", "▤"], ["classes", "Classes", "👥"]] },
   { title: "About", items: [["about", "Why “Euclid’s Window”", "◇"]] },
   {
@@ -381,6 +382,8 @@ export default function App() {
           <EarlyMaths key={earlyStart ?? "menu"} start={earlyStart} />
         ) : tab === "syllabi" ? (
           <Syllabi />
+        ) : tab === "compass" ? (
+          <CompassRoom onAsk={askInLearn} />
         ) : tab === "about" ? (
           <About onAsk={askInLearn} />
         ) : tab === "paths" ? (

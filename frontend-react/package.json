@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "predev": "node scripts/copy-mathlive.mjs",
-    "prebuild": "node scripts/copy-mathlive.mjs"
+    "prebuild": "node scripts/copy-mathlive.mjs",
+    "test:room": "esbuild scripts/roomCheck.ts --bundle --platform=node --log-level=error --outfile=node_modules/.cache/roomCheck.js && node node_modules/.cache/roomCheck.js"
   },
   "dependencies": {
     "d3-force": "^3.0.0",
