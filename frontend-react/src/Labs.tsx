@@ -4,6 +4,7 @@ import LogicLab from "./LogicLab";
 import CryptoLab from "./CryptoLab";
 import CalculusLab from "./CalculusLab";
 import MatrixLab from "./MatrixLab";
+import { openRoom } from "./euclidLink";
 
 // Music Lab and the two FFT labs stay in vanilla JS on purpose — Web Audio
 // timing, VexFlow engraving and live recording are where a React rewrite would
@@ -79,7 +80,7 @@ export default function Labs({ onAsk }: { onAsk: (question: string) => void }) {
     <div className="lesson">
       <div className="lesson-body">
         <div className="empty" style={{ margin: "8px auto 16px" }}>
-          Interactive labs — explore the math behind music, signals, ciphers, calculus, and more.
+          Interactive labs — explore the math behind music, signals, ciphers, calculus, geometric constructions, and more.
         </div>
         <div className="labs-grid">
           {LABS.map((l) => (
@@ -89,6 +90,12 @@ export default function Labs({ onAsk }: { onAsk: (question: string) => void }) {
               <span className="lab-desc">{l.desc}</span>
             </button>
           ))}
+          {/* The Compass Room is its own page (Explore → Make and play); this card goes there. */}
+          <button className="lab-card" onClick={() => openRoom()}>
+            <span className="lab-icon">⊙</span>
+            <span className="lab-name">The Compass Room</span>
+            <span className="lab-desc">Exact figures with straightedge and compass, from Euclid&rsquo;s postulates to the impossible problems.</span>
+          </button>
         </div>
       </div>
     </div>
