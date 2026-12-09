@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Markdown from "./Markdown";
 import { announce } from "./announce";
-import { languageInfo, useLanguage, useLanguages, type Language } from "./language";
+import { languageInfo, useAutoTranslate, useLanguage, useLanguages, type Language } from "./language";
 import { panel, translate } from "./translateApi";
 import { voice } from "./voice";
 
@@ -14,6 +14,7 @@ import { voice } from "./voice";
 export default function TranslationPanel() {
   const shown = useSyncExternalStore(panel.subscribe, panel.get);
   const [lang, setLang] = useLanguage();
+  const [auto, setAuto] = useAutoTranslate();
   const langs = useLanguages();
   const [info, setInfo] = useState<Language | null>(null);
   const [out, setOut] = useState("");
@@ -77,6 +78,11 @@ export default function TranslationPanel() {
         <button className="btn" onMouseDown={(e) => e.preventDefault()} onClick={fromSelection}>Translate selected text</button>
         {out && lang !== "en" && <button className="btn" onClick={() => void listen()}>{speaking ? "⏹ Stop" : `🔊 Listen in ${info?.native}`}</button>}
       </div>
+      {lang !== "en" && (
+        <label className="tr-auto-toggle">
+          <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Show tutor answers and lessons in {info?.native} automatically
+        </label>
+      )}
       <p className="tr-note">Translated by the app&rsquo;s own model; formulas are kept as written. Check important wording with a teacher.</p>
     </section>
   );

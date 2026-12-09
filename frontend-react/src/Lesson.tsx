@@ -7,8 +7,10 @@ import { streamLesson, fetchScene, type LessonBuild, type LessonScene,
   type ProbeAssessment,
 } from "./lessonApi";
 import { streamTutor, type TutorAids, type TutorMeta } from "./api";
-import { MicButton, SpeakButton } from "./VoiceControls";
+import { MicButton, SpeakButton, speakInLanguage } from "./VoiceControls";
 import Markdown from "./Markdown";
+import TMarkdown from "./TMarkdown";
+import { languageInfo, useAutoTranslate, useLanguage } from "./language";
 import Waiting from "./Waiting";
 import Animation from "./Animation";
 import VizPanel from "./VizPanel";
@@ -78,7 +80,7 @@ function Quiz({ scene, topic }: { scene: LessonScene; topic: string }) {
   return (
     <div>
       <p className="q">
-        <Markdown>{scene.question || ""}</Markdown>
+        <TMarkdown>{scene.question || ""}</TMarkdown>
       </p>
       {mode === "recall" && (
         <div className="recall">
@@ -113,7 +115,7 @@ function Quiz({ scene, topic }: { scene: LessonScene; topic: string }) {
           ) : (
             <div className="feedback">
               {verdict ? "✅ Recalled it. That's the strongest kind of practice. " : "❌ Not this time; seeing why is the point. "}
-              <Markdown>{scene.explanation || ""}</Markdown>
+              <TMarkdown>{scene.explanation || ""}</TMarkdown>
             </div>
           )}
         </div>
@@ -133,7 +135,7 @@ function Quiz({ scene, topic }: { scene: LessonScene; topic: string }) {
           {picked !== null && (
             <div className="feedback">
               {picked === correct ? "✅ Correct! " : "❌ Not quite. "}
-              <Markdown>{scene.explanation || ""}</Markdown>
+              <TMarkdown>{scene.explanation || ""}</TMarkdown>
             </div>
           )}
         </>
@@ -240,6 +242,20 @@ function ProbeCheck({
   );
 }
 
+/** Shown when a language other than English is chosen: answers in it automatically, or not. */
+function AutoTranslateToggle() {
+  const [lang] = useLanguage();
+  const [auto, setAuto] = useAutoTranslate();
+  const [native, setNative] = useState("");
+  useEffect(() => { void languageInfo(lang).then((l) => setNative(l.native)); }, [lang]);
+  if (lang === "en") return null;
+  return (
+    <label className="ask-aloud" title="Show each answer and lesson in your language once it is finished">
+      <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> 🌐 Answers in {native}
+    </label>
+  );
+}
+
 function Classmate({ q, a }: { q?: string | null; a?: string | null }) {
   if (!q) return null;
   return (
@@ -249,7 +265,7 @@ function Classmate({ q, a }: { q?: string | null; a?: string | null }) {
       </div>
       <details>
         <summary>See the answer</summary>
-        <Markdown>{a || ""}</Markdown>
+        <TMarkdown>{a || ""}</TMarkdown>
       </details>
     </div>
   );
@@ -326,7 +342,7 @@ function AskBox({
       );
       onAnswer?.(full);
       onExchange?.(text, full, (gotMeta as TutorMeta | null)?.sources);
-      if (autoSpeak && full) void voice.speak(full);
+      if (autoSpeak && full) void speakInLanguage(full);
       else announce(`Answer ready. ${plainText(full)}`);
       if (!thread) window.setTimeout(() => focusNew(answerRef.current), 0);
       if (thread) {
@@ -368,7 +384,7 @@ function AskBox({
       </form>
       {answer && (
         <div className="bubble assistant ask-answer" ref={answerRef} aria-label="Tutor's answer">
-          <Markdown>{answer}</Markdown>
+          <TMarkdown final={!busy}>{answer}</TMarkdown>
           <SpeakButton text={answer} />
           {meta && (
             <div className="ask-meta">
@@ -656,6 +672,7 @@ export default function Lesson({
             <label className="ask-aloud" title="Read each answer aloud as soon as it finishes">
               <input type="checkbox" checked={readAloud} onChange={toggleReadAloud} /> 🔊 Read answers aloud
             </label>
+            <AutoTranslateToggle />
           </div>
           <p className="dsub">
             A direct conversation, no lesson scaffolding. Type or tap 🎤 to talk. Build a lesson above
@@ -667,7 +684,7 @@ export default function Lesson({
                 <div key={i} className="bubble user">{m.content}</div>
               ) : (
                 <div key={i} className="bubble assistant ask-answer">
-                  <Markdown>{m.content}</Markdown>
+                  <TMarkdown>{m.content}</TMarkdown>
                   <BasedOn sources={m.sources} />
                   <SpeakButton text={m.content} />
                   {!m.content.startsWith("⚠️") && (
@@ -770,7 +787,7 @@ export default function Lesson({
               <Quiz key={idx} scene={scene} topic={lesson.topic} />
             ) : (
               <>
-                <Markdown>{scene.narration || ""}</Markdown>
+                <TMarkdown>{scene.narration || ""}</TMarkdown>
                 <BasedOn sources={scene.sources} />
                 <SaveCard
                   question={section?.title || ""}

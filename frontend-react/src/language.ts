@@ -39,6 +39,25 @@ export function useLanguage(): [string, (code: string) => void] {
   return [useSyncExternalStore(subscribe, getLanguage), setLanguage];
 }
 
+// Answers and lessons shown in the learner's language automatically (on by
+// default once a language other than English is chosen; it can be turned off).
+const AUTO_KEY = "ew.lang.auto";
+let auto = (() => {
+  try { return localStorage.getItem(AUTO_KEY) !== "off"; } catch { return true; }
+})();
+export function getAutoTranslate(): boolean {
+  return auto;
+}
+export function setAutoTranslate(on: boolean): void {
+  if (on === auto) return;
+  auto = on;
+  try { localStorage.setItem(AUTO_KEY, on ? "on" : "off"); } catch { /* this visit only */ }
+  listeners.forEach((fn) => fn());
+}
+export function useAutoTranslate(): [boolean, (on: boolean) => void] {
+  return [useSyncExternalStore(subscribe, getAutoTranslate), setAutoTranslate];
+}
+
 // The languages, and which voice speaks each, come from the server once.
 let loaded: Promise<Language[]> | null = null;
 export function languages(): Promise<Language[]> {

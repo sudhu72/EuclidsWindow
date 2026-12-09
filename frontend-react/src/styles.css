@@ -1841,3 +1841,5 @@ main:focus { outline: none; }
 .syl-ready { font-size: 11px; color: #15803d; border: 1px solid #bbf7d0; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
 .syl-prepare { margin: 18px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
 .syl-prepare h4 { margin: 0 0 4px; }
+.tr-auto-bar { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.tr-auto-toggle { display: flex; gap: 6px; align-items: center; padding: 0 12px 8px; font-size: 13px; }
