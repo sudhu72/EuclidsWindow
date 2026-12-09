@@ -1817,3 +1817,6 @@ main:focus { outline: none; }
 .euc-room { font-size: 14px; margin: 0 0 12px; }
 .pr-room { font-size: 13px; margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .path-built { font-size: 12px; color: #15803d; }
+.daily-room { margin-top: 14px; padding: 12px 16px; border-left: 4px solid #1d4ed8; background: #eff6ff; border-radius: 6px; }
+.daily-room h4 { margin: 0 0 4px; }
+.daily-room p { margin: 4px 0; }

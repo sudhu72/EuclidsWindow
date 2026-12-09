@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DailyBridge, StarterMap } from "./StarterMap";
 import { ClassWork } from "./Classes";
+import { DailyConstruction } from "./RoomDaily";
 import { fetchToday, type Step, type Today as TodayData } from "./learningApi";
 import { LEVELS, useLevel } from "./level";
 import { levelHint, levelLabel } from "./levelLabels";
@@ -33,6 +34,10 @@ function Welcome({ onStep }: { onStep: (step: Step) => void }) {
       <p className="set-hint">
         🧭 Want a route through it? <a href="#paths">Follow a learning path</a>: early years, undergraduate or graduate.
         {" "}<a href="#about">Why is it called Euclid&rsquo;s Window?</a>
+      </p>
+      <p className="set-hint">
+        📐 Like to make things? <a href="#compass">Build exact figures in the Compass Room</a> with a straightedge and
+        compass, starting from Euclid&rsquo;s postulates.
       </p>
       <p className="set-hint">
         ♿ Use your voice, switches or eye gaze instead of a mouse or pen?{" "}
@@ -172,6 +177,7 @@ export default function Today({ onStep, onPractice }: { onStep: (step: Step) => 
           </section>
         )}
         {data && <DailyBridge onLearn={(q) => onStep({ kind: "start", title: q, detail: "", tab: "learn", topic: q })} />}
+        {data && <DailyConstruction />}
       </div>
     </div>
   );
