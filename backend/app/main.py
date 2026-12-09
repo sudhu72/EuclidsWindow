@@ -256,6 +256,10 @@ context_service = ContextWindowService(persist_dir=str(BASE_DIR / "data" / "cont
 
 app.add_middleware(MetricsMiddleware)
 app.add_middleware(RateLimitMiddleware)
+# Names the feature each request serves, so the cloud model is used only for the chosen ones.
+from .ai.cloud_usage import FeatureMiddleware  # noqa: E402
+
+app.add_middleware(FeatureMiddleware)
 # Compress responses (the React bundle is ~1.4 MB raw, ~0.4 MB gzipped).
 # Starlette skips text/event-stream, so streamed tutor answers stay live.
 app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -1454,6 +1458,52 @@ async def get_app_settings() -> AppSettingsResponse:
 async def update_app_settings(payload: AppSettingsUpdate) -> AppSettingsResponse:
     settings_store.update(payload.model_dump(exclude_unset=True))
     return _settings_response()
+
+
+@app.get("/api/settings/cloud-usage", dependencies=[Depends(require_admin)])
+async def cloud_usage() -> dict:
+    """The features that may use the cloud model, which are on, and their calls and tokens (today, last 7 days)."""
+    from .ai.cloud_usage import BALANCED, FEATURES, enabled_features, summary
+
+    on = set(enabled_features(settings_store.get_configured_settings()))
+    usage = summary()
+    return {
+        "balanced": BALANCED,
+        "features": [{"id": f, "label": label, "about": about, "cloud": f in on, "default": default, "usage": usage[f]}
+                     for f, label, about, _, default in FEATURES],
+    }
+
+
+@app.get("/api/usage", dependencies=[Depends(require_admin)])
+async def usage_report(days: int = 30) -> dict:
+    """Model calls, tokens and estimated cost: today, 7 days, this month (projected), and by day, feature and model."""
+    from .ai.cloud_usage import report
+
+    return report(settings_store.get_configured_settings(), days=max(1, min(days, 365)))
+
+
+from pydantic import Field  # noqa: E402
+
+
+class PriceIn(_PydanticBase):
+    model: str = Field(..., min_length=1, max_length=120)
+    input: float = Field(..., ge=0, le=10000)   # US$ per million input tokens
+    output: float = Field(..., ge=0, le=10000)  # US$ per million output tokens
+    provider: str = Field("", max_length=40)
+    source: str = Field("", max_length=200)
+
+
+@app.put("/api/usage/prices", dependencies=[Depends(require_admin)])
+async def set_price(body: PriceIn) -> dict:
+    """Set a model's price (prices change; the defaults carry their source and date)."""
+    from datetime import date as _date
+
+    current = dict(settings_store.read().get("model_prices") or {})
+    current[body.model] = {"input": body.input, "output": body.output, "provider": body.provider,
+                           "source": body.source or "set in the app",
+                           "as_of": _date.today().isoformat()}
+    settings_store.update({"model_prices": current})
+    return {"model": body.model, **current[body.model]}
 
 
 @app.post("/api/settings/test-llm", response_model=ModelCheckResponse, dependencies=[Depends(require_admin)])

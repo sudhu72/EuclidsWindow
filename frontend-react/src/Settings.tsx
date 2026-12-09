@@ -295,6 +295,8 @@ function AdminSettings() {
           </div>
         </section>
 
+        {isCloud && <CloudFeatures provider={(PROVIDERS.find(([id]) => id === s.llm_provider)?.[1] ?? s.llm_provider).replace(/\s*\(.*\)$/, "")} />}
+
         <section className="set-group">
           <h4>Local model</h4>
           <label className="set-row">
@@ -515,6 +517,80 @@ function AdminSettings() {
 
 /** Who this browser's data belongs to when not logged in, and how to point
  *  the MCP server (or another tool) at the same profile. */
+interface CloudUse { calls: number; input_tokens: number; output_tokens: number }
+interface CloudFeature { id: string; label: string; about: string; cloud: boolean; default: boolean; usage: { today: CloudUse; week: CloudUse } }
+
+/**
+ * Which features use the paid cloud model; the rest run on the local models.
+ * Frequent, light features default to local; the ones where quality matters
+ * most (lessons, grading, proofs) default to the cloud. Usage is counted per
+ * feature from what the provider reports, so the cost can be steered.
+ */
+function CloudFeatures({ provider }: { provider: string }) {
+  const [features, setFeatures] = useState<CloudFeature[]>([]);
+  const [on, setOn] = useState<Set<string>>(new Set());
+  const [balanced, setBalanced] = useState<string[]>([]);
+  const [note, setNote] = useState("");
+  const load = () => fetch("/api/settings/cloud-usage").then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d) return;
+    setFeatures(d.features);
+    setBalanced(d.balanced);
+    setOn(new Set(d.features.filter((f: CloudFeature) => f.cloud).map((f: CloudFeature) => f.id)));
+  }).catch(() => {});
+  useEffect(() => { void load(); }, []);
+  const toggle = (id: string, v: boolean) => setOn((s) => { const n = new Set(s); if (v) n.add(id); else n.delete(id); return n; });
+  async function save(ids: string[]) {
+    try {
+      await saveSettings({ cloud_features: ids });
+      setOn(new Set(ids));
+      setNote(`Saved: ${ids.length ? `${provider} for ${ids.length} feature${ids.length === 1 ? "" : "s"}, local models for the rest` : "local models for everything"}.`);
+      void load();
+    } catch (e) {
+      setNote(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+  const k = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+  const total = features.reduce((a, f) => a + f.usage.week.calls, 0);
+  if (!features.length) return null;
+  return (
+    <section className="set-group" aria-labelledby="cloud-h">
+      <h4 id="cloud-h">Use {provider} for</h4>
+      <p className="set-hint cloud-hint">
+        Each feature ticked here uses {provider} (a paid API call each time); the others run on the local models, free.
+        If {provider} fails, a ticked feature falls back to the local model.
+      </p>
+      <div className="cloud-presets" role="group" aria-label="Presets">
+        <button className="btn-ghost" onClick={() => void save(balanced)}>Balanced (recommended)</button>
+        <button className="btn-ghost" onClick={() => void save(features.map((f) => f.id))}>Everything</button>
+        <button className="btn-ghost" onClick={() => void save([])}>Nothing (all local)</button>
+      </div>
+      <table className="cloud-table">
+        <caption className="sr-only">Features, whether each uses {provider}, and its calls and tokens</caption>
+        <thead>
+          <tr><th scope="col">Feature</th><th scope="col">{provider}</th><th scope="col">Calls today</th><th scope="col">Last 7 days</th></tr>
+        </thead>
+        <tbody>
+          {features.map((f) => (
+            <tr key={f.id}>
+              <th scope="row"><strong>{f.label}</strong><span className="set-hint cloud-about">{f.about}</span></th>
+              <td><input type="checkbox" checked={on.has(f.id)} onChange={(e) => toggle(f.id, e.target.checked)} aria-label={`Use ${provider} for ${f.label}`} /></td>
+              <td>{f.usage.today.calls}</td>
+              <td title={`${f.usage.week.input_tokens} tokens in, ${f.usage.week.output_tokens} out`}>
+                {f.usage.week.calls} calls · {k(f.usage.week.input_tokens + f.usage.week.output_tokens)} tokens
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="set-actions">
+        <button className="send" onClick={() => void save([...on])}>Save choices</button>
+        <span className="set-hint" role="status">{note || `${total} ${provider} call${total === 1 ? "" : "s"} in the last 7 days.`}</span>
+        <a href="#usage" className="link">Usage &amp; cost →</a>
+      </div>
+    </section>
+  );
+}
+
 function GuestProfile() {
   const [info, setInfo] = useState<{ guest_id?: string | null; logged_in?: boolean } | null>(null);
   useEffect(() => {

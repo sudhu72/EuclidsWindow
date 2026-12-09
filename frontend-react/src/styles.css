@@ -1848,3 +1848,32 @@ main:focus { outline: none; }
 .tr-auto-toggle { display: flex; gap: 6px; align-items: center; padding: 0 12px 8px; font-size: 13px; }
 .cr-prove { margin: 6px 0; font-size: 14px; }
 .cr-prove.lead { padding: 8px 12px; background: #fefce8; border-left: 3px solid #ca8a04; border-radius: 4px; }
+.cloud-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.cloud-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cloud-table th, .cloud-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+.cloud-table tbody th { font-weight: 400; }
+.cloud-about { display: block; margin: 2px 0 0 !important; font-size: 12px; }
+.cloud-hint { margin-left: 0 !important; }
+
+/* Usage & cost */
+.usage-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.usage-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--paper); }
+.usage-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.usage-card p { margin: 4px 0; }
+.usage-cost { font-size: 26px; font-weight: 700; }
+.usage-warn { padding: 8px 12px; background: #fef2f2; border-left: 3px solid #dc2626; border-radius: 4px; font-size: 14px; }
+.usage h3 { font-size: 15px; margin: 18px 0 6px; }
+.usage-bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; list-style: none; padding: 0; margin: 0; border-bottom: 1px solid var(--line); }
+.usage-bars li { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.usage-bar { width: 100%; background: #1d4ed8; border-radius: 2px 2px 0 0; }
+.usage-axis { display: flex; justify-content: space-between; margin: 4px 0 0 !important; }
+.usage-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.usage-table th, .usage-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); }
+.usage-table tbody th { font-weight: 500; }
+.usage-src { font-size: 12px; color: var(--muted); }
+.usage-price-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 10px 0; }
+.usage-price-form label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.usage-price-form input { padding: 6px 8px; border: 1px solid #d6d3d1; border-radius: 6px; font: inherit; min-width: 120px; }
+.usage-note { margin-left: 0 !important; }
+.usage .set-hint { margin-left: 0; }
+@media (max-width: 760px) { .usage-table { display: block; overflow-x: auto; } }

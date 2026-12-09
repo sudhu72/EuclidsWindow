@@ -11,6 +11,7 @@ from typing import Dict, List, Optional
 from ..config import get_settings
 from ..settings_store import SettingsStore
 from ..logging_config import logger
+from .cloud_usage import record_local
 from .providers import CLOUD_PROVIDERS, cloud_chat, cloud_stream, resolve_cloud_model
 
 
@@ -57,10 +58,16 @@ class LocalLLMEngine:
         return default
 
     def _cloud_route(self):
-        """Resolve the active cloud provider, or None to use local Ollama."""
+        """Resolve the active cloud provider, or None to use local Ollama:
+        also None when the current feature isn't one chosen for the cloud
+        (Settings → Use the cloud model for)."""
+        from .cloud_usage import cloud_allowed
+
         overrides = self._store.get_effective_settings()
         provider = (overrides.get("llm_provider") or "ollama").strip().lower()
         if provider == "ollama" or provider not in CLOUD_PROVIDERS:
+            return None
+        if not cloud_allowed(overrides):
             return None
         api_key = overrides.get(CLOUD_PROVIDERS[provider]["key_setting"])
         if not api_key:
@@ -152,6 +159,7 @@ class LocalLLMEngine:
         try:
             with urllib.request.urlopen(request, timeout=effective_timeout) as response:
                 raw = json.loads(response.read().decode("utf-8"))
+                record_local(body["model"], raw.get("prompt_eval_count", 0), raw.get("eval_count", 0))
                 return str(raw.get("response", "")).strip() or None
         except urllib.error.URLError as exc:
             logger.error(f"Ollama HTTP request failed: {exc}")
@@ -275,6 +283,7 @@ class LocalLLMEngine:
             try:
                 with urllib.request.urlopen(request, timeout=effective_timeout) as response:
                     raw = json.loads(response.read().decode("utf-8"))
+                    record_local(body["model"], raw.get("prompt_eval_count", 0), raw.get("eval_count", 0))
                     content = str(raw.get("message", {}).get("content", "")).strip()
                     return content or None
             except TimeoutError:
@@ -366,6 +375,7 @@ class LocalLLMEngine:
                     if chunk:
                         yield chunk
                     if obj.get("done"):
+                        record_local(model, obj.get("prompt_eval_count", 0), obj.get("eval_count", 0))
                         break
         except Exception as exc:  # noqa: BLE001 - end the stream on any error
             logger.error(f"Ollama chat_stream failed: {exc}")

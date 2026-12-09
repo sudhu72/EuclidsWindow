@@ -35,13 +35,14 @@ const EarlyMaths = lazy(() => import("./EarlyMaths"));
 const Paths = lazy(() => import("./Paths"));
 const About = lazy(() => import("./About"));
 const Syllabi = lazy(() => import("./Syllabi"));
+const Usage = lazy(() => import("./Usage"));
 const CompassRoom = lazy(() => import("./CompassRoom"));
 const Login = lazy(() => import("./Login"));
 
 type Tab =
   | "today" | "learn" | "discover" | "practice" | "write" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
-  | "gallery" | "euclid" | "quest" | "classes" | "early" | "paths" | "syllabi" | "compass" | "about" | "settings" | "eval" | "login";
+  | "gallery" | "euclid" | "quest" | "classes" | "early" | "paths" | "syllabi" | "compass" | "about" | "settings" | "usage" | "eval" | "login";
 
 /** Primary destinations, always visible as labelled tabs (a bottom bar on
  *  phones). Five, so a new learner sees where to start rather than a menu. */
@@ -79,6 +80,8 @@ const EXPLORE: [Tab, string, string][] = [...EXPLORE_GROUPS.flatMap((g) => g.ite
 /** Utility destinations, shown as icon buttons in the right-hand cluster. */
 const UTILITY: [Tab, string, string][] = [
   ["settings", "Settings", "M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM19.4 15a1.5 1.5 0 0 0 .3 1.65l.05.05a1.83 1.83 0 1 1-2.6 2.6l-.05-.06a1.5 1.5 0 0 0-2.56 1.07v.15a1.83 1.83 0 1 1-3.66 0v-.08a1.5 1.5 0 0 0-2.63-1.07l-.06.06a1.83 1.83 0 1 1-2.59-2.6l.05-.05A1.5 1.5 0 0 0 4.58 14H4.1a1.83 1.83 0 0 1 0-3.66h.08A1.5 1.5 0 0 0 5.25 7.7l-.05-.06a1.83 1.83 0 1 1 2.59-2.59l.06.05a1.5 1.5 0 0 0 2.56-1.07V4.1a1.83 1.83 0 0 1 3.66 0v.08a1.5 1.5 0 0 0 2.56 1.07l.05-.05a1.83 1.83 0 1 1 2.6 2.59l-.06.06a1.5 1.5 0 0 0 1.08 2.53h.15a1.83 1.83 0 0 1 0 3.66h-.08a1.5 1.5 0 0 0-1.07.96z"],
+  // Usage & cost (admins only): a receipt
+  ["usage", "Usage & cost", "M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6M9 16h3"],
   ["eval", "Evaluation", "M3.5 20.5h17M7 20.5v-6.5M12 20.5V5.5M17 20.5v-10"],
 ];
 
@@ -277,7 +280,7 @@ export default function App() {
                 {/* On phones the settings icons leave the bottom bar; they live here. */}
                 <div role="group" aria-label="App" className="phone-only">
                   <div className="tab-menu-h" aria-hidden="true">App</div>
-                  {UTILITY.map(([id, label]) => (
+                  {UTILITY.filter(([id]) => id !== "usage" || user?.is_admin).map(([id, label]) => (
                     <button key={id} role="menuitem" className={`tab-menu-item ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>
                       <span className="tab-menu-icon" aria-hidden="true">⚙</span>
                       {label}
@@ -289,7 +292,7 @@ export default function App() {
           </div>
 
           <span className="tab-divider" aria-hidden="true" />
-          {UTILITY.map(([id, label, d]) => (
+          {UTILITY.filter(([id]) => id !== "usage" || user?.is_admin).map(([id, label, d]) => (
             <button
               key={id}
               className={tab === id ? "tab tab-icon on" : "tab tab-icon"}
@@ -406,6 +409,8 @@ export default function App() {
           <Classes onLesson={(t) => askInLearn(t)} onPractice={(t) => void practiseTopic(t)} />
         ) : tab === "settings" ? (
           <Settings />
+        ) : tab === "usage" ? (
+          <Usage />
         ) : tab === "eval" ? (
           <Evaluation />
         ) : tab === "login" ? (

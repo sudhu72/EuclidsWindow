@@ -273,6 +273,8 @@ class LessonBuildResponse(LessonOutlineResponse):
 class AppSettingsResponse(BaseModel):
     llm_provider: str = "ollama"
     cloud_llm_model: Optional[str] = None
+    # Features that use the cloud provider (the rest run locally); None = the balanced default.
+    cloud_features: Optional[List[str]] = None
     # API keys are write-only; the response only reports which are saved.
     cloud_keys_set: Dict[str, bool] = {}
     local_ai_enabled: bool
@@ -298,6 +300,7 @@ class AppSettingsResponse(BaseModel):
 class AppSettingsUpdate(BaseModel):
     llm_provider: Optional[str] = None
     cloud_llm_model: Optional[str] = None
+    cloud_features: Optional[List[str]] = None
     anthropic_api_key: Optional[str] = None
     openai_api_key: Optional[str] = None
     xai_api_key: Optional[str] = None

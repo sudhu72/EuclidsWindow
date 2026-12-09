@@ -84,6 +84,10 @@ class SettingsStore:
             "local_diffusion_timeout_seconds": overrides.get(
                 "local_diffusion_timeout_seconds", base.local_diffusion_timeout_seconds
             ),
+            # Features that may use the cloud provider; None = the balanced default (see ai/cloud_usage.py).
+            "cloud_features": overrides.get("cloud_features"),
+            # US$ per million tokens per model, over the defaults in ai/cloud_usage.py.
+            "model_prices": overrides.get("model_prices"),
         }
         return settings
 

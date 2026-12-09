@@ -4,6 +4,8 @@
 export interface AppSettings {
   llm_provider: string;
   cloud_llm_model: string | null;
+  /** Features that use the cloud provider; null = the balanced default. */
+  cloud_features?: string[] | null;
   cloud_keys_set: Record<string, boolean>;
   local_ai_enabled: boolean;
   local_llm_model: string;

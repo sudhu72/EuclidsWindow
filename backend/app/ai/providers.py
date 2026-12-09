@@ -101,6 +101,15 @@ def cloud_stream(
         logger.error(f"Cloud provider '{provider}' stream failed: {exc}")
 
 
+def _count(provider: str, usage, model: Optional[str] = None) -> None:
+    """Record a cloud call and the tokens the provider reports (input/prompt, output/completion)."""
+    from .cloud_usage import record
+
+    inp = getattr(usage, "input_tokens", None) or getattr(usage, "prompt_tokens", None) or 0
+    out = getattr(usage, "output_tokens", None) or getattr(usage, "completion_tokens", None) or 0
+    record(provider, inp, out, model=model)
+
+
 def _anthropic_request(model: str, messages: List[Dict[str, str]], max_tokens: int, json_mode: bool = False) -> Dict:
     """The Messages API arguments: system prompt split out, token floor applied."""
     system = "\n\n".join(m["content"] for m in messages if m.get("role") == "system") or None
@@ -125,7 +134,9 @@ def _anthropic_stream(model: str, api_key: str, messages: List[Dict[str, str]], 
         for text in stream.text_stream:
             if text:
                 yield text
-        if stream.get_final_message().stop_reason == "refusal":
+        final = stream.get_final_message()
+        _count("anthropic", getattr(final, "usage", None), model)
+        if final.stop_reason == "refusal":
             logger.warning("Anthropic stream was refused by safety classifiers")
 
 
@@ -135,10 +146,15 @@ def _openai_compat_stream(provider: str, model: str, api_key: str, messages: Lis
 
     client = openai.OpenAI(api_key=api_key, base_url=_OPENAI_COMPAT_BASE_URLS[provider],
                            timeout=float(timeout_seconds), max_retries=1)
-    for chunk in client.chat.completions.create(model=model, messages=messages, stream=True, max_completion_tokens=max_tokens):
+    stream = client.chat.completions.create(model=model, messages=messages, stream=True, max_completion_tokens=max_tokens,
+                                            stream_options={"include_usage": True})
+    usage = None
+    for chunk in stream:
+        usage = getattr(chunk, "usage", None) or usage
         delta = chunk.choices[0].delta.content if chunk.choices else None
         if delta:
             yield delta
+    _count(provider, usage, model)
 
 
 def _dispatch_chat(
@@ -185,6 +201,7 @@ def _anthropic_chat(
     # is spent before any text appears: _anthropic_request floors it. `system`
     # is omitted when empty (an explicit null is rejected by the API).
     response = client.messages.create(**_anthropic_request(model, messages, max_tokens, json_mode))
+    _count("anthropic", getattr(response, "usage", None), model)
     if response.stop_reason == "refusal":
         logger.warning("Anthropic request was refused by safety classifiers")
         return None
@@ -240,6 +257,7 @@ def _openai_compat_chat(
             response = client.chat.completions.create(**kwargs)
         else:
             raise
+    _count(provider, getattr(response, "usage", None), model)
     if not response.choices:
         return None
     content = (response.choices[0].message.content or "").strip()
