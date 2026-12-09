@@ -340,6 +340,45 @@ def lesson_prompt(s: Dict[str, Any], unit: Dict[str, Any], topic: Dict[str, Any]
             + "Stay within the syllabus's scope and use its notation.")
 
 
+_PROMPT = re.compile(r"^\s*teach me (.+?) as in (.+?) \(", re.I | re.S)
+
+
+def topic_for_text(text: str) -> Optional[str]:
+    """The syllabus topic a lesson was asked from ("{sid}/{tid}"), recognised
+    from lesson_prompt's wording, or None. Lets evidence from that lesson count
+    for its own topic, not just for the concept many topics share."""
+    m = _PROMPT.match(text or "")
+    if not m:
+        return None
+    norm = lambda x: re.sub(r"\s+", " ", x).strip().lower()
+    title, course = norm(m.group(1)), norm(m.group(2))
+    for s in load_all():
+        if not s.get("published") or norm(s["title"]) != course:
+            continue
+        for u in s["units"]:
+            for t in u["topics"]:
+                if norm(t["title"]) == title:
+                    return f"{s['id']}/{t['id']}"
+    return None
+
+
+def topic_status(s: Dict[str, Any], events: List[Any]) -> Dict[str, str]:
+    """Per in-scope topic id: its own status, from evidence tagged with that
+    topic (see topic_for_text): solid/stale/shaky/weak/studied, or "none"."""
+    from ..services.mastery import mastery
+
+    out: Dict[str, str] = {}
+    for u in in_scope(s):
+        for t in u["topics"]:
+            ref = f"syllabus:{s['id']}/{t['id']}"
+            mine = [e for e in events if (e.source_ref or "").startswith(ref)]
+            got = mastery(mine)
+            # several concepts can carry the same topic's evidence: the topic is as good as its best-evidenced one
+            best = max(got, key=lambda c: (c["checks"], c["mastery"] or 0), default=None)
+            out[t["id"]] = best["status"] if best else "none"
+    return out
+
+
 def as_track(s: Dict[str, Any]) -> Dict[str, Any]:
     """A published syllabus as a learning-path track."""
     from .bridges import branch_of
@@ -352,7 +391,7 @@ def as_track(s: Dict[str, Any]) -> Dict[str, Any]:
         for t in u["topics"]:
             node = g.node(t["concept"]) if t.get("concept") else None
             branch = branch_of(node["name"], node.get("keywords")) if node else "Other"
-            item = {"title": f"{t['number']} {t['title']}".strip(), "concept": t.get("concept") or "",
+            item = {"title": f"{t['number']} {t['title']}".strip(), "concept": t.get("concept") or "", "topic": t["id"],
                     "ask": lesson_prompt(s, u, t), "practice": PRACTICE_BY_BRANCH.get(branch, "mixed")}
             items.append(item)
         stages.append({"title": f"{('Unit ' + u['number'] + ': ') if u['number'] else ''}{u['title']}", "items": items})
@@ -360,11 +399,15 @@ def as_track(s: Dict[str, Any]) -> Dict[str, Any]:
             "blurb": f"Follows {s['title']} unit by unit, from the syllabus document in your library.", "stages": stages}
 
 
-def coverage(s: Dict[str, Any], status: Dict[str, str]) -> List[Dict[str, Any]]:
-    """Per unit: how many in-scope topics a learner has solid, from their concept statuses."""
+def coverage(s: Dict[str, Any], events: List[Any]) -> List[Dict[str, Any]]:
+    """Per unit: how many in-scope topics a learner has solid (and studied),
+    each judged by that topic's own evidence, so one solid concept shared by
+    ten topics counts once, not ten times."""
+    st = topic_status(s, events)
     out = []
     for u in in_scope(s):
-        cs = [t.get("concept") for t in u["topics"]]
-        solid = sum(1 for c in cs if c and status.get(c) in ("solid", "stale"))
-        out.append({"unit": u["title"], "number": u["number"], "solid": solid, "topics": len(cs)})
+        ids = [t["id"] for t in u["topics"]]
+        out.append({"unit": u["title"], "number": u["number"], "topics": len(ids),
+                    "solid": sum(1 for i in ids if st[i] in ("solid", "stale")),
+                    "studied": sum(1 for i in ids if st[i] != "none")})
     return out

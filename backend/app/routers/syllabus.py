@@ -80,9 +80,13 @@ def my_coverage(sid: str, user: Optional[User] = Depends(get_learner), db: Sessi
     s = sy.get(sid)
     if not s or not s.get("published"):
         raise HTTPException(status_code=404, detail="Syllabus not found")
-    status = _status(db, user.id if user else None)
-    return sy.coverage(s, status)
+    return sy.coverage(s, mastery.events_for(db, user.id if user else None))
 
 
-def _status(db: Session, user_id: Optional[str]) -> Dict[str, str]:
-    return {(c["concept_id"] or c["key"]): c["status"] for c in mastery.mastery(mastery.events_for(db, user_id))}
+@router.get("/{sid}/status")
+def my_topic_status(sid: str, user: Optional[User] = Depends(get_learner), db: Session = Depends(get_db)) -> Dict[str, str]:
+    """This learner's status on each in-scope topic, from that topic's own evidence."""
+    s = sy.get(sid)
+    if not s or not s.get("published"):
+        raise HTTPException(status_code=404, detail="Syllabus not found")
+    return sy.topic_status(s, mastery.events_for(db, user.id if user else None))

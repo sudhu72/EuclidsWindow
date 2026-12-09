@@ -68,6 +68,16 @@ def record(db: Session, user_id: Optional[str], text: str, kind: str, score: Opt
     c = resolve(text, concept_id)
     if not c["concept_name"]:
         return None
+    # Evidence from a lesson asked from a syllabus topic also counts for that topic.
+    if not source_ref.startswith("syllabus:"):
+        try:
+            from ..ai.syllabus import topic_for_text
+
+            topic = topic_for_text(text)
+        except Exception:  # noqa: BLE001 - tagging must never block recording
+            topic = None
+        if topic:
+            source_ref = f"syllabus:{topic}|{source_ref}"
     ev = LearningEvent(
         user_id=user_id, concept_key=c["key"], concept_id=c["concept_id"], concept_name=c["concept_name"],
         kind=kind, score=None if score is None else max(0.0, min(1.0, float(score))), source_ref=source_ref[:300],
@@ -76,6 +86,17 @@ def record(db: Session, user_id: Optional[str], text: str, kind: str, score: Opt
     if commit:
         db.commit()
     return ev
+
+
+def constructions(events: Iterable[LearningEvent]) -> Dict[str, int]:
+    """Compass Room problems built, with the fewest moves, from events tagged
+    "room:{problem}:{moves}" (one event per concept the construction teaches)."""
+    best: Dict[str, int] = {}
+    for ev in events:
+        m = re.match(r"room:([\w-]+):(\d+)", ev.source_ref or "")
+        if m:
+            best[m.group(1)] = min(int(m.group(2)), best.get(m.group(1), 10**6))
+    return best
 
 
 def events_for(db: Session, user_id: Optional[str]) -> List[LearningEvent]:

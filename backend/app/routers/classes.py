@@ -185,10 +185,7 @@ def progress(class_id: str, user: User = Depends(require_user), db: Session = De
                 for area in ("want", "have", "plan", "execute")
             }
         times = [e.created_at for e in events] + [g.created_at for g in grids]
-        cover = None
-        if syl:
-            status = {(x["concept_id"] or x["key"]): x["status"] for x in mastery.mastery(events)}
-            cover = sy.coverage(syl, status)
+        cover = sy.coverage(syl, events) if syl else None
         students.append({
             "member_id": m.id,
             "name": m.display_name,
@@ -198,6 +195,7 @@ def progress(class_id: str, user: User = Depends(require_user), db: Session = De
             "last_active": max(times) if times else None,
             "access": json.loads(m.access) if m.access else None,
             "coverage": cover,
+            "constructions": len(mastery.constructions(events)),
         })
     return {"class": {"id": c.id, "name": c.name, "code": c.code, "syllabus_id": c.syllabus_id,
                       "syllabus_title": syl["title"] if syl else None},

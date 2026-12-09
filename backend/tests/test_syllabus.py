@@ -52,7 +52,8 @@ def test_extract_merges_maps_and_scopes(monkeypatch, tmp_path):
     assert track["id"] == f"syllabus:{s['id']}" and len(track["stages"]) == 2
     first = track["stages"][0]["items"][0]
     assert "Represent limits analytically" in first["ask"] and first["practice"] == "calculus"
-    assert sy.coverage(s, {"limit": "solid"})[0] == {"unit": "Limits and Continuity", "number": "1", "solid": 1, "topics": 1}
+    # coverage counts each topic by its own evidence: nothing yet, then a lesson quiz on that topic
+    assert sy.coverage(s, [])[0] == {"unit": "Limits and Continuity", "number": "1", "topics": 1, "solid": 0, "studied": 0}
 
 
 def test_api_publish_path_and_class(monkeypatch, tmp_path):
@@ -103,3 +104,50 @@ def test_objectives_are_the_topics_own():
             "objectives": [f"Topic {k}", generic, f"LIM-1.{chr(65 + k)} Do the specific thing number {k}."]} for k in range(1, 6)]
     topics = sy.merge(raw)[0]["topics"]
     assert all(t["objectives"] == [f"Do the specific thing number {k}."] for k, t in enumerate(topics, 1))
+
+
+class Ev:
+    def __init__(self, ref, score=1.0, key="limit", kind="quiz"):
+        from datetime import datetime
+
+        self.source_ref, self.score, self.concept_key, self.concept_id = ref, score, key, key
+        self.concept_name, self.kind, self.created_at = "Limit", kind, datetime.utcnow()
+
+
+def test_coverage_counts_each_topic_by_its_own_evidence(monkeypatch, tmp_path):
+    """Ten topics sharing the concept "limit" don't all turn solid when one does."""
+    monkeypatch.setattr(sy, "_store_path", lambda: tmp_path / "syllabi.json")
+    topics = [{"unit_number": "1", "unit_title": "Limits", "topic_number": f"1.{k}", "topic_title": f"Limit idea {k}"} for k in range(1, 5)]
+    units = sy.merge(topics)
+    for t in units[0]["topics"]:
+        t["concept"] = "limit"
+    s = {"id": "abc", "title": "Calc", "source": "x", "units": units, "tags": [], "exclude_tags": [], "published": True}
+    sy.save(s)
+    # a lesson asked from topic 1.2 is recognised from its prompt, and tagged with that topic
+    prompt = sy.lesson_prompt(s, units[0], units[0]["topics"][1])
+    assert sy.topic_for_text(prompt) == f"abc/{units[0]['topics'][1]['id']}"
+    assert sy.topic_for_text("Teach me limits") is None
+    ref = f"syllabus:abc/{units[0]['topics'][1]['id']}|lesson-quiz"
+    events = [Ev(ref), Ev(ref), Ev(ref), Ev("lesson-quiz")]  # the untagged one is generic "limit" evidence
+    cov = sy.coverage(s, events)[0]
+    assert cov["solid"] == 1 and cov["topics"] == 4 and cov["studied"] == 1
+    st = sy.topic_status(s, events)
+    assert sorted(st.values()) == ["none", "none", "none", "solid"]
+
+
+def test_recording_tags_a_syllabus_lesson(monkeypatch, tmp_path):
+    from app.services import mastery
+
+    monkeypatch.setattr(sy, "_store_path", lambda: tmp_path / "syllabi.json")
+    units = sy.merge([{"unit_number": "1", "unit_title": "Limits", "topic_number": "1.1", "topic_title": "Defining limits"}])
+    s = {"id": "abc", "title": "Calc", "source": "x", "units": units, "tags": [], "exclude_tags": [], "published": True}
+    sy.save(s)
+
+    class DB:
+        def __init__(self): self.added = []
+        def add(self, ev): self.added.append(ev)
+        def commit(self): pass
+
+    db = DB()
+    mastery.record(db, None, sy.lesson_prompt(s, units[0], units[0]["topics"][0]), "quiz", 1.0, source_ref="lesson-quiz")
+    assert db.added[0].source_ref == f"syllabus:abc/{units[0]['topics'][0]['id']}|lesson-quiz"
