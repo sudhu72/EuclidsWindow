@@ -105,3 +105,12 @@ def test_new_concepts_resolve_and_sit_in_their_branches():
         assert g.resolve(q) == nid, q
         assert nodes[nid]["branch"] == branch, nid
     assert g.resolve("average") == "average" and g.resolve("parallel lines") == "points_lines"
+
+
+@pytest.mark.parametrize("student,reference,expected", [
+    ("8π", "8pi", True), ("π^2/6", "\\frac{\\pi^2}{6}", True), ("π²/6", "pi^2/6", True), ("3e²", "3e^2", True),
+    ("3√6", "3sqrt(6)", True), ("−4", "-4", True), ("2×3", "6", True), ("2⁻¹", "1/2", True),
+    ("\\boxed{\\dfrac{1}{2}}", "1/2", True), ("\\boxed{3}", "4", False), ("7π", "8pi", False),
+])
+def test_answers_as_typed_on_the_keypad_or_written_by_a_model(student, reference, expected):
+    assert check_answer(student, reference) is expected

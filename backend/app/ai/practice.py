@@ -653,6 +653,16 @@ def _latex_to_sympy(s: str) -> str:
         s = re.sub(r"\\sqrt\[([^\]]*)\]\{([^{}]*)\}", r"((\2)**(1/(\1)))", s)
         s = re.sub(r"\\sqrt\{([^{}]*)\}", r"sqrt(\1)", s)
     s = re.sub(r"\\sqrt(\d+)", r"sqrt(\1)", s)
+    # A boxed final answer: \boxed{...} (and \fbox) is just the answer.
+    boxed = extract_boxed(s) if ("\\boxed" in s or "\\fbox" in s) else ""
+    if boxed:
+        s = boxed
+    # Superscript digits as typed or written: x² -> x^(2), e³ -> e^(3).
+    sup = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
+    s = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+", lambda m: "^(" + m.group(0).translate(sup) + ")", s)
+    # Symbols as typed on the keypad or written by a model: π, √, ×, ·, −.
+    s = s.replace("π", "pi").replace("×", "*").replace("·", "*").replace("−", "-")
+    s = re.sub(r"√\s*\(?([\w.]+)\)?", r"sqrt(\1)", s)
     s = s.replace("\\pi", "pi").replace("\\cdot", "*").replace("\\times", "*")
     s = re.sub(r"\\(ln|log|exp|sin|cos|tan|arcsin|arccos|arctan)", r"\1", s)
     s = s.replace("^", "**").replace("{", "(").replace("}", ")")

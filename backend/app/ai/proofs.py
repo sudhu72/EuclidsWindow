@@ -198,7 +198,9 @@ def check(ex: Dict[str, Any], steps: List[Dict[str, str]], level: str = "teen", 
                 [{"role": "system", "content": CHECK_SYSTEM.format(system_desc=SYSTEM_DESC[ex["system"]],
                                                                   level=LEVEL_INSTRUCTIONS.get(level, ""))},
                  {"role": "user", "content": user}],
-                task="polya", timeout_seconds=120, num_predict=1400, num_ctx=6144, temperature=0.2,
+                # Room for models that reason before answering: at 1400 tokens a
+                # reasoning model could spend it all thinking and return nothing.
+                task="polya", timeout_seconds=240, num_predict=5000, num_ctx=12288, temperature=0.2,
             )
         except Exception as exc:  # noqa: BLE001 - structural checks still stand
             logger.warning(f"proof check failed: {exc}")
