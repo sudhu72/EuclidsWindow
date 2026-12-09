@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import threading
 import uuid
 from pathlib import Path
@@ -108,6 +109,57 @@ SUBJECTS: Dict[str, Dict[str, Any]] = {
         "topics": ["complex multiplication and division", "modulus and argument", "polar form", "De Moivre's theorem",
                    "roots of unity", "complex conjugate", "Euler's formula", "solving a quadratic with complex roots",
                    "geometry of complex multiplication"],
+    },
+    # Undergraduate and graduate: written from the advanced texts in the library.
+    "abstract_algebra": {
+        "label": "Abstract Algebra", "level_floor": "college",
+        "books": ["algebra.pdf", "06-symmetry-and-group-theory.md", "abstract-algebra-and-real-analysis.md",
+                  "https://web.archive.org/web/20150528171650/extension.harvard.edu/open-learning-initiative/abstract-algebra"],
+        "topics": ["order of an element in a group", "subgroups and Lagrange's theorem", "cyclic groups", "permutation groups",
+                   "group homomorphism and kernel", "quotient groups", "rings and ideals", "units in a ring", "finite fields"],
+    },
+    "real_analysis": {
+        "label": "Real Analysis", "level_floor": "college",
+        "books": ["TRENCH_REAL_ANALYSIS.PDF", "Modern-real-analysis.pdf", "Real_Analysis.pdf", "intro_analysis.pdf",
+                  "realanal.pdf", "Real_Variables.pdf", "Advanced_Calculus.pdf"],
+        "topics": ["limit of a sequence epsilon", "convergence of a series test", "supremum and infimum", "continuity epsilon delta",
+                   "uniform convergence", "Riemann integrability", "power series radius of convergence", "mean value theorem"],
+    },
+    "measure": {
+        "label": "Measure Theory", "level_floor": "college",
+        "books": ["gsm-126-tao5-measure-book.pdf", "measure.pdf", "measure_notes.pdf"],
+        "topics": ["Lebesgue measure of a set", "outer measure", "measurable functions", "Lebesgue integral of a simple function",
+                   "monotone convergence theorem", "dominated convergence theorem", "Borel sets", "null sets"],
+    },
+    "topology": {
+        "label": "Topology", "level_floor": "college",
+        "books": ["GeneralTopologyWillard.pdf", "TopNotes_Spring10.pdf", "09-topology.md", "http://mathonline.wikidot.com/topology"],
+        "topics": ["open and closed sets", "compactness", "connectedness", "continuous maps between spaces", "product topology",
+                   "metric topology", "Hausdorff spaces", "Euler characteristic"],
+    },
+    "stochastic": {
+        "label": "Stochastic Processes", "level_floor": "college",
+        "books": ["introduction_to_stochastic_processes.pdf", "markovmixing.pdf", "04-markov-chains-and-probability-trees.md"],
+        "topics": ["Markov chain stationary distribution", "transition matrix", "random walk", "Poisson process", "hitting time",
+                   "mixing time", "Brownian motion", "martingale"],
+    },
+    "pde": {
+        "label": "Partial Differential Equations", "level_floor": "college",
+        "books": ["pde_notes.pdf", "http://www.mathphysics.com/pde/"],
+        "topics": ["heat equation separation of variables", "wave equation", "Laplace equation", "Fourier series solution",
+                   "boundary value problem eigenvalues", "method of characteristics"],
+    },
+    "diffgeo": {
+        "label": "Differential Geometry", "level_floor": "college",
+        "books": ["semi_riemannian_geometry.pdf", "multivariable-and-vector-calculus.md"],
+        "topics": ["curvature of a curve", "Gaussian curvature", "metric tensor", "geodesics", "tangent vectors", "Christoffel symbols"],
+    },
+    "functional": {
+        "label": "Functional Analysis", "level_floor": "college",
+        "books": ["https://archive.org/details/TB_Ward___Functional_analysis_lecture_notes", "http://spot.colorado.edu/~baggett/functional.html",
+                  "linear-algebra-advanced-toolkit.md"],
+        "topics": ["norm of a function in Lp", "inner product space", "orthonormal basis", "bounded linear operator norm",
+                   "Banach space completeness", "dual space"],
     },
     "statistics": {
         "label": "Statistics",
@@ -236,13 +288,18 @@ class LibraryProblems:
         try:
             made = engine.chat_json(
                 [{"role": "system", "content": WRITE_SYSTEM.format(
-                    level=LEVEL_WORDS.get(level, LEVEL_WORDS["teen"]),
+                    level=LEVEL_WORDS.get(SUBJECTS[subject].get("level_floor") or level, LEVEL_WORDS["teen"]),
                     extra=EUCLID_EXTRA if SUBJECTS[subject].get("euclid") else "",
                     elements_field=', "elements": ["..."]' if SUBJECTS[subject].get("euclid") else "")},
                  {"role": "user", "content": f"Skill to practise: {passage['topic']}\n\nPASSAGE:\n{passage['text'][:2500]}"}],
                 task="polya", timeout_seconds=120, num_predict=1200, num_ctx=6144, temperature=0.7,
             )
             if not (isinstance(made, dict) and made.get("problem") and made.get("answer")):
+                return None
+            # A proof has no single answer to check (both solves can "agree" on a
+            # meaningless one); proofs belong in the step-by-step proof checker.
+            if re.search(r"\b(show|prove|verify|demonstrate|justify) that\b", str(made["problem"]), re.I):
+                logger.info("library problems: discarded a proof question")
                 return None
             solved = engine.chat_json(
                 [{"role": "system", "content": SOLVE_SYSTEM}, {"role": "user", "content": str(made["problem"])}],

@@ -102,6 +102,16 @@ SOURCES = {
     "lib_complex": "Complex numbers from your library",
     "euclid": "Geometry & number theory, the Euclid way",
     "logic_basics": "Logic basics: truth tables, translation, quantifiers",
+    "undergrad_core": "Undergraduate core: groups, rings, analysis, numerics, statistics",
+    "graduate_core": "Graduate core: measure, topology, Galois, geometry, stochastics",
+    "lib_abstract_algebra": "Abstract algebra from your library",
+    "lib_real_analysis": "Real analysis from your library",
+    "lib_measure": "Measure theory from your library",
+    "lib_topology": "Topology from your library",
+    "lib_stochastic": "Stochastic processes from your library",
+    "lib_pde": "Partial differential equations from your library",
+    "lib_diffgeo": "Differential geometry from your library",
+    "lib_functional": "Functional analysis from your library",
     "proofs": "Proofs, step by step, Euclid's way",
     "logic_proofs": "Logic proofs: propositional, first- and second-order",
     "classic": "Classic examples (offline)",
@@ -199,7 +209,8 @@ _OFFLINE_FOR = {"calculus": "c-", "probability": "p-", "counting_and_probability
                 "lib_calculus": "c-", "lib_probability": "p-", "lib_statistics": "s-", "lib_geometry": "g-",
                 "lib_number_theory": "n-", "logic_puzzles": "lg-", "lib_logic": "lg-", "discrete": "d-",
                 "lib_discrete": "d-", "linear_algebra": "m-", "lib_linear_algebra": "m-", "complex_numbers": "z-",
-                "lib_complex": "z-"}
+                "lib_complex": "z-", "lib_abstract_algebra": "u-", "lib_real_analysis": "u-", "lib_measure": "gr-",
+                "lib_topology": "gr-", "lib_stochastic": "gr-", "lib_pde": "gr-", "lib_diffgeo": "gr-", "lib_functional": "gr-"}
 
 
 # --------------------------------------------------------------------------
@@ -396,6 +407,9 @@ class ProblemFeed:
             pool = problems("euclid" if source == "proofs" else "logic")
             fresh = [p for p in pool if p["id"] not in exclude_set] or pool
             return self._keep(random.choice(fresh))
+        if source in ("undergrad_core", "graduate_core"):
+            prefix = "u-" if source == "undergrad_core" else "gr-"
+            return self._keep(self._random_classic(exclude_set, lambda k: k.startswith(prefix)))
         if source == "logic_basics":
             return self._keep(self._random_classic(exclude_set, lambda k: k.startswith("lg-")))
         if source == "euclid":

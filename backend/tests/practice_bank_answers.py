@@ -131,3 +131,43 @@ R["z-unity"] = sp.simplify(sum(sp.exp(2*sp.pi*I*k/5) for k in range(5)))
 R["z-polar"] = sp.expand(2*(sp.cos(sp.pi/3)+I*sp.sin(sp.pi/3)))
 R["z-conj"] = sp.expand((3+2*I)*(3-2*I))
 R["z-euler"] = sp.exp(I*sp.pi)
+# undergraduate core
+from sympy.combinatorics import SymmetricGroup as _Sym
+_S3 = _Sym(3)
+R["u-s3order"] = _S3.order()
+R["u-s3inv"] = sum(1 for g in _S3.elements if g.order() == 2)
+R["u-z7gen"] = sp.n_order(3, 7)
+R["u-units12"] = sp.totient(12)
+R["u-subgroups12"] = sp.divisor_count(12)
+_n = sp.Symbol("n", integer=True, positive=True)
+R["u-geom"] = sp.summation(sp.Rational(1, 2)**_n, (_n, 1, sp.oo))
+R["u-basel"] = sp.summation(1/_n**2, (_n, 1, sp.oo))
+R["u-limsup"] = sp.limit(1 + 1/_n, _n, sp.oo)
+_z = sp.Symbol("z")
+R["u-residue"] = sp.residue(1/(_z**2 + 1), _z, sp.I)
+R["u-contour"] = 2*sp.pi*sp.I*sp.residue(1/_z, _z, 0)
+R["u-realint"] = sp.integrate(1/(1 + x**2), (x, -sp.oo, sp.oo))
+R["u-newton"] = 1 - (1**2 - 2)/(2*1)
+R["u-trap"] = 0.5*(0**2/2 + 0.5**2 + 1**2/2)
+R["u-mle"] = sp.Rational(7, 10)
+R["u-varunif"] = sp.integrate(x**2, (x, 0, 1)) - sp.integrate(x, (x, 0, 1))**2
+R["u-expmean"] = sp.integrate(x*2*sp.exp(-2*x), (x, 0, sp.oo))
+R["u-ode"] = sp.dsolve(sp.Eq(sp.Function("y")(x).diff(x), 2*sp.Function("y")(x)), sp.Function("y")(x), ics={sp.Function("y")(0): 3}).rhs.subs(x, 1)
+# graduate
+R["gr-cantor"] = sp.limit(sp.Rational(2, 3)**_n, _n, sp.oo)
+R["gr-rationals"] = 0
+R["gr-l2norm"] = sp.sqrt(sp.integrate(x**2, (x, 0, 1)))
+R["gr-galois"] = 6  # splitting field Q(2^(1/3), ω): degree 3·2
+R["gr-degree"] = sp.degree(sp.minimal_polynomial(sp.sqrt(2) + sp.sqrt(3), x), x)
+R["gr-euler"] = 1 - 2 + 1  # torus as one vertex, two edges, one face
+R["gr-homology"] = 2
+R["gr-irreps"] = len(_S3.conjugacy_classes())  # irreducible representations = conjugacy classes
+R["gr-curvature"] = sp.Rational(1, 2**2)
+_P = sp.Matrix([[sp.Rational(9, 10), sp.Rational(1, 10)], [sp.Rational(1, 2), sp.Rational(1, 2)]])
+_pi = (_P.T - sp.eye(2)).nullspace()[0]; _pi = _pi/sum(_pi)
+R["gr-markov"] = _pi[0]
+R["gr-brownian"] = 3
+R["gr-dirichlet"] = 1  # sin(nx) has eigenvalue n^2; the smallest is n = 1
+R["gr-opnorm"] = max(abs(e) for e in sp.Matrix([[2, 0], [0, 3]]).eigenvals())
+R["gr-morphisms"] = 3**2
+R["gr-fourier"] = sp.summation(1/(2*_n - 1)**2, (_n, 1, sp.oo))
