@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import TabMenu from "./TabMenu";
 import { applyTeacherAccess } from "./Classes";
 import { openPractice } from "./euclidLink";
 import AccessDock from "./AccessDock";
@@ -58,25 +59,32 @@ const TABS: [Tab, string][] = [
  *  stays highlighted while it is open. */
 const LEARN_MODES = new Set<Tab>(["learn", "discover"]);
 
-/** Everything else, under Explore, in groups a learner can scan. */
-const EXPLORE_GROUPS: { title: string; items: [Tab, string, string][] }[] = [
+/** Everything else, in three short menus a learner can scan: things to
+ *  make and explore, the learner's own work, and help and reference (a "?"
+ *  by Settings). None is longer than eight items. */
+type Group = { title: string; items: [Tab, string, string][] };
+const EXPLORE_GROUPS: Group[] = [
   { title: "Make and play", items: [["early", "Early maths (K–5)", "🧸"], ["compass", "The Compass Room", "⊙"], ["labs", "Labs", "⚗"], ["quest", "Math Quest", "★"]] },
-  { title: "Your work", items: [["paths", "Learning paths", "🧭"], ["syllabi", "Syllabi", "📋"], ["notebook", "Notebook", "✎"], ["library", "Library", "▤"], ["classes", "Classes", "👥"]] },
-  { title: "About", items: [["about", "Why “Euclid’s Window”", "◇"]] },
   {
-    title: "Maps and reference",
+    title: "Maps",
     items: [
       ["concepts", "Concept Graph", "◌"],
       ["mathmap", "Map of Mathematics", "◈"],
       ["gallery", "Cogito Gallery", "◉"],
       ["euclid", "Euclid's Elements", "△"],
-      ["symbols", "Symbols", "𝑥"],
-      ["resources", "Resources", "☰"],
-      ["prompts", "Prompt Library", "❖"],
     ],
   },
 ];
-const EXPLORE: [Tab, string, string][] = [...EXPLORE_GROUPS.flatMap((g) => g.items), ["discover", "Discover", "?"]];
+const WORK_GROUPS: Group[] = [
+  { title: "Your work", items: [["paths", "Learning paths", "🧭"], ["syllabi", "Syllabi", "📋"], ["notebook", "Notebook", "✎"], ["library", "Library", "▤"], ["classes", "Classes", "👥"]] },
+];
+const HELP_GROUPS: Group[] = [
+  { title: "Reference", items: [["symbols", "Symbols", "𝑥"], ["resources", "Resources", "☰"], ["prompts", "Prompt Library", "❖"]] },
+  { title: "About", items: [["about", "Why “Euclid’s Window”", "◇"]] },
+];
+const ids = (gs: Group[]) => new Set<string>(gs.flatMap((g) => g.items.map(([id]) => id)));
+const EXPLORE_IDS = ids(EXPLORE_GROUPS), WORK_IDS = ids(WORK_GROUPS), HELP_IDS = ids(HELP_GROUPS);
+const EXPLORE: [Tab, string, string][] = [...[...EXPLORE_GROUPS, ...WORK_GROUPS, ...HELP_GROUPS].flatMap((g) => g.items), ["discover", "Discover", "?"]];
 
 /** Utility destinations, shown as icon buttons in the right-hand cluster. */
 const UTILITY: [Tab, string, string][] = [
@@ -114,12 +122,13 @@ export default function App() {
   const [tab, setTabState] = useState<Tab>(tabFromHash);
   // Arrived by an old #chat / #solve link: open the mode that replaced it.
   const [askMode, setAskMode] = useState(() => retiredFromHash() === "chat");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
+  // which top-bar menu is open: Explore, My work, or Help & reference
+  const [openMenu, setOpenMenu] = useState<"explore" | "work" | "help" | null>(null);
+  const closeMenu = useCallback(() => setOpenMenu(null), []);
 
   const setTab = (next: Tab) => {
     setTabState(next);
-    setMenuOpen(false);
+    setOpenMenu(null);
     window.history.replaceState(null, "", next === "today" ? " " : `#${next}`);
     if (next !== "learn") setReturnTo(null);
   };
@@ -193,27 +202,6 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  // Close the menu on an outside click or Escape.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMenuOpen(false);
-        menuRef.current?.querySelector<HTMLElement>("button")?.focus(); // back to "Explore"
-      }
-    };
-    // Keyboard users land on the first item.
-    menuRef.current?.querySelector<HTMLElement>(".tab-menu-item")?.focus();
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
 
   // Each tab names the page, and on a phone the active tab stays in view.
   useEffect(() => {
@@ -222,7 +210,7 @@ export default function App() {
     document.querySelector(".tabs .tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tab]);
 
-  const exploreActive = EXPLORE.some(([id]) => id === tab) && !LEARN_MODES.has(tab);
+  const exploreActive = EXPLORE_IDS.has(tab);
   const { user, loading: authLoading, logout } = useAuth();
 
   return (
@@ -239,62 +227,34 @@ export default function App() {
             </button>
           ))}
 
-          <div className="tab-menu" ref={menuRef}>
-            <button
-              className={`tab ${exploreActive ? "on" : ""}`}
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-haspopup="true"
-              aria-expanded={menuOpen}
-            >
-              Explore
-              <span className={`tab-caret ${menuOpen ? "open" : ""}`} aria-hidden="true" />
-            </button>
-            {menuOpen && (
-              <div
-                className="tab-menu-list"
-                role="menu"
-                aria-label="Explore"
-                onKeyDown={(e) => {
-                  // Arrow keys move through the items; Home/End jump; focus wraps.
-                  const items = [...e.currentTarget.querySelectorAll<HTMLElement>(".tab-menu-item")];
-                  const at = items.indexOf(document.activeElement as HTMLElement);
-                  const go = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key];
-                  if (go === undefined) return;
-                  e.preventDefault();
-                  items[(go + items.length) % items.length]?.focus();
-                }}
-              >
-                {EXPLORE_GROUPS.map((g) => (
-                  <div key={g.title} role="group" aria-label={g.title}>
-                    <div className="tab-menu-h" aria-hidden="true">{g.title}</div>
-                    {g.items.map(([id, label, icon]) => (
-                      <button
-                        key={id}
-                        role="menuitem"
-                        className={`tab-menu-item ${tab === id ? "on" : ""}`}
-                        onClick={() => setTab(id)}
-                      >
-                        <span className="tab-menu-icon" aria-hidden="true">{icon}</span>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-                {/* On phones the settings icons leave the bottom bar; they live here. */}
-                <div role="group" aria-label="App" className="phone-only">
-                  <div className="tab-menu-h" aria-hidden="true">App</div>
-                  {UTILITY.filter(([id]) => id !== "usage" || user?.is_admin).map(([id, label]) => (
-                    <button key={id} role="menuitem" className={`tab-menu-item ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>
-                      <span className="tab-menu-icon" aria-hidden="true">⚙</span>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          <TabMenu
+            label="Explore" button="Explore" current={tab} active={exploreActive}
+            groups={[
+              ...EXPLORE_GROUPS,
+              // On phones the icons by Settings leave the bar; help, reference and the app's pages live here instead.
+              ...HELP_GROUPS.map((g) => ({ ...g, phoneOnly: true })),
+              { title: "App", phoneOnly: true, items: UTILITY.filter(([id]) => id !== "usage" || user?.is_admin).map(([id, label]) => [id, label, "⚙"] as [Tab, string, string]) },
+            ]}
+            open={openMenu === "explore"} onToggle={() => setOpenMenu((m) => (m === "explore" ? null : "explore"))} onClose={closeMenu}
+            onPick={(id) => setTab(id as Tab)}
+          />
+          <TabMenu
+            label="My work" button="My work" current={tab} active={WORK_IDS.has(tab)} groups={WORK_GROUPS}
+            open={openMenu === "work"} onToggle={() => setOpenMenu((m) => (m === "work" ? null : "work"))} onClose={closeMenu}
+            onPick={(id) => setTab(id as Tab)}
+          />
 
           <span className="tab-divider" aria-hidden="true" />
+          <TabMenu
+            label="Help and reference" className="tab-menu-icon-btn phone-hide" current={tab} active={HELP_IDS.has(tab)} groups={HELP_GROUPS}
+            button={
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" /><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.3-2.5 4" /><path d="M12 17.4h.01" />
+              </svg>
+            }
+            open={openMenu === "help"} onToggle={() => setOpenMenu((m) => (m === "help" ? null : "help"))} onClose={closeMenu}
+            onPick={(id) => setTab(id as Tab)}
+          />
           {UTILITY.filter(([id]) => id !== "usage" || user?.is_admin).map(([id, label, d]) => (
             <button
               key={id}

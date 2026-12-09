@@ -737,7 +737,7 @@ body {
 }
 .tab-menu-item:hover { background: rgba(250, 250, 249, 0.08); color: #fafaf9; }
 .tab-menu-item.on { background: rgba(217, 166, 46, 0.16); color: #fafaf9; font-weight: 600; }
-.tab-menu-icon { flex: 0 0 18px; width: 18px; text-align: center; opacity: 0.55; }
+.tab-menu-icon { flex: 0 0 18px; width: 18px; text-align: center; opacity: 0.75; } /* text glyphs like 𝑥 must meet text contrast */
 .tab-menu-item.on .tab-menu-icon { color: #d9a62e; opacity: 1; }
 
 /* Cogito gallery */
@@ -1284,16 +1284,16 @@ body {
   .tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 800; margin: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     background: var(--ink); border-top: 1px solid rgba(250, 250, 249, 0.12); overflow: visible;
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px;
   }
-  .tabs > .tab, .tabs > .tab-menu > .tab { width: 100%; justify-content: center; text-align: center; padding: 10px 4px; font-size: 14px; }
+  .tabs > .tab, .tabs > .tab-menu > .tab { width: 100%; justify-content: center; text-align: center; padding: 10px 2px; font-size: 13px; }
   .tabs .tab.on::after { bottom: 3px; }
-  .tabs > .tab-divider, .tabs > .tab-icon { display: none; }
+  .tabs > .tab-divider, .tabs > .tab-icon, .tabs > .phone-hide { display: none; }
   .tab-menu-list { position: fixed; top: auto; bottom: 64px; left: 8px; right: 8px; min-width: 0; max-height: 70dvh; overflow-y: auto; }
   .access-dock { bottom: 76px; }
 }
 @media (min-width: 761px) { .phone-only { display: none; } }
-.tab-menu-h { padding: 8px 10px 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #8a827c; }
+.tab-menu-h { padding: 8px 10px 2px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #a8a29e; } /* ≥ 4.5:1 on the menu's #232020 */
 .pr-retry { margin: 4px 0 8px; padding: 6px 10px; font-size: 13px; background: #eff6ff; border-left: 3px solid #3b82f6; border-radius: 4px; }
 .lib-web { margin-top: 18px; }
 .lib-web > summary { font-weight: 600; }
