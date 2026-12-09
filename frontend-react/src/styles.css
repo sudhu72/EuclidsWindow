@@ -1877,3 +1877,6 @@ main:focus { outline: none; }
 .usage-note { margin-left: 0 !important; }
 .usage .set-hint { margin-left: 0; }
 @media (max-width: 760px) { .usage-table { display: block; overflow-x: auto; } }
+.login-field-error { margin: -2px 0 8px; font-size: 14px; color: #b91c1c; }
+.login-error { margin: 8px 0; padding: 8px 12px; font-size: 14px; background: #fef2f2; border-left: 3px solid #dc2626; border-radius: 4px; color: #7f1d1d; }
+.login-form input[aria-invalid="true"] { border-color: #dc2626; outline-color: #dc2626; }

@@ -3,6 +3,7 @@ import { applyTeacherAccess } from "./Classes";
 import { openPractice } from "./euclidLink";
 import AccessDock from "./AccessDock";
 import TranslationPanel from "./TranslationPanel";
+import { installKeyScroll } from "./keyScroll";
 import { useLanguage, useLanguages } from "./language";
 import Lesson from "./Lesson";
 import Discover from "./Discover";
@@ -108,6 +109,8 @@ function retiredFromHash(): string | null {
 export default function App() {
   const [lang, setLang] = useLanguage();
   const langs = useLanguages();
+  // Arrow keys, Page Up/Down, Home/End and Space scroll the page, wherever focus is.
+  useEffect(installKeyScroll, []);
   const [tab, setTabState] = useState<Tab>(tabFromHash);
   // Arrived by an old #chat / #solve link: open the mode that replaced it.
   const [askMode, setAskMode] = useState(() => retiredFromHash() === "chat");
