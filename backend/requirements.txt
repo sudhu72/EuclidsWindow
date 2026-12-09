@@ -24,6 +24,7 @@ matplotlib>=3.8
 anthropic>=0.85
 openai>=2.0
 pypdf>=4.0
+cryptography>=42  # pypdf needs it to open AES-encrypted PDFs (e.g. exam-board syllabi)
 python-multipart>=0.0.9
 httpx==0.28.1
 # Offline voice-over for story animations (backend/app/ai/narration.py)
