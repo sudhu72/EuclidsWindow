@@ -2,6 +2,144 @@
  "_note": "Proof exercises, checked step by step. system 'euclid': reasons are Euclid's postulates, common notions, definitions and propositions; a proof of proposition 'target' may cite only what Euclid proved before it (or up to 'after' for exercises). system 'logic': reasons are natural-deduction rules (see app/ai/proofs.py RULES), citing earlier lines. 'reference' is a model proof, never shown before the learner submits.",
  "exercises": [
   {
+   "id": "I.1",
+   "system": "euclid",
+   "title": "Why the construction gives an equilateral triangle",
+   "target": "I.1",
+   "statement": "On the segment $AB$, the circle with centre $A$ through $B$ and the circle with centre $B$ through $A$ meet at $C$. Prove that triangle $ABC$ is equilateral: $CA = AB = BC$.",
+   "givens": [
+    "C lies on the circle with centre A through B",
+    "C lies on the circle with centre B through A"
+   ],
+   "goal": "CA = AB = BC",
+   "figure": [
+    "point A at 0 0",
+    "point B at 4 0",
+    "point C at 2 3.464",
+    "circle A through B",
+    "circle B through A",
+    "triangle A B C"
+   ],
+   "reference": [
+    {
+     "statement": "C and B lie on the circle with centre A, so AC = AB",
+     "reason": "I.Def.15"
+    },
+    {
+     "statement": "C and A lie on the circle with centre B, so BC = BA",
+     "reason": "I.Def.15"
+    },
+    {
+     "statement": "AC = BC, since both equal AB",
+     "reason": "I.CN.1; steps 1, 2"
+    },
+    {
+     "statement": "CA = AB = BC: triangle ABC is equilateral",
+     "reason": "Steps 1, 3"
+    }
+   ],
+   "hint": "Every point of a circle is the same distance from its centre (Definition 15). Then: things equal to the same thing are equal to each other."
+  },
+  {
+   "id": "I.9",
+   "system": "euclid",
+   "title": "Why the construction bisects the angle",
+   "target": "I.9",
+   "statement": "In angle $BAC$, $D$ on $AB$ and $E$ on $AC$ are taken with $AD = AE$, and $F$ is the third corner of an equilateral triangle on $DE$, on the side away from $A$. Prove that $AF$ bisects the angle: $\\angle DAF = \\angle EAF$.",
+   "givens": [
+    "AD = AE",
+    "DF = EF (triangle DEF is equilateral)"
+   ],
+   "goal": "∠DAF = ∠EAF",
+   "figure": [
+    "point A at 0 0",
+    "point B at 6 0",
+    "point C at 3 5.196",
+    "ray A B",
+    "ray A C",
+    "point D at 3 0",
+    "point E at 1.5 2.598",
+    "point F at 4.5 2.598",
+    "segment D E",
+    "segment D F",
+    "segment E F",
+    "segment A F"
+   ],
+   "reference": [
+    {
+     "statement": "AD = AE",
+     "reason": "Given"
+    },
+    {
+     "statement": "DF = EF",
+     "reason": "Given"
+    },
+    {
+     "statement": "AF = AF, a side both triangles share",
+     "reason": "I.CN.4"
+    },
+    {
+     "statement": "Triangles ADF and AEF have their three sides equal, so ∠DAF = ∠EAF",
+     "reason": "I.8; steps 1, 2, 3"
+    }
+   ],
+   "hint": "Compare triangles ADF and AEF. Which of their sides are equal?"
+  },
+  {
+   "id": "I.10",
+   "system": "euclid",
+   "title": "Why the construction finds the midpoint",
+   "target": "I.10",
+   "statement": "The circle with centre $A$ through $B$ and the circle with centre $B$ through $A$ meet at $C$ and $D$, and $CD$ crosses $AB$ at $M$. Prove that $M$ is the midpoint of $AB$: $AM = MB$.",
+   "givens": [
+    "C and D lie on both circles",
+    "M is where CD meets AB"
+   ],
+   "goal": "AM = MB",
+   "figure": [
+    "point A at 0 0",
+    "point B at 4 0",
+    "point C at 2 3.464",
+    "point D at 2 -3.464",
+    "point M at 2 0",
+    "circle A through B",
+    "circle B through A",
+    "segment A B",
+    "segment C D",
+    "segment C A",
+    "segment C B",
+    "segment D A",
+    "segment D B"
+   ],
+   "reference": [
+    {
+     "statement": "CA = AB and CB = BA, so CA = CB",
+     "reason": "I.Def.15, I.CN.1"
+    },
+    {
+     "statement": "DA = AB and DB = BA, so DA = DB",
+     "reason": "I.Def.15, I.CN.1"
+    },
+    {
+     "statement": "CD = CD, a side both triangles share",
+     "reason": "I.CN.4"
+    },
+    {
+     "statement": "Triangles CAD and CBD have their three sides equal, so ∠ACM = ∠BCM",
+     "reason": "I.8; steps 1, 2, 3"
+    },
+    {
+     "statement": "CM = CM, a side both triangles share",
+     "reason": "I.CN.4"
+    },
+    {
+     "statement": "Triangles ACM and BCM have two sides and the included angle equal, so AM = BM",
+     "reason": "I.4; steps 1, 4, 5"
+    }
+   ],
+   "hint": "C and D are each as far from A as from B. Use side-side-side on triangles CAD and CBD to get equal angles at C, then side-angle-side on ACM and BCM."
+  },
+  {
    "id": "I.5",
    "system": "euclid",
    "title": "Base angles of an isosceles triangle",

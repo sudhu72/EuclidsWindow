@@ -43,3 +43,9 @@ import { CONCEPT_ROOMS } from "../src/roomProblems";
 const unknown = Object.values(CONCEPT_ROOMS).flat().filter((id) => !PROBLEMS.some((p) => p.id === id));
 console.log(`concept graph: ${Object.keys(CONCEPT_ROOMS).length} concepts linked${unknown.length ? `, MISSING: ${unknown.join(", ")}` : ""}`);
 if (unknown.length) process.exit(1);
+// every "Now prove it" opens a proof exercise that exists
+import proofData from "../../backend/data/proof_exercises.json";
+const proofIds = new Set((proofData as any).exercises.map((e: any) => e.id));
+const noProof = PROBLEMS.filter((p) => p.prove && !proofIds.has(p.prove)).map((p) => `${p.id} → ${p.prove}`);
+console.log(`proof links: ${PROBLEMS.filter((p) => p.prove).length}${noProof.length ? `, MISSING: ${noProof.join(", ")}` : ""}`);
+if (noProof.length) process.exit(1);

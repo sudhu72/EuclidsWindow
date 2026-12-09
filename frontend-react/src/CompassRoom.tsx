@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { announce } from "./announce";
-import { clearRoomPick, openEuclid, peekRoomFigure, peekRoomPick } from "./euclidLink";
+import { clearRoomPick, openEuclid, openPractice, peekRoomFigure, peekRoomPick } from "./euclidLink";
 import { MicButton, SpeakButton } from "./VoiceControls";
 import { angleAt, check, dist, justify, meet, moves, solve, type Obj, type Solved, type XY } from "./construct";
 import { apply, build, ctx, describe, nextName, TOOL_INFO, UNIT, type Tool } from "./roomCommands";
@@ -528,6 +528,7 @@ function Workspace({ problem, carried = [], earnedTools, best, onSolved, onBack,
         </div>
 
         {verdict && <p className={`cr-verdict ${verdict.ok ? "ok" : "no"}`} role="alert">{verdict.text}</p>}
+        {verdict?.ok && problem?.prove && <ProveLink problem={problem} lead />}
 
         <div className="cr-pick">
           {steps.length > 0 && (
@@ -592,6 +593,7 @@ function Workspace({ problem, carried = [], earnedTools, best, onSolved, onBack,
                 {problem.links?.algebra && <p><strong>Algebra:</strong> {problem.links.algebra}</p>}
                 {problem.links?.calculus && <p><strong>Calculus:</strong> {problem.links.calculus}</p>}
                 {problem.links?.more && <p><strong>Further:</strong> {problem.links.more}</p>}
+                {problem.prove && !verdict?.ok && <ProveLink problem={problem} />}
                 {problem.euclid && <button className="link" onClick={() => openEuclid(problem.euclid!)}>Trace {problem.euclid} back to the postulates →</button>}
               </div>
             )}
@@ -634,6 +636,22 @@ function Figure({ objs, s, pending, crossings, readings }: {
         );
       })}
     </g>
+  );
+}
+
+/**
+ * From construction to proof: a construction shows the figure can be made;
+ * the proof shows why it must be what was promised. Opens the step-by-step
+ * proof checker on the proposition (or on the theorem the construction uses).
+ */
+function ProveLink({ problem, lead }: { problem: RoomProblem; lead?: boolean }) {
+  const own = problem.prove === problem.euclid;
+  const text = own ? "Now prove it, step by step →" : `Now prove what it rests on (${refLabel(problem.prove!)}), step by step →`;
+  return (
+    <p className={lead ? "cr-prove lead" : "cr-prove"}>
+      {lead && <>You have built it; Euclid would now show why it must work. </>}
+      <button className={lead ? "send" : "link"} onClick={() => openPractice("proofs", `proof/${problem.prove}`)}>{text}</button>
+    </p>
   );
 }
 

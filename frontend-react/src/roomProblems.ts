@@ -39,6 +39,12 @@ export interface RoomProblem {
   earns?: Tool;
   /** tools lent for this problem only, earned or not */
   grant?: Tool[];
+  /**
+   * A step-by-step proof exercise (Practice, "proofs") that justifies this
+   * construction: its own proposition when there is one, else the theorem it
+   * rests on.
+   */
+  prove?: string;
   /** other propositions the construction relies on, so practice problems citing them can link here */
   uses?: string[];
   /** the postulate or axiom the problem is about, shown on its card */
@@ -192,7 +198,7 @@ export const PROBLEMS: RoomProblem[] = [
     why: "Postulate 4: \"all right angles are equal to one another\". Euclid defines a right angle locally, as one of two equal angles side by side (Definition 10), so nothing yet says a right angle at C matches a right angle at D. The postulate makes space the same everywhere: it is what lets a single protractor, or the number 90°, mean anything. Hilbert later proved it from his other axioms.",
   },
   {
-    id: "post5", group: "The postulates", euclid: "I.Post.5", axiom: "Postulate 5", title: "Postulate 5: the parallel postulate",
+    id: "post5", prove: "I.32", group: "The postulates", euclid: "I.Post.5", axiom: "Postulate 5", title: "Postulate 5: the parallel postulate",
     task: "The transversal PR crosses two lines. Measure the two inside angles on the right (at P and at R). They add up to less than two right angles, so the postulate says the lines meet on that side. Mark where.",
     givens: ["point P at 20 55", "point S at 80 40", "line P S", "point R at 20 20", "point T at 80 35", "line R T", "segment P R"],
     goal: (c) => {
@@ -303,7 +309,7 @@ export const PROBLEMS: RoomProblem[] = [
 
   // ── Euclid's first constructions ─────────────────────────────────────────
   {
-    id: "i1", group: GROUPS[1], euclid: "I.1", title: "An equilateral triangle",
+    id: "i1", prove: "I.1", group: GROUPS[1], euclid: "I.1", title: "An equilateral triangle",
     task: "On the segment AB, build a triangle with all three sides equal, using only a straightedge and a compass.",
     givens: ["point A at 35 45", "point B at 65 45", "segment A B"],
     tools: ["point", "straightedge", "compass"],
@@ -365,7 +371,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "Subtraction of lengths: AB − CD = EB. With addition (extend instead of cut), lengths already make a little arithmetic." },
   },
   {
-    id: "i9", uses: ["I.8"], group: GROUPS[1], euclid: "I.9", title: "Bisect an angle",
+    id: "i9", prove: "I.9", uses: ["I.8"], group: GROUPS[1], euclid: "I.9", title: "Bisect an angle",
     task: "Draw the line that cuts angle BAC exactly in half.",
     givens: ["point A at 25 55", "point B at 80 55", "point C at 70 15", "ray A B", "ray A C"],
     goal: (c) => {
@@ -385,7 +391,7 @@ export const PROBLEMS: RoomProblem[] = [
     earns: "bisector",
   },
   {
-    id: "i10", group: GROUPS[1], euclid: "I.10", title: "Bisect a segment",
+    id: "i10", prove: "I.10", group: GROUPS[1], euclid: "I.10", title: "Bisect a segment",
     task: "Find the midpoint M of AB, exactly.",
     givens: ["point A at 35 40", "point B at 65 40", "segment A B"],
     goal: (c) => {
@@ -428,7 +434,7 @@ export const PROBLEMS: RoomProblem[] = [
     earns: "perp",
   },
   {
-    id: "i31", uses: ["I.27", "I.29"], group: GROUPS[1], euclid: "I.31", title: "A parallel through a point",
+    id: "i31", prove: "I.27", uses: ["I.27", "I.29"], group: GROUPS[1], euclid: "I.31", title: "A parallel through a point",
     task: "Through C, draw the line parallel to AB.",
     givens: ["point A at 15 50", "point B at 85 50", "line A B", "point C at 40 20"],
     goal: (c) => {
@@ -443,7 +449,7 @@ export const PROBLEMS: RoomProblem[] = [
     earns: "parallel",
   },
   {
-    id: "i46", uses: ["I.11", "I.31"], group: GROUPS[1], euclid: "I.46", title: "A square on a segment",
+    id: "i46", prove: "I.47", uses: ["I.11", "I.31"], group: GROUPS[1], euclid: "I.46", title: "A square on a segment",
     task: "Build the square ABCD on the side AB.",
     givens: ["point A at 35 55", "point B at 65 55", "segment A B"],
     goal: (c) => {
@@ -588,7 +594,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "Area = r × s, where s is half the perimeter. Combined with Heron's formula, that gives r from the three sides alone." },
   },
   {
-    id: "iii17", uses: ["III.31", "III.16"], group: GROUPS[3], euclid: "III.17", title: "A tangent from a point",
+    id: "iii17", prove: "III.31", uses: ["III.31", "III.16"], group: GROUPS[3], euclid: "III.17", title: "A tangent from a point",
     task: "Draw a line through P that just touches the circle, meeting it at exactly one point.",
     givens: ["point O at 40 35", "point A at 60 35", "circle O A", "point P at 85 35"],
     goal: (c) => {
@@ -674,7 +680,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "Swap roles (join A to B, parallel through U) and you divide: OX = b / a. With +, −, × and ÷ by construction, every rational expression in the givens is constructible." },
   },
   {
-    id: "vi13", uses: ["III.31", "VI.8"], group: GROUPS[5], euclid: "VI.13", title: "A square root",
+    id: "vi13", prove: "III.31", uses: ["III.31", "VI.8"], group: GROUPS[5], euclid: "VI.13", title: "A square root",
     task: "B splits AC into AB and BC. Construct the length √(AB × BC), as a segment from B. (If AB is one unit, that is √BC.)",
     givens: ["point A at 15 55", "point C at 85 55", "segment A C", "point B on segment A C 0.2"],
     goal: (c) => {
@@ -688,7 +694,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "With square roots added to +, −, ×, ÷, you can solve any quadratic equation by construction. And that is all a compass and straightedge can do, which is the key to the impossible problems." },
   },
   {
-    id: "sqrt2", group: GROUPS[5], euclid: "I.47", title: "Build √2",
+    id: "sqrt2", prove: "I.47", group: GROUPS[5], euclid: "I.47", title: "Build √2",
     task: "With AB as one unit, draw a segment of length √2.",
     givens: ["point A at 35 50", "point B at 60 50", "segment A B"],
     goal: (c) => {
