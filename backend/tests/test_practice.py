@@ -207,3 +207,12 @@ def test_mixed_draws_from_whatever_is_stocked(monkeypatch):
         "problem": "Solve x + 1 = 2.", "level": "Level 1", "solution": "$\\\\boxed{1}$"})]
     monkeypatch.setattr(feed, "_refill_soon", lambda key: None)
     assert feed.next("mixed", "teen")["id"] == "algebra/test/1"
+
+
+def test_latex_and_unicode_forms_of_an_answer_agree():
+    from app.ai.practice import check_answer
+
+    assert check_answer(r"$(-\infty,1)\cup(1,5)\cup(5,\infty)$", "(-∞,1) ∪ (1,5) ∪ (5,∞)") is True
+    assert check_answer(r"x \leq 3", "x <= 3") is True
+    assert check_answer(r"\left(0, \pi\right)", "(0, π)") is True
+    assert check_answer(r"(-\infty,1)\cup(1,5)", "(-∞,1) ∪ (1,6)") is not True

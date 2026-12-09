@@ -702,8 +702,18 @@ def _to_number(s: str):
         return None
 
 
+# LaTeX symbols and their Unicode forms are the same answer: (-\infty,1)\cup(1,5) = (-∞,1) ∪ (1,5).
+_SYMBOLS = [(r"\\infty(?![a-z])", "∞"), (r"\\cup(?![a-z])", "∪"), (r"\\cap(?![a-z])", "∩"),
+            (r"\\(?:leq?|leqslant)(?![a-z])", "≤"), (r"\\(?:geq?|geqslant)(?![a-z])", "≥"),
+            (r"\\(?:neq?)(?![a-z])", "≠"), (r"\\pi(?![a-z])", "π"), (r"\\in(?![a-z])", "∈"),
+            (r"\\(?:emptyset|varnothing)(?![a-z])", "∅"), (r"\\mathbb\{R\}", "ℝ"), (r"\\to(?![a-z])", "→"),
+            (r"<=", "≤"), (r">=", "≥"), (r"!=", "≠"), (r"\binf(?:inity)?\b", "∞")]
+
+
 def _norm_text(s: str) -> str:
     s = re.sub(r"\\text\{([^}]*)\}", r"\1", s or "")
+    for pat, sym in _SYMBOLS:
+        s = re.sub(pat, sym, s)
     s = re.sub(r"(?<=[a-z]{2})-(?=[a-z]{2})", " ", s.lower())  # "first-order" = "first order"; "x-y" keeps its minus
     s = re.sub(r"[\s$\\{},;:!?]|left|right|dfrac|tfrac", "", s)
     return s.replace("frac", "").strip(".")
