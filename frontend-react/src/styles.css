@@ -1838,3 +1838,6 @@ main:focus { outline: none; }
 .tr-note { margin: 0; padding: 0 12px 10px; font-size: 12px; color: var(--muted); }
 .tr-panel button:focus-visible, .tr-open:focus-visible, .tr-panel select:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 @media (max-width: 760px) { .tr-open, .tr-panel { bottom: 76px; } }
+.syl-ready { font-size: 11px; color: #15803d; border: 1px solid #bbf7d0; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.syl-prepare { margin: 18px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.syl-prepare h4 { margin: 0 0 4px; }

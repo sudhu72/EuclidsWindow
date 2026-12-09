@@ -83,6 +83,39 @@ def my_coverage(sid: str, user: Optional[User] = Depends(get_learner), db: Sessi
     return sy.coverage(s, mastery.events_for(db, user.id if user else None))
 
 
+@router.post("/{sid}/prepare", dependencies=[Depends(require_admin)])
+def prepare_practice(sid: str) -> dict:
+    """Write and check practice problems for every in-scope topic, in the background."""
+    from ..ai.syllabus_practice import start_prepare
+
+    s = sy.get(sid)
+    if not s:
+        raise HTTPException(status_code=404, detail="Syllabus not found")
+    return {"job": start_prepare(sid)}
+
+
+@router.get("/prepare/{jid}")
+def prepare_status(jid: str) -> dict:
+    from ..ai.syllabus_practice import prepare_job
+
+    j = prepare_job(jid)
+    if not j:
+        raise HTTPException(status_code=404, detail="No such job")
+    return j
+
+
+@router.get("/{sid}/practice")
+def practice_counts(sid: str) -> Dict[str, int]:
+    """How many checked problems each topic has ready."""
+    from ..ai.syllabus_practice import get_syllabus_problems
+
+    s = sy.get(sid)
+    if not s:
+        raise HTTPException(status_code=404, detail="Syllabus not found")
+    bank = get_syllabus_problems()
+    return {t["id"]: len(bank.for_topic(sid, t["id"])) for u in sy.in_scope(s) for t in u["topics"]}
+
+
 @router.get("/{sid}/status")
 def my_topic_status(sid: str, user: Optional[User] = Depends(get_learner), db: Session = Depends(get_db)) -> Dict[str, str]:
     """This learner's status on each in-scope topic, from that topic's own evidence."""

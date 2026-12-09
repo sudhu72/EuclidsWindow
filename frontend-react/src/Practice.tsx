@@ -149,7 +149,8 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
         return;
       }
       setLoading(true);
-      setStatus("Fetching a problem…");
+      // A syllabus topic's problem may need writing and checking first, which takes a while.
+      setStatus(p.source === "syllabus" ? "Fetching a problem for your syllabus topic (writing and checking a new one can take a minute)…" : "Fetching a problem…");
       try {
         const pick = takePracticePick();
         const pending = usePrefetched && prefetched.current && !pick

@@ -51,7 +51,7 @@ def test_extract_merges_maps_and_scopes(monkeypatch, tmp_path):
     track = sy.as_track(s)
     assert track["id"] == f"syllabus:{s['id']}" and len(track["stages"]) == 2
     first = track["stages"][0]["items"][0]
-    assert "Represent limits analytically" in first["ask"] and first["practice"] == "calculus"
+    assert "Represent limits analytically" in first["ask"] and first["practice"] == "syllabus" and first["pick"].startswith("syllabus-topic:")
     # coverage counts each topic by its own evidence: nothing yet, then a lesson quiz on that topic
     assert sy.coverage(s, [])[0] == {"unit": "Limits and Continuity", "number": "1", "topics": 1, "solid": 0, "studied": 0}
 

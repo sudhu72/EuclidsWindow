@@ -122,12 +122,20 @@ async def practice_next(source: str = "mixed", level: str = "teen", difficulty: 
                         db: Session = Depends(get_db)) -> ProblemOut:
     if source not in SOURCES:
         raise HTTPException(status_code=422, detail=f"Unknown source '{source}'.")
+    excluded = [e for e in exclude.split(",") if e][:50]
+    # Syllabus practice: one topic's problems ("syllabus-topic:{sid}/{tid}"), or the
+    # topic the learner is on until it is solid, then the next.
+    if source == "syllabus" or pick.startswith("syllabus-topic:"):
+        got = await asyncio.to_thread(_syllabus_problem, pick, excluded, user, db)
+        if got:
+            return ProblemOut(**{k: got[k] for k in ProblemOut.model_fields if got.get(k) is not None})
+        if source == "syllabus":
+            source = "mixed"  # no published syllabus, or nothing could be written
     # A specific problem asked for (e.g. "Prove it yourself" from the Euclid section).
-    if pick:
+    if pick and not pick.startswith("syllabus-topic:"):
         chosen = await asyncio.to_thread(feed.get, pick)
         if chosen:
             return ProblemOut(**{k: chosen[k] for k in ProblemOut.model_fields if chosen.get(k) is not None})
-    excluded = [e for e in exclude.split(",") if e][:50]
     retry = _due_retry(db, user, source, excluded)
     if retry:
         return retry
@@ -139,6 +147,27 @@ async def practice_next(source: str = "mixed", level: str = "teen", difficulty: 
         source = mastery.weakest_subject(concepts) or "mixed"
     problem = await asyncio.to_thread(feed.next, source, level, difficulty, excluded)
     return ProblemOut(**{k: problem[k] for k in ProblemOut.model_fields if problem.get(k) is not None})
+
+
+def _syllabus_problem(pick: str, excluded: List[str], user: Optional[User], db: Session) -> Optional[dict]:
+    from ..ai import syllabus as sy
+    from ..ai.syllabus_practice import get_syllabus_problems, next_topic
+    from ..services import mastery
+
+    bank = get_syllabus_problems()
+    if pick.startswith("syllabus-topic:"):
+        sid, _, tid = pick.split(":", 1)[1].partition("/")
+        return bank.next(sid, tid, set(excluded))
+    published = [s for s in sy.load_all() if s.get("published")]
+    if not published:
+        return None
+    # The syllabus the learner practised last, else the first published one.
+    recent = list(reversed(excluded))
+    sid = next((p.split("/")[1] for p in recent if p.startswith("syl/")), None)
+    s = next((x for x in published if x["id"] == sid), published[0])
+    status = sy.topic_status(s, mastery.events_for(db, user.id if user else None))
+    tid = next_topic(s, status, recent)
+    return bank.next(s["id"], tid, set(excluded)) if tid else None
 
 
 def _due_retry(db: Session, user: Optional[User], source: str, exclude: List[str],
@@ -241,15 +270,19 @@ def _record_mastery(db: Session, user: Optional[User], problem: dict, level: str
     uid = user.id if user else None
     concepts = [(p.get("concept_name") or p["concept"], p.get("concept_id"))
                 for p in _prereq_cache.get(f"{problem['id']}|{level}", [])]
-    if problem.get("subject"):  # a learner's own problem has none
+    if problem.get("syllabus_ref"):  # written for a syllabus topic: that topic's concept
+        concepts.append(("", problem.get("concept") or None) if problem.get("concept") else (problem.get("subject") or "", None))
+    elif problem.get("subject"):  # a learner's own problem has none
         concepts.append((problem["subject"], None))
+    ref = f"practice:{problem['id']}"
+    if problem.get("syllabus_ref"):
+        ref = f"syllabus:{problem['syllabus_ref']}|{ref}"
     seen = set()
     for name, cid in concepts:
         key = mastery.resolve(name, cid)["key"] if name or cid else None
         if key and key not in seen:  # a prerequisite and the subject can be one concept
             seen.add(key)
-            mastery.record(db, uid, name, "practice", score, concept_id=cid,
-                           source_ref=f"practice:{problem['id']}", commit=False)
+            mastery.record(db, uid, name, "practice", score, concept_id=cid, source_ref=ref, commit=False)
 
 
 @router.get("/api/practice/progress", response_model=Progress)

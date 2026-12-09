@@ -109,6 +109,10 @@ function Review({ s: initial, admin, onClose }: { s: Syllabus; admin: boolean; o
     api<{ nodes: Node[] }>("/api/graph").then((g) => setNodes(g.nodes.map((n) => ({ id: n.id, name: n.name })).sort((a, b) => a.name.localeCompare(b.name)))).catch(() => {});
   }, []);
   const name = (id: string | null) => nodes.find((n) => n.id === id)?.name ?? "";
+  // problems written and checked for each topic, ready to practise
+  const [ready, setReady] = useState<Record<string, number>>({});
+  const loadReady = useCallback(() => { api<Record<string, number>>(`/api/syllabi/${initial.id}/practice`).then(setReady).catch(() => {}); }, [initial.id]);
+  useEffect(loadReady, [loadReady]);
   const setTopic = (ui: number, ti: number, patch: Partial<Topic>) =>
     setS((x) => ({ ...x, units: x.units.map((u, i) => (i !== ui ? u : { ...u, topics: u.topics.map((t, j) => (j === ti ? { ...t, ...patch } : t)) })) }));
   const setUnit = (ui: number, patch: Partial<Unit>) => setS((x) => ({ ...x, units: x.units.map((u, i) => (i === ui ? { ...u, ...patch } : u)) }));
@@ -165,6 +169,7 @@ function Review({ s: initial, admin, onClose }: { s: Syllabus; admin: boolean; o
                     <span className="syl-num">{t.number}</span>
                     {admin ? <input className="syl-ttl" value={t.title} onChange={(e) => setTopic(ui, ti, { title: e.target.value })} aria-label={`Topic ${t.number} title`} /> : <span>{t.title}</span>}
                     {t.tags.map((g) => <span key={g} className="syl-tag">{g}</span>)}
+                    {!excluded(t) && <span className="syl-ready" title="Practice problems written for this topic and checked">{ready[t.id] ?? 0} ready</span>}
                     <label className="syl-concept">
                       concept{" "}
                       <input list="syl-concepts" defaultValue={name(t.concept)} key={`${t.id}-${nodes.length}`} disabled={!admin}
@@ -182,9 +187,52 @@ function Review({ s: initial, admin, onClose }: { s: Syllabus; admin: boolean; o
             </ol>
           </section>
         ))}
+        {admin && <PreparePractice id={s.id} onProgress={loadReady} />}
         {admin && <DeleteSyllabus id={s.id} onDeleted={onClose} />}
       </div>
     </div>
+  );
+}
+
+/**
+ * Practice for every topic, written in advance: each problem is written for
+ * the topic's objectives and kept only if an independent solve agrees, so a
+ * learner never waits. Runs in the background; about a minute per problem.
+ */
+function PreparePractice({ id, onProgress }: { id: string; onProgress: () => void }) {
+  const [job, setJob] = useState<{ status: string; done: number; total: number; written: number; topic: string; error?: string } | null>(null);
+  async function start() {
+    try {
+      const { job: jid } = await api<{ job: string }>(`/api/syllabi/${id}/prepare`, { method: "POST" });
+      announce("Writing practice for each topic. This runs in the background.");
+      const tick = async () => {
+        const j = await api<NonNullable<typeof job>>(`/api/syllabi/prepare/${jid}`);
+        setJob(j);
+        onProgress();
+        if (j.status === "running") window.setTimeout(() => void tick(), 5000);
+        else announce(j.status === "done" ? `Practice ready: ${j.written} new problems.` : `Stopped: ${j.error}`);
+      };
+      void tick();
+    } catch (e) {
+      setJob({ status: "error", done: 0, total: 0, written: 0, topic: "", error: (e as Error).message });
+    }
+  }
+  return (
+    <section className="syl-prepare" aria-labelledby="syl-prep-h">
+      <h4 id="syl-prep-h">Practice for this syllabus</h4>
+      <p className="set-hint">
+        Learners practising a topic get problems written for its learning objectives, each checked by solving it a
+        second time. Written on demand they take about a minute; prepare them now and learners never wait.
+      </p>
+      <button className="btn" onClick={() => void start()} disabled={job?.status === "running"}>Prepare practice (2 per topic)</button>
+      {job && (
+        <p className="set-hint" role="status">
+          {job.status === "running" ? `Writing… topic ${job.done + 1} of ${job.total}${job.topic ? `: ${job.topic}` : ""} (${job.written} written)`
+            : job.status === "done" ? `Done: ${job.written} new problems.` : `Stopped: ${job.error}`}
+          {job.status === "running" && job.total > 0 && <progress value={job.done} max={job.total} />}
+        </p>
+      )}
+    </section>
   );
 }
 

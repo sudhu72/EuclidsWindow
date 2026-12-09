@@ -88,6 +88,7 @@ MATH_SUBJECTS = {
 SOURCES = {
     "mixed": "Mixed (matches your level)",
     "focus": "Your weak spots",
+    "syllabus": "Your syllabus (topic by topic)",
     "word": "Word problems (GSM8K)",
     **{k: f"{v} (MATH)" for k, v in MATH_SUBJECTS.items()},
     **{k: f"{v} (NuminaMath)" for k, (v, _) in NUMINA_SUBJECTS.items()},
@@ -581,6 +582,10 @@ class ProblemFeed:
             from .library_problems import get_library_problems
 
             problem = get_library_problems().get(problem_id)
+        elif parts[0] == "syl":
+            from .syllabus_practice import get_syllabus_problems
+
+            problem = get_syllabus_problems().get(problem_id)
         if problem:
             self._cache[problem_id] = problem
         return problem

@@ -314,14 +314,6 @@ def job(jid: str) -> Optional[Dict[str, Any]]:
 
 
 # ── using a published syllabus ─────────────────────────────────────────────
-PRACTICE_BY_BRANCH = {
-    "Calculus": "calculus", "Probability & Statistics": "statistics", "Algebra": "algebra", "Geometry": "numina_geometry",
-    "Linear Algebra": "linear_algebra", "Number Theory": "number_theory", "Discrete Math": "discrete",
-    "Trigonometry": "precalculus", "Arithmetic": "prealgebra", "Analysis": "lib_real_analysis",
-    "Algebra & Topology": "graduate_core",
-}
-
-
 def in_scope(s: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Units with the topics that are included and not excluded by tag."""
     ex = set(s.get("exclude_tags") or [])
@@ -381,18 +373,13 @@ def topic_status(s: Dict[str, Any], events: List[Any]) -> Dict[str, str]:
 
 def as_track(s: Dict[str, Any]) -> Dict[str, Any]:
     """A published syllabus as a learning-path track."""
-    from .bridges import branch_of
-    from .concept_graph import get_concept_graph
-
-    g = get_concept_graph()
     stages = []
     for u in in_scope(s):
         items = []
         for t in u["topics"]:
-            node = g.node(t["concept"]) if t.get("concept") else None
-            branch = branch_of(node["name"], node.get("keywords")) if node else "Other"
+            # Practise opens problems written for this topic (ai/syllabus_practice.py).
             item = {"title": f"{t['number']} {t['title']}".strip(), "concept": t.get("concept") or "", "topic": t["id"],
-                    "ask": lesson_prompt(s, u, t), "practice": PRACTICE_BY_BRANCH.get(branch, "mixed")}
+                    "ask": lesson_prompt(s, u, t), "practice": "syllabus", "pick": f"syllabus-topic:{s['id']}/{t['id']}"}
             items.append(item)
         stages.append({"title": f"{('Unit ' + u['number'] + ': ') if u['number'] else ''}{u['title']}", "items": items})
     return {"id": f"syllabus:{s['id']}", "title": s["title"], "level": "teen",
