@@ -1,15 +1,20 @@
 """Learning paths and early-years answers."""
+import json
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from app.ai.concept_graph import get_concept_graph
 from app.ai.practice import SOURCES
 from app.main import app
 
+PROOFS = json.loads((Path(__file__).resolve().parents[1] / "data" / "proof_exercises.json").read_text())["exercises"]
+
 
 def test_every_path_item_points_at_a_real_concept_and_source():
     with TestClient(app) as c:
         data = c.get("/api/paths").json()
-    assert [t["id"] for t in data["tracks"]] == ["early", "undergrad", "graduate"]
+    assert [t["id"] for t in data["tracks"]] == ["early", "geometry", "undergrad", "graduate"]
     graph = get_concept_graph()
     early_ids = {"count", "compare", "tenframe", "place", "skip", "clock", "coins", "shapes", "ruler", "fraction", "equivalent",
                  "array", "factors", "area", "round", "decimal", "volume"}
@@ -18,10 +23,16 @@ def test_every_path_item_points_at_a_real_concept_and_source():
             for it in st["items"]:
                 assert graph.node(it["concept"]), it["concept"]
                 assert it["concept_name"]
-                assert it.get("practice") in SOURCES or it.get("early") in early_ids or t["id"] == "graduate", it
+                # every stop has something to do: practice, an early-years game, or a Compass Room construction
+                # (the frontend's npm run test:room checks each room id is a real construction)
+                assert it.get("practice") in SOURCES or it.get("early") in early_ids or it.get("room") or t["id"] == "graduate", it
                 if "pick" in it:
-                    from app.ai.practice import CLASSICS
-                    assert it["pick"].split("/", 1)[1] in CLASSICS, it["pick"]
+                    kind, ref = it["pick"].split("/", 1)
+                    if kind == "proof":
+                        assert ref in {x["id"] for x in PROOFS}, it["pick"]
+                    else:
+                        from app.ai.practice import CLASSICS
+                        assert ref in CLASSICS, it["pick"]
                 if "early" in it:
                     assert it["early"] in early_ids
 

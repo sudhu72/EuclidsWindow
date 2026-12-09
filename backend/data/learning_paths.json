@@ -1,390 +1,586 @@
 {
- "_note": "Learning paths: a sequence through each stage. concept = concept-graph node id (progress shows from the learner's map); practice = a Practice source; early = an Early maths activity id; ask = the lesson prompt (default: 'Teach me <title>'). pick = a first problem on exactly this topic (a Practice problem id).",
- "tracks": [
-  {
-   "id": "early",
-   "title": "Early years (K–5)",
-   "level": "kids",
-   "blurb": "Hands-on numbers, shapes, time, money, fractions and decimals: games with pictures and big buttons.",
-   "stages": [
+  "_note": "Learning paths: a sequence through each stage. concept = concept-graph node id (progress shows from the learner's map); practice = a Practice source; early = an Early maths activity id; ask = the lesson prompt (default: 'Teach me <title>'). pick = a first problem on exactly this topic (a Practice problem id).",
+  "tracks": [
     {
-     "title": "Numbers to 100 (K–1)",
-     "items": [
-      {
-       "title": "Counting",
-       "concept": "natural_numbers",
-       "early": "count"
-      },
-      {
-       "title": "Comparing numbers",
-       "concept": "comparing_numbers",
-       "early": "compare"
-      },
-      {
-       "title": "Adding within 20",
-       "concept": "addition",
-       "early": "tenframe"
-      },
-      {
-       "title": "Tens and ones",
-       "concept": "place_value",
-       "early": "place"
-      }
-     ]
+      "id": "early",
+      "title": "Early years (K–5)",
+      "level": "kids",
+      "blurb": "Hands-on numbers, shapes, time, money, fractions and decimals: games with pictures and big buttons.",
+      "stages": [
+        {
+          "title": "Numbers to 100 (K–1)",
+          "items": [
+            {
+              "title": "Counting",
+              "concept": "natural_numbers",
+              "early": "count"
+            },
+            {
+              "title": "Comparing numbers",
+              "concept": "comparing_numbers",
+              "early": "compare"
+            },
+            {
+              "title": "Adding within 20",
+              "concept": "addition",
+              "early": "tenframe"
+            },
+            {
+              "title": "Tens and ones",
+              "concept": "place_value",
+              "early": "place"
+            }
+          ]
+        },
+        {
+          "title": "Measuring the world (1–2)",
+          "items": [
+            {
+              "title": "Skip counting",
+              "concept": "skip_counting",
+              "early": "skip"
+            },
+            {
+              "title": "Telling the time",
+              "concept": "telling_time",
+              "early": "clock"
+            },
+            {
+              "title": "Coins and money",
+              "concept": "money_counting",
+              "early": "coins"
+            },
+            {
+              "title": "Shapes",
+              "concept": "shapes_2d_3d",
+              "early": "shapes"
+            },
+            {
+              "title": "Measuring length",
+              "concept": "measuring_length",
+              "early": "ruler"
+            }
+          ]
+        },
+        {
+          "title": "Multiplying and dividing (3–4)",
+          "items": [
+            {
+              "title": "Multiplying with arrays",
+              "concept": "multiplication",
+              "early": "array"
+            },
+            {
+              "title": "Factors",
+              "concept": "factors_multiples",
+              "early": "factors"
+            },
+            {
+              "title": "Area and perimeter",
+              "concept": "area_perimeter",
+              "early": "area"
+            },
+            {
+              "title": "Rounding",
+              "concept": "rounding_estimation",
+              "early": "round"
+            }
+          ]
+        },
+        {
+          "title": "Fractions, decimals and volume (3–5)",
+          "items": [
+            {
+              "title": "What fraction?",
+              "concept": "fractions",
+              "early": "fraction"
+            },
+            {
+              "title": "Equal fractions",
+              "concept": "equivalent_fractions",
+              "early": "equivalent"
+            },
+            {
+              "title": "Decimals",
+              "concept": "decimals",
+              "early": "decimal"
+            },
+            {
+              "title": "Volume",
+              "concept": "volume_capacity",
+              "early": "volume"
+            }
+          ]
+        }
+      ]
     },
     {
-     "title": "Measuring the world (1–2)",
-     "items": [
-      {
-       "title": "Skip counting",
-       "concept": "skip_counting",
-       "early": "skip"
-      },
-      {
-       "title": "Telling the time",
-       "concept": "telling_time",
-       "early": "clock"
-      },
-      {
-       "title": "Coins and money",
-       "concept": "money_counting",
-       "early": "coins"
-      },
-      {
-       "title": "Shapes",
-       "concept": "shapes_2d_3d",
-       "early": "shapes"
-      },
-      {
-       "title": "Measuring length",
-       "concept": "measuring_length",
-       "early": "ruler"
-      }
-     ]
+      "id": "geometry",
+      "title": "Geometry, from the postulates",
+      "level": "teen",
+      "blurb": "Euclid's way: start from five postulates, build every figure with a straightedge and compass, and prove why it must be right. Each stop has a construction to make in the Compass Room, a lesson, and practice.",
+      "stages": [
+        {
+          "title": "The postulates",
+          "items": [
+            {
+              "title": "Postulate 1: join two points",
+              "concept": "axioms",
+              "room": "post1"
+            },
+            {
+              "title": "Postulate 2: extend a line",
+              "concept": "axioms",
+              "room": "post2"
+            },
+            {
+              "title": "Postulate 3: draw a circle",
+              "concept": "circles",
+              "room": "post3"
+            },
+            {
+              "title": "Postulate 4: all right angles are equal",
+              "concept": "angles",
+              "room": "post4"
+            },
+            {
+              "title": "Postulate 5: the parallel postulate",
+              "concept": "parallel_postulate",
+              "room": "post5"
+            },
+            {
+              "title": "The common notions",
+              "concept": "proof_and_axiomatic_method",
+              "room": "cn2",
+              "ask": "Teach me Euclid's five common notions: what each says, and where the Elements uses it."
+            },
+            {
+              "title": "What Euclid missed: Pasch, continuity, SAS",
+              "concept": "axioms",
+              "room": "pasch",
+              "ask": "Teach me the gaps in Euclid's axioms that Pasch, Dedekind and Hilbert filled, with an example of each."
+            }
+          ]
+        },
+        {
+          "title": "First constructions",
+          "items": [
+            {
+              "title": "An equilateral triangle (I.1)",
+              "concept": "compass_straightedge",
+              "room": "i1",
+              "practice": "euclid"
+            },
+            {
+              "title": "Carrying a length (I.2)",
+              "concept": "compass_straightedge",
+              "room": "i2"
+            },
+            {
+              "title": "Bisecting angles and segments (I.9, I.10)",
+              "concept": "angles",
+              "room": "i9",
+              "practice": "euclid"
+            },
+            {
+              "title": "Perpendiculars (I.11, I.12)",
+              "concept": "angles",
+              "room": "i11"
+            },
+            {
+              "title": "Parallels (I.31)",
+              "concept": "parallel_postulate",
+              "room": "i31"
+            }
+          ]
+        },
+        {
+          "title": "Triangles",
+          "items": [
+            {
+              "title": "Congruent triangles: side-side-side",
+              "concept": "congruent_triangles",
+              "room": "sss",
+              "practice": "euclid"
+            },
+            {
+              "title": "Why side-side-angle fails",
+              "concept": "congruent_triangles",
+              "room": "ssa"
+            },
+            {
+              "title": "The angles of a triangle (I.32)",
+              "concept": "triangle_angle_sum",
+              "practice": "proofs",
+              "pick": "proof/I.32"
+            },
+            {
+              "title": "Similar triangles (VI.2)",
+              "concept": "similar_triangles",
+              "room": "vi2",
+              "practice": "euclid"
+            },
+            {
+              "title": "Squares and Pythagoras (I.46, I.47)",
+              "concept": "pythagorean_theorem",
+              "room": "i46",
+              "practice": "euclid"
+            }
+          ]
+        },
+        {
+          "title": "Circles and polygons",
+          "items": [
+            {
+              "title": "The centre of a circle (III.1)",
+              "concept": "circles",
+              "room": "iii1"
+            },
+            {
+              "title": "The circle through three points (IV.5)",
+              "concept": "circle_theorems",
+              "room": "iv5",
+              "practice": "euclid"
+            },
+            {
+              "title": "Tangents (III.17)",
+              "concept": "circle_theorems",
+              "room": "iii17"
+            },
+            {
+              "title": "Hexagons and squares (IV.15, IV.6)",
+              "concept": "polygons",
+              "room": "iv15"
+            },
+            {
+              "title": "The regular pentagon (IV.11)",
+              "concept": "polygons",
+              "room": "iv11"
+            }
+          ]
+        },
+        {
+          "title": "Algebra and calculus by construction",
+          "items": [
+            {
+              "title": "Multiplying lengths (VI.12)",
+              "concept": "similar_triangles",
+              "room": "mult"
+            },
+            {
+              "title": "√2 and square roots",
+              "concept": "sqrt2_story",
+              "room": "sqrt2"
+            },
+            {
+              "title": "The golden section (II.11)",
+              "concept": "geometry",
+              "room": "ii11",
+              "ask": "Teach me the golden section: Euclid's construction (II.11), the equation x² + x − 1 = 0, and its link to the pentagon and Fibonacci."
+            },
+            {
+              "title": "Archimedes and π",
+              "concept": "pi",
+              "room": "archimedes",
+              "ask": "Teach me how Archimedes bounded π with 96-sided polygons, and how that idea became the integral."
+            }
+          ]
+        },
+        {
+          "title": "The limits of the tools",
+          "items": [
+            {
+              "title": "A compass alone (Mohr–Mascheroni)",
+              "concept": "compass_straightedge",
+              "room": "mohr"
+            },
+            {
+              "title": "The impossible problems",
+              "concept": "compass_straightedge",
+              "room": "trisect",
+              "ask": "Teach me why trisecting an angle, doubling the cube and squaring the circle are impossible with straightedge and compass."
+            },
+            {
+              "title": "Beyond Euclid: non-Euclidean geometry",
+              "concept": "non_euclidean_geometry",
+              "room": "post5",
+              "ask": "Teach me non-Euclidean geometry: what happens when the parallel postulate is dropped, hyperbolic and spherical geometry, and why a triangle's angles no longer add to 180°."
+            }
+          ]
+        }
+      ]
     },
     {
-     "title": "Multiplying and dividing (3–4)",
-     "items": [
-      {
-       "title": "Multiplying with arrays",
-       "concept": "multiplication",
-       "early": "array"
-      },
-      {
-       "title": "Factors",
-       "concept": "factors_multiples",
-       "early": "factors"
-      },
-      {
-       "title": "Area and perimeter",
-       "concept": "area_perimeter",
-       "early": "area"
-      },
-      {
-       "title": "Rounding",
-       "concept": "rounding_estimation",
-       "early": "round"
-      }
-     ]
+      "id": "undergrad",
+      "title": "Undergraduate core",
+      "level": "college",
+      "blurb": "From calculus and linear algebra to proof, structure and analysis: the first two years of a mathematics degree.",
+      "stages": [
+        {
+          "title": "Calculus and linear algebra",
+          "items": [
+            {
+              "title": "Multivariable calculus",
+              "concept": "multivariable_vector_calculus",
+              "practice": "calculus"
+            },
+            {
+              "title": "Linear transformations",
+              "concept": "linear_transformations",
+              "practice": "linear_algebra"
+            },
+            {
+              "title": "Eigenvalues and eigenvectors",
+              "concept": "eigenvalues",
+              "practice": "linear_algebra"
+            },
+            {
+              "title": "Ordinary differential equations",
+              "concept": "ordinary_differential_equations",
+              "practice": "undergrad_core",
+              "pick": "classic/u-ode"
+            },
+            {
+              "title": "Complex numbers",
+              "concept": "complex_numbers",
+              "practice": "complex_numbers"
+            }
+          ]
+        },
+        {
+          "title": "Proof and structure",
+          "items": [
+            {
+              "title": "First-order logic and natural deduction",
+              "concept": "first_order_logic",
+              "practice": "logic_proofs"
+            },
+            {
+              "title": "Mathematical induction",
+              "concept": "mathematical_induction",
+              "practice": "discrete"
+            },
+            {
+              "title": "Set theory",
+              "concept": "set_theory",
+              "practice": "lib_discrete"
+            },
+            {
+              "title": "Group theory",
+              "concept": "group_theory",
+              "practice": "lib_abstract_algebra",
+              "pick": "classic/u-s3inv"
+            },
+            {
+              "title": "Rings and fields",
+              "concept": "rings_fields",
+              "practice": "undergrad_core",
+              "pick": "classic/u-units12"
+            }
+          ]
+        },
+        {
+          "title": "Analysis",
+          "items": [
+            {
+              "title": "Real analysis",
+              "concept": "real_analysis",
+              "practice": "lib_real_analysis",
+              "pick": "classic/u-limsup"
+            },
+            {
+              "title": "Metric spaces",
+              "concept": "metric_spaces",
+              "practice": "lib_real_analysis",
+              "pick": "classic/u-geom"
+            },
+            {
+              "title": "Complex analysis",
+              "concept": "complex_analysis",
+              "practice": "undergrad_core",
+              "pick": "classic/u-residue"
+            },
+            {
+              "title": "Numerical methods",
+              "concept": "numerical_methods",
+              "practice": "undergrad_core",
+              "pick": "classic/u-newton"
+            }
+          ]
+        },
+        {
+          "title": "Probability and statistics",
+          "items": [
+            {
+              "title": "Probability",
+              "concept": "probability",
+              "practice": "probability"
+            },
+            {
+              "title": "Mathematical statistics",
+              "concept": "mathematical_statistics",
+              "practice": "undergrad_core",
+              "pick": "classic/u-mle"
+            },
+            {
+              "title": "Hypothesis testing",
+              "concept": "hypothesis_testing",
+              "practice": "statistics"
+            },
+            {
+              "title": "Discrete maths and graphs",
+              "concept": "graph_theory",
+              "practice": "discrete"
+            }
+          ]
+        }
+      ]
     },
     {
-     "title": "Fractions, decimals and volume (3–5)",
-     "items": [
-      {
-       "title": "What fraction?",
-       "concept": "fractions",
-       "early": "fraction"
-      },
-      {
-       "title": "Equal fractions",
-       "concept": "equivalent_fractions",
-       "early": "equivalent"
-      },
-      {
-       "title": "Decimals",
-       "concept": "decimals",
-       "early": "decimal"
-      },
-      {
-       "title": "Volume",
-       "concept": "volume_capacity",
-       "early": "volume"
-      }
-     ]
+      "id": "graduate",
+      "title": "Graduate track",
+      "level": "college",
+      "blurb": "The core of a master's or first-year PhD programme: measure, functional analysis, algebra, topology and geometry, stochastic processes, logic.",
+      "stages": [
+        {
+          "title": "Measure and integration",
+          "items": [
+            {
+              "title": "Measure theory",
+              "concept": "measure_theory",
+              "practice": "lib_measure",
+              "pick": "classic/gr-cantor"
+            },
+            {
+              "title": "Lebesgue integration",
+              "concept": "lebesgue_integration",
+              "practice": "graduate_core",
+              "pick": "classic/gr-rationals"
+            },
+            {
+              "title": "Measure-theoretic probability",
+              "concept": "measure_theoretic_probability",
+              "practice": "lib_stochastic",
+              "pick": "classic/gr-brownian"
+            }
+          ]
+        },
+        {
+          "title": "Functional analysis and PDE",
+          "items": [
+            {
+              "title": "Functional analysis",
+              "concept": "functional_analysis",
+              "practice": "lib_functional",
+              "pick": "classic/gr-l2norm"
+            },
+            {
+              "title": "Hilbert spaces",
+              "concept": "hilbert_spaces",
+              "practice": "graduate_core",
+              "pick": "classic/gr-opnorm"
+            },
+            {
+              "title": "Fourier analysis",
+              "concept": "fourier_analysis",
+              "practice": "graduate_core",
+              "pick": "classic/gr-fourier"
+            },
+            {
+              "title": "Partial differential equations",
+              "concept": "partial_differential_equations",
+              "practice": "lib_pde",
+              "pick": "classic/gr-dirichlet"
+            }
+          ]
+        },
+        {
+          "title": "Algebra",
+          "items": [
+            {
+              "title": "Galois theory",
+              "concept": "galois_theory",
+              "practice": "graduate_core",
+              "pick": "classic/gr-galois"
+            },
+            {
+              "title": "Representation theory",
+              "concept": "representation_theory",
+              "practice": "graduate_core",
+              "pick": "classic/gr-irreps"
+            },
+            {
+              "title": "Commutative algebra",
+              "concept": "commutative_algebra"
+            },
+            {
+              "title": "Algebraic geometry",
+              "concept": "algebraic_geometry"
+            },
+            {
+              "title": "Category theory",
+              "concept": "category_theory",
+              "practice": "graduate_core",
+              "pick": "classic/gr-morphisms"
+            }
+          ]
+        },
+        {
+          "title": "Topology and geometry",
+          "items": [
+            {
+              "title": "Topology",
+              "concept": "topology",
+              "practice": "lib_topology",
+              "pick": "classic/gr-euler"
+            },
+            {
+              "title": "Algebraic topology",
+              "concept": "algebraic_topology",
+              "practice": "graduate_core",
+              "pick": "classic/gr-euler"
+            },
+            {
+              "title": "Homology",
+              "concept": "homology",
+              "practice": "graduate_core",
+              "pick": "classic/gr-homology"
+            },
+            {
+              "title": "Manifolds",
+              "concept": "manifolds",
+              "practice": "lib_diffgeo",
+              "pick": "classic/gr-curvature"
+            },
+            {
+              "title": "Differential geometry",
+              "concept": "differential_geometry",
+              "practice": "lib_diffgeo",
+              "pick": "classic/gr-curvature"
+            }
+          ]
+        },
+        {
+          "title": "Probability and logic",
+          "items": [
+            {
+              "title": "Stochastic processes",
+              "concept": "stochastic_processes",
+              "practice": "lib_stochastic",
+              "pick": "classic/gr-markov"
+            },
+            {
+              "title": "Model theory",
+              "concept": "model_theory",
+              "practice": "logic_proofs"
+            },
+            {
+              "title": "Gödel's incompleteness theorems",
+              "concept": "godel_incompleteness"
+            }
+          ]
+        }
+      ]
     }
-   ]
-  },
-  {
-   "id": "undergrad",
-   "title": "Undergraduate core",
-   "level": "college",
-   "blurb": "From calculus and linear algebra to proof, structure and analysis: the first two years of a mathematics degree.",
-   "stages": [
-    {
-     "title": "Calculus and linear algebra",
-     "items": [
-      {
-       "title": "Multivariable calculus",
-       "concept": "multivariable_vector_calculus",
-       "practice": "calculus"
-      },
-      {
-       "title": "Linear transformations",
-       "concept": "linear_transformations",
-       "practice": "linear_algebra"
-      },
-      {
-       "title": "Eigenvalues and eigenvectors",
-       "concept": "eigenvalues",
-       "practice": "linear_algebra"
-      },
-      {
-       "title": "Ordinary differential equations",
-       "concept": "ordinary_differential_equations",
-       "practice": "undergrad_core",
-       "pick": "classic/u-ode"
-      },
-      {
-       "title": "Complex numbers",
-       "concept": "complex_numbers",
-       "practice": "complex_numbers"
-      }
-     ]
-    },
-    {
-     "title": "Proof and structure",
-     "items": [
-      {
-       "title": "First-order logic and natural deduction",
-       "concept": "first_order_logic",
-       "practice": "logic_proofs"
-      },
-      {
-       "title": "Mathematical induction",
-       "concept": "mathematical_induction",
-       "practice": "discrete"
-      },
-      {
-       "title": "Set theory",
-       "concept": "set_theory",
-       "practice": "lib_discrete"
-      },
-      {
-       "title": "Group theory",
-       "concept": "group_theory",
-       "practice": "lib_abstract_algebra",
-       "pick": "classic/u-s3inv"
-      },
-      {
-       "title": "Rings and fields",
-       "concept": "rings_fields",
-       "practice": "undergrad_core",
-       "pick": "classic/u-units12"
-      }
-     ]
-    },
-    {
-     "title": "Analysis",
-     "items": [
-      {
-       "title": "Real analysis",
-       "concept": "real_analysis",
-       "practice": "lib_real_analysis",
-       "pick": "classic/u-limsup"
-      },
-      {
-       "title": "Metric spaces",
-       "concept": "metric_spaces",
-       "practice": "lib_real_analysis",
-       "pick": "classic/u-geom"
-      },
-      {
-       "title": "Complex analysis",
-       "concept": "complex_analysis",
-       "practice": "undergrad_core",
-       "pick": "classic/u-residue"
-      },
-      {
-       "title": "Numerical methods",
-       "concept": "numerical_methods",
-       "practice": "undergrad_core",
-       "pick": "classic/u-newton"
-      }
-     ]
-    },
-    {
-     "title": "Probability and statistics",
-     "items": [
-      {
-       "title": "Probability",
-       "concept": "probability",
-       "practice": "probability"
-      },
-      {
-       "title": "Mathematical statistics",
-       "concept": "mathematical_statistics",
-       "practice": "undergrad_core",
-       "pick": "classic/u-mle"
-      },
-      {
-       "title": "Hypothesis testing",
-       "concept": "hypothesis_testing",
-       "practice": "statistics"
-      },
-      {
-       "title": "Discrete maths and graphs",
-       "concept": "graph_theory",
-       "practice": "discrete"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "graduate",
-   "title": "Graduate track",
-   "level": "college",
-   "blurb": "The core of a master's or first-year PhD programme: measure, functional analysis, algebra, topology and geometry, stochastic processes, logic.",
-   "stages": [
-    {
-     "title": "Measure and integration",
-     "items": [
-      {
-       "title": "Measure theory",
-       "concept": "measure_theory",
-       "practice": "lib_measure",
-       "pick": "classic/gr-cantor"
-      },
-      {
-       "title": "Lebesgue integration",
-       "concept": "lebesgue_integration",
-       "practice": "graduate_core",
-       "pick": "classic/gr-rationals"
-      },
-      {
-       "title": "Measure-theoretic probability",
-       "concept": "measure_theoretic_probability",
-       "practice": "lib_stochastic",
-       "pick": "classic/gr-brownian"
-      }
-     ]
-    },
-    {
-     "title": "Functional analysis and PDE",
-     "items": [
-      {
-       "title": "Functional analysis",
-       "concept": "functional_analysis",
-       "practice": "lib_functional",
-       "pick": "classic/gr-l2norm"
-      },
-      {
-       "title": "Hilbert spaces",
-       "concept": "hilbert_spaces",
-       "practice": "graduate_core",
-       "pick": "classic/gr-opnorm"
-      },
-      {
-       "title": "Fourier analysis",
-       "concept": "fourier_analysis",
-       "practice": "graduate_core",
-       "pick": "classic/gr-fourier"
-      },
-      {
-       "title": "Partial differential equations",
-       "concept": "partial_differential_equations",
-       "practice": "lib_pde",
-       "pick": "classic/gr-dirichlet"
-      }
-     ]
-    },
-    {
-     "title": "Algebra",
-     "items": [
-      {
-       "title": "Galois theory",
-       "concept": "galois_theory",
-       "practice": "graduate_core",
-       "pick": "classic/gr-galois"
-      },
-      {
-       "title": "Representation theory",
-       "concept": "representation_theory",
-       "practice": "graduate_core",
-       "pick": "classic/gr-irreps"
-      },
-      {
-       "title": "Commutative algebra",
-       "concept": "commutative_algebra"
-      },
-      {
-       "title": "Algebraic geometry",
-       "concept": "algebraic_geometry"
-      },
-      {
-       "title": "Category theory",
-       "concept": "category_theory",
-       "practice": "graduate_core",
-       "pick": "classic/gr-morphisms"
-      }
-     ]
-    },
-    {
-     "title": "Topology and geometry",
-     "items": [
-      {
-       "title": "Topology",
-       "concept": "topology",
-       "practice": "lib_topology",
-       "pick": "classic/gr-euler"
-      },
-      {
-       "title": "Algebraic topology",
-       "concept": "algebraic_topology",
-       "practice": "graduate_core",
-       "pick": "classic/gr-euler"
-      },
-      {
-       "title": "Homology",
-       "concept": "homology",
-       "practice": "graduate_core",
-       "pick": "classic/gr-homology"
-      },
-      {
-       "title": "Manifolds",
-       "concept": "manifolds",
-       "practice": "lib_diffgeo",
-       "pick": "classic/gr-curvature"
-      },
-      {
-       "title": "Differential geometry",
-       "concept": "differential_geometry",
-       "practice": "lib_diffgeo",
-       "pick": "classic/gr-curvature"
-      }
-     ]
-    },
-    {
-     "title": "Probability and logic",
-     "items": [
-      {
-       "title": "Stochastic processes",
-       "concept": "stochastic_processes",
-       "practice": "lib_stochastic",
-       "pick": "classic/gr-markov"
-      },
-      {
-       "title": "Model theory",
-       "concept": "model_theory",
-       "practice": "logic_proofs"
-      },
-      {
-       "title": "Gödel's incompleteness theorems",
-       "concept": "godel_incompleteness"
-      }
-     ]
-    }
-   ]
-  }
- ]
+  ]
 }

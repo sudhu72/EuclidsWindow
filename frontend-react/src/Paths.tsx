@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { openPractice } from "./euclidLink";
+import { openPractice, openRoom } from "./euclidLink";
 
-interface Item { title: string; concept: string; concept_name?: string; practice?: string; pick?: string; early?: string; ask?: string }
+interface Item { title: string; concept: string; concept_name?: string; practice?: string; pick?: string; early?: string; ask?: string; room?: string }
 interface Track { id: string; title: string; level: string; blurb: string; stages: { title: string; items: Item[] }[] }
 interface Mastery { concept_id: string | null; key: string; status: string; mastery: number | null }
 
@@ -24,6 +24,10 @@ export default function Paths({ onAsk, onEarly }: { onAsk: (q: string) => void; 
       setMastery(Object.fromEntries(ms.map((m) => [m.concept_id ?? m.key, m.status])))).catch(() => {});
   }, []);
   const track = tracks.find((t) => t.id === open);
+  // constructions built in the Compass Room (kept in this browser)
+  const [built] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem("ew.compassRoom") || "{}") as Record<string, number>; } catch { return {}; }
+  });
   const lesson = (t: Track, it: Item) => it.ask
     ?? (t.id === "graduate" ? `Teach me ${it.title} at graduate level: definitions, the key theorems with proof ideas, and examples.`
       : t.id === "undergrad" ? `Teach me ${it.title} as a university course would: definitions, theorems, worked examples.`
@@ -53,9 +57,10 @@ export default function Paths({ onAsk, onEarly }: { onAsk: (q: string) => void; 
                       return (
                         <li key={it.title} className="path-item">
                           <span className={`path-mark ${mastery[it.concept] ?? "none"}`} title={m ? m[1] : "not started"} aria-label={m ? m[1] : "not started"}>{m ? m[0] : "·"}</span>
-                          <span className="path-title">{it.title}</span>
+                          <span className="path-title">{it.title}{it.room && built[it.room] !== undefined && <span className="path-built"> · constructed ✓</span>}</span>
                           <span className="path-actions">
                             {it.early && <button className="send" onClick={() => onEarly(it.early!)}>Play →</button>}
+                            {it.room && <button className="send" onClick={() => openRoom(it.room)} aria-label={`Construct: ${it.title}, in the Compass Room`}>Construct →</button>}
                             <button className="btn" onClick={() => onAsk(lesson(track, it))}>Learn</button>
                             {it.practice && <button className="btn" onClick={() => openPractice(it.practice!, it.pick ?? "")}>Practise</button>}
                           </span>

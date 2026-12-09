@@ -31,4 +31,10 @@ console.log("half-way by choice, I.10:", r10);
 if (r1.ok || r10.ok) bad++;
 console.log("tool gate:", apply(build(PROBLEMS[1].givens, { given: true }).objs, "circle A radius B C", { allowed: new Set(["compass", "straightedge", "point"]) }).msg);
 console.log(bad ? `${bad} PROBLEMS FAILED` : `all ${PROBLEMS.length} problems OK`);
+// every Learning-paths stop that names a construction names a real one
+import paths from "../../backend/data/learning_paths.json";
+const rooms = (paths as any).tracks.flatMap((t: any) => t.stages.flatMap((s: any) => s.items.map((i: any) => i.room).filter(Boolean)));
+const missing = rooms.filter((r: string) => !PROBLEMS.some((p) => p.id === r));
+console.log(`learning paths: ${rooms.length} constructions linked${missing.length ? `, MISSING: ${missing.join(", ")}` : ""}`);
+if (missing.length) bad++;
 if (bad) process.exit(1);

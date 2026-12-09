@@ -1816,3 +1816,4 @@ main:focus { outline: none; }
 .cr-intro { margin: 0 0 8px; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 760px; }
 .euc-room { font-size: 14px; margin: 0 0 12px; }
 .pr-room { font-size: 13px; margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.path-built { font-size: 12px; color: #15803d; }
