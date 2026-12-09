@@ -338,3 +338,38 @@ async def proof_check(req: ProofCheckRequest, user: Optional[User] = Depends(get
         mastery.record(db, user.id if user else None, ex["title"], "practice", result["score"] / 3,
                        source_ref=f"proof:{ex_id}")
     return result
+
+
+class EarlyAnswer(BaseModel):
+    skill: str = Field(..., min_length=1, max_length=80)
+    correct: bool
+
+
+@router.post("/api/early/answer")
+def early_answer(body: EarlyAnswer, user: Optional[User] = Depends(get_learner), db: Session = Depends(get_db)) -> dict:
+    """One early-years answer (first try only), recorded on the learner's map."""
+    from ..services import mastery
+
+    mastery.record(db, user.id if user else None, body.skill, "practice", 1.0 if body.correct else 0.0, source_ref="early")
+    return {"ok": True}
+
+
+@router.get("/api/paths")
+def learning_paths() -> dict:
+    """The learning paths (early years, undergraduate core, graduate track), with
+    every concept and practice source checked against what exists."""
+    import json as _json
+    from pathlib import Path
+
+    from ..ai.concept_graph import get_concept_graph
+
+    data = _json.loads((Path(__file__).resolve().parents[2] / "data" / "learning_paths.json").read_text())
+    graph = get_concept_graph()
+    for track in data["tracks"]:
+        for stage in track["stages"]:
+            for item in stage["items"]:
+                node = graph.node(item["concept"])
+                item["concept_name"] = (node or {}).get("name")
+                if item.get("practice") not in SOURCES:
+                    item.pop("practice", None)
+    return data

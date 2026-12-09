@@ -31,6 +31,9 @@ function Welcome({ onStep }: { onStep: (step: Step) => void }) {
         map of what you know, and this page turns it into your next step each day.
       </p>
       <p className="set-hint">
+        🧭 Want a route through it? <a href="#paths">Follow a learning path</a>: early years, undergraduate or graduate.
+      </p>
+      <p className="set-hint">
         ♿ Use your voice, switches or eye gaze instead of a mouse or pen?{" "}
         <a href="#settings">Choose how you use the app</a>, and every page follows.
       </p>

@@ -29,12 +29,14 @@ const Gallery = lazy(() => import("./Gallery"));
 const Euclid = lazy(() => import("./Euclid"));
 const Quest = lazy(() => import("./Quest"));
 const Classes = lazy(() => import("./Classes"));
+const EarlyMaths = lazy(() => import("./EarlyMaths"));
+const Paths = lazy(() => import("./Paths"));
 const Login = lazy(() => import("./Login"));
 
 type Tab =
   | "today" | "learn" | "discover" | "practice" | "write" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
-  | "gallery" | "euclid" | "quest" | "classes" | "settings" | "eval" | "login";
+  | "gallery" | "euclid" | "quest" | "classes" | "early" | "paths" | "settings" | "eval" | "login";
 
 /** Primary destinations, always visible as labelled tabs (a bottom bar on
  *  phones). Five, so a new learner sees where to start rather than a menu. */
@@ -51,8 +53,8 @@ const LEARN_MODES = new Set<Tab>(["learn", "discover"]);
 
 /** Everything else, under Explore, in groups a learner can scan. */
 const EXPLORE_GROUPS: { title: string; items: [Tab, string, string][] }[] = [
-  { title: "Make and play", items: [["labs", "Labs", "⚗"], ["quest", "Math Quest", "★"]] },
-  { title: "Your work", items: [["notebook", "Notebook", "✎"], ["library", "Library", "▤"], ["classes", "Classes", "👥"]] },
+  { title: "Make and play", items: [["early", "Early maths (K–5)", "🧸"], ["labs", "Labs", "⚗"], ["quest", "Math Quest", "★"]] },
+  { title: "Your work", items: [["paths", "Learning paths", "🧭"], ["notebook", "Notebook", "✎"], ["library", "Library", "▤"], ["classes", "Classes", "👥"]] },
   {
     title: "Maps and reference",
     items: [
@@ -147,6 +149,8 @@ export default function App() {
   };
   // An access profile a teacher set for this learner follows them in.
   useEffect(() => void applyTeacherAccess(), []);
+  // An Early maths game asked for by a learning path.
+  const [earlyStart, setEarlyStart] = useState<string | null>(null);
   // Any page can open Practice on a stream (see euclidLink.openPractice).
   useEffect(() => {
     const go = (e: Event) => {
@@ -370,6 +374,10 @@ export default function App() {
           />
         ) : tab === "quest" ? (
           <Quest />
+        ) : tab === "early" ? (
+          <EarlyMaths key={earlyStart ?? "menu"} start={earlyStart} />
+        ) : tab === "paths" ? (
+          <Paths onAsk={askInLearn} onEarly={(a) => { setEarlyStart(a); setTab("early"); }} />
         ) : tab === "classes" ? (
           <Classes onLesson={(t) => askInLearn(t)} onPractice={(t) => void practiseTopic(t)} />
         ) : tab === "settings" ? (
