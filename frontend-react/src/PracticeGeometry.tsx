@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { angleAt, buildFigure, describeFigure, dist, fmt, radius, type Figure } from "./geometry";
-import { openEuclid } from "./euclidLink";
+import { openEuclid, openRoom } from "./euclidLink";
+import { problemsForRef } from "./roomProblems";
 import { announce } from "./announce";
 
 // The Write tab's builder (voice, keypad commands, drag, dwell, arrow keys,
@@ -182,6 +183,30 @@ export function CiteElements({ onCite, suggested = [], numbers }: {
         ))}
       </select>
     </label>
+  );
+}
+
+/**
+ * For a geometry problem: build the figures it rests on exactly, in the
+ * Compass Room (the constructions for its Euclid references), or draw its
+ * figure there freely with straightedge, compass, ruler and protractor.
+ */
+export function RoomLinks({ subject, refs = [] }: { subject: string; refs?: string[] }) {
+  if (!isGeometry(subject, refs)) return null;
+  // the constructions for its own references first, then ones that rely on them; three at most
+  const rooms = [...new Map(refs.flatMap(problemsForRef).map((p) => [p.id, p])).values()].slice(0, 3);
+  return (
+    <p className="pr-room">
+      📐 {rooms.length ? <>Build what it rests on, in the Compass Room:{" "}
+        {rooms.map((p) => (
+          <button key={p.id} className="euc-chip prop" onClick={() => openRoom(p.id)} title={`Build ${p.euclid} with straightedge and compass`}>
+            {p.euclid} · {p.title}
+          </button>
+        ))}{" "}or{" "}</> : null}
+      <button className="link" onClick={() => openRoom("free")}>
+        {rooms.length ? "draw this figure freely" : "Draw this figure exactly in the Compass Room"}
+      </button>
+    </p>
   );
 }
 

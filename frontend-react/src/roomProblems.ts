@@ -39,6 +39,8 @@ export interface RoomProblem {
   earns?: Tool;
   /** tools lent for this problem only, earned or not */
   grant?: Tool[];
+  /** other propositions the construction relies on, so practice problems citing them can link here */
+  uses?: string[];
   /** the postulate or axiom the problem is about, shown on its card */
   axiom?: string;
 }
@@ -82,6 +84,12 @@ const NOT_POSSIBLE = () => false;
 /** The construction that does a given entry of the Elements ("I.1", "I.Post.3"), if the room has one. */
 export function problemForRef(ref: string): RoomProblem | undefined {
   return PROBLEMS.find((p) => p.euclid === ref && !p.impossible);
+}
+
+/** Constructions that do `ref` or rely on it: the exact one first. */
+export function problemsForRef(ref: string): RoomProblem[] {
+  const exact = problemForRef(ref);
+  return [...(exact ? [exact] : []), ...PROBLEMS.filter((p) => p !== exact && !p.impossible && p.uses?.includes(ref))];
 }
 
 /** A sentence under each group's heading. */
@@ -326,7 +334,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "Subtraction of lengths: AB − CD = EB. With addition (extend instead of cut), lengths already make a little arithmetic." },
   },
   {
-    id: "i9", group: GROUPS[1], euclid: "I.9", title: "Bisect an angle",
+    id: "i9", uses: ["I.8"], group: GROUPS[1], euclid: "I.9", title: "Bisect an angle",
     task: "Draw the line that cuts angle BAC exactly in half.",
     givens: ["point A at 25 55", "point B at 80 55", "point C at 70 15", "ray A B", "ray A C"],
     goal: (c) => {
@@ -389,7 +397,7 @@ export const PROBLEMS: RoomProblem[] = [
     earns: "perp",
   },
   {
-    id: "i31", group: GROUPS[1], euclid: "I.31", title: "A parallel through a point",
+    id: "i31", uses: ["I.27", "I.29"], group: GROUPS[1], euclid: "I.31", title: "A parallel through a point",
     task: "Through C, draw the line parallel to AB.",
     givens: ["point A at 15 50", "point B at 85 50", "line A B", "point C at 40 20"],
     goal: (c) => {
@@ -404,7 +412,7 @@ export const PROBLEMS: RoomProblem[] = [
     earns: "parallel",
   },
   {
-    id: "i46", group: GROUPS[1], euclid: "I.46", title: "A square on a segment",
+    id: "i46", uses: ["I.11", "I.31"], group: GROUPS[1], euclid: "I.46", title: "A square on a segment",
     task: "Build the square ABCD on the side AB.",
     givens: ["point A at 35 55", "point B at 65 55", "segment A B"],
     goal: (c) => {
@@ -439,7 +447,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "The triangle inequality |a − b| < c < a + b is exactly the condition for two circles to cross. It reappears as the rule for distances everywhere in mathematics." },
   },
   {
-    id: "sss", group: GROUPS[2], euclid: "I.8", title: "Why side-side-side decides a triangle",
+    id: "sss", uses: ["I.22"], group: GROUPS[2], euclid: "I.8", title: "Why side-side-side decides a triangle",
     task: "Copy triangle ABC onto DE: find F so that DEF has the same three sides as ABC.",
     givens: ["point A at 15 55", "point B at 40 55", "point C at 25 30", "segment A B", "segment B C", "segment C A",
              "point D at 55 60", "point E shift D A B", "segment D E"],
@@ -471,7 +479,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "The ambiguous case is a quadratic with two roots: the law of cosines gives a quadratic in the unknown side." },
   },
   {
-    id: "vi2", group: GROUPS[2], euclid: "VI.2", title: "A similar triangle",
+    id: "vi2", uses: ["VI.4", "I.29"], group: GROUPS[2], euclid: "VI.2", title: "A similar triangle",
     task: "Find E on AC so that DE is parallel to BC. Triangle ADE is then similar to ABC.",
     givens: ["point A at 15 60", "point B at 85 60", "point C at 40 15", "segment A B", "segment B C", "segment C A", "point D on segment A B 0.55"],
     goal: (c) => {
@@ -488,7 +496,7 @@ export const PROBLEMS: RoomProblem[] = [
     },
   },
   {
-    id: "vi9", group: GROUPS[2], euclid: "VI.9", title: "Divide a segment into three equal parts",
+    id: "vi9", uses: ["VI.2", "I.31"], group: GROUPS[2], euclid: "VI.9", title: "Divide a segment into three equal parts",
     task: "Mark P and Q on AB so that AP = PQ = QB.",
     givens: ["point A at 15 50", "point B at 85 50", "segment A B", "point C at 30 35", "ray A C"],
     goal: (c) => {
@@ -507,7 +515,7 @@ export const PROBLEMS: RoomProblem[] = [
 
   // ── Circles ──────────────────────────────────────────────────────────────
   {
-    id: "iii1", group: GROUPS[3], euclid: "III.1", title: "Find the centre of a circle",
+    id: "iii1", uses: ["I.10"], group: GROUPS[3], euclid: "III.1", title: "Find the centre of a circle",
     task: "Someone drew a circle and lost its centre. Find it.",
     givens: ["point O at 50 35", "point K at 72 40", "circle O K", "call circle O K the circle", "hide O K"],
     goal: (c) => c.pts.some((x) => same(x, c.P("O"))),
@@ -518,7 +526,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { more: "Engineers find the centre of a broken wheel or a round archaeological sherd exactly this way." },
   },
   {
-    id: "iv5", group: GROUPS[3], euclid: "IV.5", title: "The circle through three points",
+    id: "iv5", uses: ["I.10", "I.11"], group: GROUPS[3], euclid: "IV.5", title: "The circle through three points",
     task: "Draw the circle that passes through all three corners of triangle ABC.",
     givens: ["point A at 20 55", "point B at 75 50", "point C at 40 20", "segment A B", "segment B C", "segment C A"],
     goal: (c) => {
@@ -532,7 +540,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { more: "GPS works the same way in three dimensions: your position is the point at known distances from several satellites." },
   },
   {
-    id: "iv4", group: GROUPS[3], euclid: "IV.4", title: "The circle inside a triangle",
+    id: "iv4", uses: ["I.9", "I.12", "I.26"], group: GROUPS[3], euclid: "IV.4", title: "The circle inside a triangle",
     task: "Draw the circle inside triangle ABC that touches all three sides.",
     givens: ["point A at 15 60", "point B at 85 60", "point C at 45 15", "segment A B", "segment B C", "segment C A"],
     goal: (c) => {
@@ -549,7 +557,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "Area = r × s, where s is half the perimeter. Combined with Heron's formula, that gives r from the three sides alone." },
   },
   {
-    id: "iii17", group: GROUPS[3], euclid: "III.17", title: "A tangent from a point",
+    id: "iii17", uses: ["III.31", "III.16"], group: GROUPS[3], euclid: "III.17", title: "A tangent from a point",
     task: "Draw a line through P that just touches the circle, meeting it at exactly one point.",
     givens: ["point O at 40 35", "point A at 60 35", "circle O A", "point P at 85 35"],
     goal: (c) => {
@@ -580,7 +588,7 @@ export const PROBLEMS: RoomProblem[] = [
     why: "Each triangle O-A-B with OA = OB = AB is equilateral, so each central angle is 60°, and six of them go round exactly. The radius fits around its own circle six times: that is why there are 360 degrees, six times sixty, in the Babylonian base-60 system.",
   },
   {
-    id: "iv6", group: GROUPS[4], euclid: "IV.6", title: "A square in a circle",
+    id: "iv6", uses: ["III.29"], group: GROUPS[4], euclid: "IV.6", title: "A square in a circle",
     task: "Inscribe a square in the circle, all four sides drawn.",
     givens: ["point O at 50 35", "point A at 75 35", "circle O A"],
     goal: (c) => regularIn(c, c.P("O"), dist(c.P("O"), c.P("A")), 4),
@@ -620,7 +628,7 @@ export const PROBLEMS: RoomProblem[] = [
 
   // ── Algebra with a compass ───────────────────────────────────────────────
   {
-    id: "mult", group: GROUPS[5], euclid: "VI.12", title: "Multiply two lengths",
+    id: "mult", uses: ["VI.2", "VI.4"], group: GROUPS[5], euclid: "VI.12", title: "Multiply two lengths",
     task: "OU is one unit. OA = a and OB = b. Find X on the ray OY with OX = a × b.",
     givens: ["point O at 15 60", "point W at 95 60", "ray O W", "point Y at 70 10", "ray O Y",
              "point U on ray O W 0.1875", "point A on ray O W 0.4375", "point B on ray O Y 0.3"],
@@ -635,7 +643,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "Swap roles (join A to B, parallel through U) and you divide: OX = b / a. With +, −, × and ÷ by construction, every rational expression in the givens is constructible." },
   },
   {
-    id: "vi13", group: GROUPS[5], euclid: "VI.13", title: "A square root",
+    id: "vi13", uses: ["III.31", "VI.8"], group: GROUPS[5], euclid: "VI.13", title: "A square root",
     task: "B splits AC into AB and BC. Construct the length √(AB × BC), as a segment from B. (If AB is one unit, that is √BC.)",
     givens: ["point A at 15 55", "point C at 85 55", "segment A C", "point B on segment A C 0.2"],
     goal: (c) => {
@@ -663,7 +671,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { algebra: "Proof that √2 is irrational: if √2 = p/q in lowest terms, then p² = 2q², so p is even, so q is even. Contradiction." },
   },
   {
-    id: "ii11", group: GROUPS[5], euclid: "II.11", title: "The golden section",
+    id: "ii11", uses: ["I.47"], group: GROUPS[5], euclid: "II.11", title: "The golden section",
     task: "Find G on AB so that AB × GB = AG² (the larger part is the mean proportional of the whole and the smaller).",
     givens: ["point A at 20 55", "point B at 70 55", "segment A B"],
     goal: (c) => {
@@ -715,7 +723,7 @@ export const PROBLEMS: RoomProblem[] = [
     links: { more: "Steiner showed the opposite trade too: a straightedge plus a single circle drawn once is enough." },
   },
   {
-    id: "trisect90", group: GROUPS[7], title: "Trisect a right angle",
+    id: "trisect90", uses: ["I.1"], group: GROUPS[7], title: "Trisect a right angle",
     task: "Split the right angle BAC into three equal angles of 30°.",
     givens: ["point A at 20 60", "point B at 65 60", "ray A B", "point C rot A B A", "ray A C"],
     goal: (c) => {

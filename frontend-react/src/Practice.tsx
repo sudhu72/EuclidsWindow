@@ -11,7 +11,7 @@ import {
   type Area, type Boxes, type Prereq, type Problem, type Progress, type Review,
 } from "./practiceApi";
 import { AREA_INFO, EXAMPLES, HABITS, LOOP } from "./practiceGuide";
-import { CiteElements, ElementsChips, FigurePanel, isGeometry } from "./PracticeGeometry";
+import { CiteElements, ElementsChips, FigurePanel, isGeometry, RoomLinks } from "./PracticeGeometry";
 import ProofSteps from "./ProofSteps";
 import { takePracticePick } from "./euclidLink";
 import { announce, focusNew, plainText } from "./announce";
@@ -405,6 +405,7 @@ export default function Practice({ onAsk, seedSource, onSeedUsed }: {
                 </div>
               )}
               <ElementsChips refs={problem.elements} />
+              <RoomLinks subject={problem.subject} refs={problem.elements} />
               <label className="pr-cover-toggle">
                 <input type="checkbox" checked={prefs.cover} onChange={(e) => changePref("cover", e.target.checked)} />
                 Cover the question while I read the setup

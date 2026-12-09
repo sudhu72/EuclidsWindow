@@ -33,7 +33,10 @@ const EARNED_BY: Partial<Record<Tool, string>> = Object.fromEntries(
 export default function CompassRoom({ onAsk }: { onAsk: (q: string) => void }) {
   const [progress, setProgress] = useState<Progress>(loadProgress);
   // Arrived from the Elements on one construction: open it straight away.
-  const [open, setOpen] = useState<RoomProblem | "free" | null>(() => PROBLEMS.find((p) => p.id === peekRoomPick()) ?? null);
+  const [open, setOpen] = useState<RoomProblem | "free" | null>(() => {
+    const pick = peekRoomPick();
+    return pick === "free" ? "free" : PROBLEMS.find((p) => p.id === pick) ?? null;
+  });
   useEffect(clearRoomPick, []);
   const have = earned(progress);
 
