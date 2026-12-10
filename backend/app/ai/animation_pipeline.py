@@ -128,6 +128,12 @@ RULES — follow every one:
     that position and runs off-frame. Anchor a matrix directly instead:
     `.move_to(ORIGIN)`, or `.to_edge(DOWN)` on the matrix itself, never
     relative to another mobject's position.
+17. Every point is 3-D in Manim: write `[x, y, 0]` or `np.array([x, y, 0])`,
+    never `[x, y]` — in Polygon, Line, Arrow, Dot, move_to, everywhere. For a
+    point on a graph use `axes.c2p(x, y)`, which returns a 3-D point.
+18. `x_range`, `y_range`, `x_length` and `y_length` are options of `Axes`,
+    `NumberPlane` and `NumberLine` (and `axes.plot(f, x_range=[a, b])`) only.
+    Don't pass them to any other mobject.
 17. NEVER build a mobject list from a nested loop or a comprehension with
     two or more `for` clauses (e.g. `[Dot(...) for i in A for j in B]`, or a
     `for` loop containing another `for` loop that creates mobjects). This
@@ -239,6 +245,151 @@ Context from the tutor: {context}
 
 Output the JSON plan now.
 """)
+
+# Render errors that recur, and the fix each needs. A repair attempt that is
+# only shown the traceback tends to make the same mistake again (2-D points
+# and misplaced y_range each failed three attempts in a row in one story),
+# so the matching hint goes into the fix prompt with the error.
+KNOWN_ERRORS = [
+    (r"could not broadcast input array from shape \(\d*,?\s*2\) into shape \(\d*,?\s*3\)|shape \(2,\)",
+     "Manim points are 3-D. Write every point as [x, y, 0] or np.array([x, y, 0]) — in Polygon, Line, Arrow, Dot, "
+     "move_to and everywhere else; for a point on a graph use axes.c2p(x, y)."),
+    (r"unexpected keyword argument '(x_range|y_range|x_length|y_length)'",
+     "x_range / y_range / x_length / y_length belong only to Axes, NumberPlane, NumberLine and axes.plot(f, x_range=[a, b]); "
+     "remove them from every other mobject (VGroup, Dot, Line, Graph, ...)."),
+    (r"unexpected keyword argument 'opacity'",
+     "There is no `opacity=` argument: use fill_opacity= / stroke_opacity=, or call .set_opacity(x) afterwards."),
+    (r"unexpected keyword argument 'dash_length'",
+     "dash_length belongs to DashedLine / DashedVMobject only: use DashedLine(start, end, dash_length=...) instead of Line."),
+    (r"unexpected keyword argument '(\w+)'",
+     "A keyword argument doesn't exist on that class in Manim Community v0.19: remove it, or use the documented argument."),
+    (r"latex error|LaTeX Error|Undefined control sequence|Missing \$ inserted|Unicode character",
+     "A MathTex/Tex string failed to compile: use plain LaTeX only (amsmath), no Unicode symbols (\\theta not θ, "
+     "\\cdot not ·, \\le not ≤), words inside MathTex in \\text{...}, balanced braces, and no $ inside MathTex."),
+    (r"UFuncTypeError|did not contain a loop with signature",
+     "NumPy was asked to add or multiply mismatched things (a string, a Mobject, or a list of a different length) "
+     "with a point: positions are numpy 3-D arrays — get them with .get_center() / axes.c2p(x, y) and add only "
+     "arrays like RIGHT * 0.5 or np.array([dx, dy, 0])."),
+    (r"Axes.*has no attribute 'grid'|has no attribute 'add_grid'",
+     "Axes has no grid: for a grid use NumberPlane(x_range=..., y_range=...) instead of Axes."),
+    (r"has no attribute '(\w+)'",
+     "That attribute or method doesn't exist in Manim Community v0.19: use the documented API, or build it from primitives."),
+    (r"NameError: name '(\w+)' is not defined",
+     "Only names from `from manim import *`, numpy as np and what the file itself defines exist: define the name, or use a Manim built-in."),
+    (r"IndexError|index \d+ is out of bounds",
+     "An index is past the end of a list or VGroup (submobjects are counted from 0): check the lengths before indexing."),
+]
+
+
+def fix_hints(error: str) -> list:
+    """The fixes known to apply to this render error (at most three)."""
+    out = []
+    for pattern, hint in KNOWN_ERRORS:
+        if re.search(pattern, error or "", re.I) and hint not in out:
+            out.append(hint)
+    return out[:3]
+
+
+def error_for_fix(error: str) -> str:
+    """The error as the fix prompt shows it: the summary at the head (the
+    exception, LaTeX's complaint, the line) and the traceback's tail, plus
+    the fix for any known pattern."""
+    e = (error or "").strip()
+    shown = e if len(e) <= 1400 else f"{e[:700]}\n...\n{e[-600:]}"
+    hints = fix_hints(e)
+    return shown + ("\n\nKNOWN FIX FOR THIS ERROR:\n" + "\n".join(f"- {h}" for h in hints) if hints else "")
+
+
+# Constructors whose positional arguments are points: a literal [x, y] there
+# is the commonest render error, so it is padded to [x, y, 0] before rendering.
+POINT_CLASSES = {"Polygon", "Polyline", "Line", "DashedLine", "Arrow", "DoubleArrow", "Vector", "Dot", "Dot3D",
+                 "LabeledDot", "Elbow", "CubicBezier", "ArcBetweenPoints", "CurvedArrow", "Cross"}
+POINT_KEYWORDS = {"start", "end", "point", "points", "arc_center"}
+
+
+def pad_2d_points(code: str) -> str:
+    """Turn literal 2-D points ([x, y] or np.array([x, y])) passed to point-
+    taking constructors into 3-D ones. Returns the code unchanged when there is
+    nothing to fix (or it doesn't parse)."""
+    import ast as _ast
+
+    def is_scalar(n):
+        return isinstance(n, (_ast.Constant, _ast.Name, _ast.BinOp, _ast.UnaryOp, _ast.Attribute, _ast.Call)) and not (
+            isinstance(n, _ast.Constant) and not isinstance(n.value, (int, float)))
+
+    def pad(n):
+        """n padded if it is a literal 2-D point, else None."""
+        if isinstance(n, (_ast.List, _ast.Tuple)) and len(n.elts) == 2 and all(is_scalar(e) for e in n.elts) \
+                and not any(isinstance(e, _ast.Call) and getattr(e.func, "attr", getattr(e.func, "id", "")) in ("c2p", "coords_to_point", "array") for e in n.elts):
+            return type(n)(elts=[*n.elts, _ast.Constant(0)], ctx=n.ctx)
+        if isinstance(n, _ast.Call) and getattr(n.func, "attr", "") == "array" and n.args:
+            inner = pad(n.args[0])
+            if inner is not None:
+                n.args[0] = inner
+                return n
+        return None
+
+    class Fix(_ast.NodeTransformer):
+        changed = False
+
+        def visit_Call(self, node):
+            self.generic_visit(node)
+            name = getattr(node.func, "id", getattr(node.func, "attr", ""))
+            if name in POINT_CLASSES:
+                for i, a in enumerate(node.args):
+                    p = pad(a)
+                    if p is not None:
+                        node.args[i], self.changed = p, True
+                for kw in node.keywords:
+                    if kw.arg in POINT_KEYWORDS:
+                        p = pad(kw.value)
+                        if p is not None:
+                            kw.value, self.changed = p, True
+            elif name == "move_to" and node.args:
+                p = pad(node.args[0])
+                if p is not None:
+                    node.args[0], self.changed = p, True
+            return node
+
+    try:
+        tree = _ast.parse(code)
+    except SyntaxError:
+        return code
+    f = Fix()
+    tree = f.visit(tree)
+    return _ast.unparse(tree) if f.changed else code
+
+
+def drop_unknown_kwarg(code: str, error: str) -> str:
+    """When a render failed on "unexpected keyword argument 'k'" at a line of
+    the generated script, remove `k=` from the calls on that line. The option
+    didn't exist anywhere in that class's chain, so dropping it keeps the
+    scene's meaning, and it costs nothing (no model call). Returns the code
+    unchanged when the error isn't that, or nothing matched."""
+    import ast as _ast
+
+    unknown = re.search(r"unexpected keyword argument '(\w+)'", error or "")
+    repeated = re.search(r"keyword argument repeated: (\w+)", error or "")
+    line = re.search(r"generated_scene\.py:(\d+)", error or "")
+    if not (unknown or repeated) or not line:
+        return code
+    kw, at = (unknown or repeated).group(1), int(line.group(1))
+    try:
+        tree = _ast.parse(code)
+    except SyntaxError:
+        return code
+    changed = False
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.Call) and node.lineno <= at <= (node.end_lineno or node.lineno):
+            if unknown:  # the class doesn't take it: drop it
+                keep = [k for k in node.keywords if k.arg != kw]
+            else:  # given twice: keep the last
+                last = max((i for i, k in enumerate(node.keywords) if k.arg == kw), default=-1)
+                keep = [k for i, k in enumerate(node.keywords) if k.arg != kw or i == last]
+            if len(keep) != len(node.keywords):
+                node.keywords, changed = keep, True
+    return _ast.unparse(tree) if changed else code
+
 
 FIX_PROMPT_TEMPLATE = textwrap.dedent("""\
 The following Manim code failed to render.  Fix it.
@@ -587,7 +738,7 @@ class AnimationPipeline:
             [
                 {
                     "role": "user",
-                    "content": FIX_PROMPT_TEMPLATE.format(code=code[:14000], error=error[-500:]),
+                    "content": FIX_PROMPT_TEMPLATE.format(code=code[:14000], error=error_for_fix(error)),
                 }
             ],
             task="codegen",
@@ -621,6 +772,10 @@ class AnimationPipeline:
         """Render Manim code; on failure, try LLM fix up to max_retries times."""
         for attempt in range(1 + max_retries):
             logger.info(f"AnimationPipeline: render attempt {attempt + 1} (source={source})")
+            padded = pad_2d_points(code)
+            if padded != code:
+                logger.info("AnimationPipeline: padded 2-D points to 3-D before rendering")
+                code = padded
 
             # Fail fast on invalid/unsafe code before paying for a render
             validation_error = self._validate_code(code)
@@ -636,6 +791,13 @@ class AnimationPipeline:
                 payload.data["attempt"] = attempt + 1
                 return payload
 
+            # A misplaced keyword is fixed mechanically first: no model call needed.
+            if attempt < max_retries:
+                dropped = drop_unknown_kwarg(code, error or "")
+                if dropped != code:
+                    logger.info("AnimationPipeline: removed an option the class doesn't take, rendering again")
+                    code, source = dropped, f"{source}+kwfix"
+                    continue
             # On failure, feed the real render error back to the LLM
             if attempt < max_retries and self._llm.is_available():
                 error_msg = error or f"Manim render failed on attempt {attempt + 1}"
@@ -664,8 +826,11 @@ class AnimationPipeline:
             return "Empty code"
         try:
             tree = ast.parse(code)
+            # compile() also catches what parsing lets through (a keyword
+            # given twice in one call), which otherwise costs a full render.
+            compile(tree, "generated_scene.py", "exec")
         except SyntaxError as exc:
-            return f"SyntaxError: {exc.msg} (line {exc.lineno})"
+            return f"SyntaxError: {exc.msg} (line {exc.lineno})\ngenerated_scene.py:{exc.lineno}"
 
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):

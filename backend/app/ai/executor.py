@@ -1,12 +1,13 @@
 """Sandboxed visualization execution."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
 from uuid import uuid4
 
 from ..config import get_settings
@@ -21,6 +22,28 @@ MEDIA_DIR = BASE_DIR / "static" / "media"
 STATIC_VIZ_DIR.mkdir(parents=True, exist_ok=True)
 ANIMATIONS_DIR.mkdir(parents=True, exist_ok=True)
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+
+
+_BOX = re.compile(r"[│╭╮╰╯─━┃┏┓┗┛]")
+
+
+def error_summary(stderr: str) -> str:
+    """The useful lines of a failed Manim run, from rich's boxed traceback:
+    the exception itself, the generated script's line it points at, and
+    LaTeX's own error when a formula failed to compile."""
+    lines = [_BOX.sub(" ", ln).strip() for ln in (stderr or "").splitlines()]
+    lines = [ln for ln in lines if ln]
+    out: List[str] = []
+    for ln in lines:
+        if re.search(r"LaTeX Error|^! |Undefined control sequence|Missing \$|Extra \}|File `[^']+' not found", ln) and ln not in out:
+            out.append(ln[:200])
+    exc = [ln for ln in lines if re.match(r"^[A-Za-z_][\w.]*(Error|Exception|Exit)\b", ln)]
+    if exc:
+        out.insert(0, exc[-1][:300])
+    where = [ln for ln in lines if re.search(r"generated_scene\.py|scene\.py:\d+|line \d+", ln)]
+    if where:
+        out.append(where[-1][:200])
+    return "\n".join(out[:6])
 
 
 class VisualizationExecutor:
@@ -121,9 +144,13 @@ with open(r\"{output_file}\", 'w', encoding='utf-8') as handle:
                 return None, f"Manim render timed out after {self.timeout}s"
 
             if result.returncode != 0:
-                # The Python traceback sits at the end of stderr; keep the tail.
-                error = (result.stderr or result.stdout or "").strip()[-1500:]
-                logger.error(f"Manim execution failed: {error[:400]}")
+                raw = (result.stderr or result.stdout or "").strip()
+                summary = error_summary(raw)
+                # The traceback sits at the end of stderr; keep the tail, after a
+                # plain summary (the exception, and LaTeX's complaint if any), so
+                # the log and the repair step both see what actually went wrong.
+                error = (f"{summary}\n\n" if summary else "") + raw[-1500:]
+                logger.error(f"Manim execution failed: {summary or raw[-400:]}")
                 return None, error or "Manim exited with a non-zero status"
 
             output_file = self._find_output_file(tmpdir, animation_id, output_format)
