@@ -974,13 +974,18 @@ async def ai_tutor(payload: TutorRequest) -> TutorResponse:
     # Followups skip curated so the LLM can give a genuine conversational
     # response (step-by-step, simpler, etc.) instead of repeating the same text.
     # ------------------------------------------------------------------
+    # "Where is X used?" is answered from X's checked uses, not X's explanation.
+    from .ai.applications import is_uses_question, uses_answer
+
+    uses_text = uses_answer(topic.get("id", ""), payload.learner_level or "teen") if topic and is_uses_question(payload.question) else ""
     if topic and not followup_request and not library_override:
         matched_topic_id = topic.get("id", "")
         dynamic_viz = tutor_service.fallback_visualization(payload.question)
         curated_viz = viz_service.build_payload(catalog.build_visualization(topic))
         visualization = dynamic_viz or curated_viz
-        topic_text = catalog.get_response_for_level(topic, payload.learner_level)
-        topic_text = _adapt_curated_text(payload.question, topic_text, topic)
+        topic_text = uses_text or _adapt_curated_text(
+            payload.question, catalog.get_response_for_level(topic, payload.learner_level), topic
+        )
         if not visualization:
             visualization = await asyncio.to_thread(
                 viz_agent.generate_viz, payload.question, topic_text, use_llm=False

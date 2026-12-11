@@ -6,7 +6,7 @@ resolves to a concept and what it connects to.
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..ai.concept_graph import get_concept_graph
 
@@ -76,6 +76,55 @@ async def graph_bridges(concept: Optional[str] = Query(None, max_length=300)) ->
     from ..ai.bridges import bridges_for, load_bridges
 
     return [Bridge(**b) for b in (bridges_for(concept) if concept else load_bridges())]
+
+
+class UseTry(BaseModel):
+    question: str
+    answer: str
+
+
+class Use(BaseModel):
+    field: str
+    title: str
+    what: str
+    kids: str
+    deeper: str
+    try_: UseTry = Field(alias="try")
+    related: List[Dict[str, str]]
+
+    model_config = {"populate_by_name": True}
+
+
+class ConceptUses(BaseModel):
+    concept_id: str
+    name: str
+    uses: List[Use]
+
+
+@router.get("/api/graph/uses", response_model=ConceptUses, response_model_by_alias=True)
+async def graph_uses(concept: str = Query(..., min_length=1, max_length=300)) -> ConceptUses:
+    """Where a concept is used: real applications, each checked for accuracy."""
+    from ..ai.applications import uses_for
+
+    graph = get_concept_graph()
+    entry = uses_for(concept)
+    if not entry:
+        raise HTTPException(status_code=404, detail="No uses written for this concept yet")
+    cid = concept if graph.node(concept) else (graph.resolve(concept) or concept)
+
+    def named(ids: List[str]) -> List[Dict[str, str]]:
+        return [{"id": i, "name": graph.node(i)["name"]} for i in ids if graph.node(i)]
+
+    return ConceptUses(concept_id=cid, name=entry["name"],
+                       uses=[Use(**{**u, "related": named(u.get("related", []))}) for u in entry["uses"]])
+
+
+@router.get("/api/graph/uses/fields")
+async def graph_uses_by_field() -> List[Dict[str, Any]]:
+    """Every use, grouped by field (engineering, medicine, ...), to browse from an interest."""
+    from ..ai.applications import by_field
+
+    return by_field()
 
 
 @router.get("/api/graph/neighborhood", response_model=NeighborhoodResponse)

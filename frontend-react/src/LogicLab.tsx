@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import FallacyGuide from "./FallacyGuide";
 import LogicTutorial from "./LogicTutorial";
 import Markdown from "./Markdown";
 import { levelHint, levelLabel } from "./levelLabels";
@@ -24,7 +25,7 @@ import {
   type GateType,
 } from "./circuitData";
 
-type Game = "tour" | "truthtable" | "syllogism" | "knights" | "gates" | "argument" | "circuit";
+export type Game = "tour" | "truthtable" | "syllogism" | "knights" | "gates" | "argument" | "fallacies" | "circuit";
 
 const GAMES: [Game, string][] = [
   ["tour", "First- & second-order logic"],
@@ -33,6 +34,7 @@ const GAMES: [Game, string][] = [
   ["knights", "Knights & Knaves"],
   ["gates", "Logic Gates"],
   ["argument", "Argument Builder"],
+  ["fallacies", "Fallacy field guide"],
   ["circuit", "Circuit Builder"],
 ];
 
@@ -1023,9 +1025,9 @@ function CircuitBuilderGame() {
   );
 }
 
-/** Formal Logic Lab — truth tables, syllogisms, Knights & Knaves, logic gates. */
-export default function LogicLab({ onAsk }: { onAsk: (question: string) => void }) {
-  const [game, setGame] = useState<Game>("tour");
+/** Formal Logic Lab — truth tables, syllogisms, Knights & Knaves, logic gates, fallacies. */
+export default function LogicLab({ onAsk, start }: { onAsk: (question: string) => void; start?: Game }) {
+  const [game, setGame] = useState<Game>(start ?? "tour");
 
   return (
     <div className="lesson">
@@ -1044,7 +1046,7 @@ export default function LogicLab({ onAsk }: { onAsk: (question: string) => void 
       </div>
 
       <div className="lesson-body">
-        {game === "tour" ? <LogicTutorial onAsk={onAsk} /> : <GameShell game={game as Exclude<Game, "tour">} onAsk={onAsk}>
+        {game === "tour" ? <LogicTutorial onAsk={onAsk} /> : game === "fallacies" ? <FallacyGuide onAsk={onAsk} /> : <GameShell game={game as Exclude<Game, "tour" | "fallacies">} onAsk={onAsk}>
           {game === "truthtable" && <TruthTableGame />}
           {game === "syllogism" && <SyllogismGame />}
           {game === "knights" && <KnightsGame />}

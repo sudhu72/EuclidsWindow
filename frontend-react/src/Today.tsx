@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { DailyBridge, StarterMap } from "./StarterMap";
 import { ClassWork } from "./Classes";
 import { DailyConstruction } from "./RoomDaily";
+import { DailyUse } from "./UsesDaily";
 import { fetchToday, type Step, type Today as TodayData } from "./learningApi";
 import { LEVELS, useLevel } from "./level";
 import { levelHint, levelLabel } from "./levelLabels";
@@ -178,6 +179,7 @@ export default function Today({ onStep, onPractice }: { onStep: (step: Step) => 
         )}
         {data && <DailyBridge onLearn={(q) => onStep({ kind: "start", title: q, detail: "", tab: "learn", topic: q })} />}
         {data && <DailyConstruction />}
+        {data && <DailyUse />}
       </div>
     </div>
   );

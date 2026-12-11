@@ -4,7 +4,8 @@ import LogicLab from "./LogicLab";
 import CryptoLab from "./CryptoLab";
 import CalculusLab from "./CalculusLab";
 import MatrixLab from "./MatrixLab";
-import { openRoom } from "./euclidLink";
+import { clearLabPick, openRoom, openUses, peekLabPick } from "./euclidLink";
+import type { Game as LogicGame } from "./LogicLab";
 
 // Music Lab and the two FFT labs stay in vanilla JS on purpose — Web Audio
 // timing, VexFlow engraving and live recording are where a React rewrite would
@@ -16,7 +17,7 @@ const LABS: { id: string; label: string; icon: string; desc: string }[] = [
   { id: "calclab", label: "Calculus Lab", icon: "∫", desc: "Tangents, Riemann sums, optimisation, ODEs, orbits." },
   { id: "fftlab", label: "FFT Lab", icon: "∿", desc: "Decompose signals into frequencies; record your own." },
   { id: "cryptolab", label: "Crypto Lab", icon: "⊕", desc: "Caesar wheel, frequency analysis, RSA, Diffie-Hellman." },
-  { id: "logiclab", label: "Logic Lab", icon: "⊢", desc: "Truth tables, syllogisms, Knights & Knaves, logic gates, argument builder, circuit builder." },
+  { id: "logiclab", label: "Logic Lab", icon: "⊢", desc: "Truth tables, syllogisms, Knights & Knaves, logic gates, argument builder, a fallacy field guide, circuit builder." },
   { id: "matrixlab", label: "Matrix Lab", icon: "▨", desc: "Operations, by-hand practice, and the transform drawn." },
 ];
 
@@ -24,7 +25,15 @@ const LABS: { id: string; label: string; icon: string; desc: string }[] = [
 const NATIVE = new Set(["aibyhand", "logiclab", "cryptolab", "calclab", "matrixlab"]);
 
 export default function Labs({ onAsk }: { onAsk: (question: string) => void }) {
-  const [active, setActive] = useState<string | null>(null);
+  // Opened from elsewhere on one lab and section (e.g. Logic Lab → fallacy field guide).
+  const [pick, setPick] = useState(peekLabPick);
+  const [active, setActive] = useState<string | null>(() => pick?.lab ?? null);
+  useEffect(() => { clearLabPick(); }, [pick]);
+  useEffect(() => {
+    const go = () => { const p = peekLabPick(); if (p) { setPick(p); setActive(p.lab); } };
+    window.addEventListener("ew:lab", go);
+    return () => window.removeEventListener("ew:lab", go);
+  }, []);
 
   // The embedded labs have "Explore in Tutor" links. They cannot reach Learn
   // from inside the iframe, so the shell posts the question up to us.
@@ -53,7 +62,7 @@ export default function Labs({ onAsk }: { onAsk: (question: string) => void }) {
             {active === "aibyhand" ? (
               <AiByHand />
             ) : active === "logiclab" ? (
-              <LogicLab onAsk={onAsk} />
+              <LogicLab key={pick?.section ?? ""} onAsk={onAsk} start={(pick?.lab === "logiclab" && pick.section ? pick.section : undefined) as LogicGame | undefined} />
             ) : active === "cryptolab" ? (
               <CryptoLab onAsk={onAsk} />
             ) : active === "calclab" ? (
@@ -95,6 +104,12 @@ export default function Labs({ onAsk }: { onAsk: (question: string) => void }) {
             <span className="lab-icon">⊙</span>
             <span className="lab-name">The Compass Room</span>
             <span className="lab-desc">Exact figures with straightedge and compass, from Euclid&rsquo;s postulates to the impossible problems.</span>
+          </button>
+          {/* Where every idea in these labs is used, by field; its own page (Explore → Maps). */}
+          <button className="lab-card" onClick={() => openUses()}>
+            <span className="lab-icon">⌖</span>
+            <span className="lab-name">Where maths is used</span>
+            <span className="lab-desc">Engineering, medicine, computing, money, maps, art and everyday life: the maths doing the work in each.</span>
           </button>
         </div>
       </div>

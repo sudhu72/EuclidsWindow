@@ -148,6 +148,11 @@ class GenerativeTutorService:
         graph_context = (graph.context_for(focus) or graph.context_for(lookup)) if focus else graph.context_for(question)
         if graph_context:
             context = graph_context + "\n\n" + context
+        from .applications import context_for as uses_context
+
+        uses = uses_context(question, focus)
+        if uses:
+            context = uses + "\n\n" + context
         return context
 
     def build_reasoning_messages(

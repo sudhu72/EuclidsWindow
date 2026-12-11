@@ -22,6 +22,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from ..ai.applications import is_uses_question, uses_answer
 from ..ai.engine import LocalLLMEngine
 from ..ai.library import get_library
 from ..ai.service import GenerativeTutorService
@@ -180,7 +181,10 @@ async def tutor_stream(
 
     level_key = (req.learner_level or "teen").strip().lower()
     curated_text = ""
-    if use_curated and topic:
+    # "Where is X used?" is answered from X's checked uses, not X's explanation.
+    if use_curated and topic and is_uses_question(req.question):
+        curated_text = uses_answer(topic.get("id", ""), level_key)
+    if use_curated and topic and not curated_text:
         # Same level→field mapping as main.py's ai_tutor; an unknown level falls
         # back to the generic response_text rather than an invented field name.
         level_field = LEVEL_FIELDS.get(level_key)

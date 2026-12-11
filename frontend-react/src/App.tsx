@@ -39,12 +39,13 @@ const About = lazy(() => import("./About"));
 const Syllabi = lazy(() => import("./Syllabi"));
 const Usage = lazy(() => import("./Usage"));
 const CompassRoom = lazy(() => import("./CompassRoom"));
+const WhereUsed = lazy(() => import("./WhereUsed"));
 const Login = lazy(() => import("./Login"));
 
 type Tab =
   | "today" | "learn" | "discover" | "practice" | "write" | "labs" | "library" | "notebook"
   | "symbols" | "resources" | "prompts" | "concepts" | "mathmap"
-  | "gallery" | "euclid" | "quest" | "classes" | "early" | "paths" | "syllabi" | "compass" | "about" | "settings" | "usage" | "eval" | "login";
+  | "gallery" | "euclid" | "quest" | "classes" | "early" | "paths" | "syllabi" | "compass" | "uses" | "about" | "settings" | "usage" | "eval" | "login";
 
 /** Primary destinations, always visible as labelled tabs (a bottom bar on
  *  phones). Five, so a new learner sees where to start rather than a menu. */
@@ -69,6 +70,7 @@ const EXPLORE_GROUPS: Group[] = [
     title: "Maps",
     items: [
       ["concepts", "Concept Graph", "◌"],
+      ["uses", "Where maths is used", "⌖"],
       ["mathmap", "Map of Mathematics", "◈"],
       ["gallery", "Cogito Gallery", "◉"],
       ["euclid", "Euclid's Elements", "△"],
@@ -346,6 +348,8 @@ export default function App() {
           <Prompts onAsk={askInLearn} />
         ) : tab === "concepts" ? (
           <ConceptGraph onAsk={askInLearn} />
+        ) : tab === "uses" ? (
+          <WhereUsed onAsk={askInLearn} />
         ) : tab === "mathmap" ? (
           <MathMap onAsk={askInLearn} />
         ) : tab === "gallery" ? (

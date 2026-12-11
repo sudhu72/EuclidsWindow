@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "./Markdown";
 import { BRANCH_COLORS, type Bridge } from "./branches";
-import { openRoom } from "./euclidLink";
+import { openRoom, openUses } from "./euclidLink";
+import { usesFor, type ConceptUses } from "./usesApi";
 import { roomsForConcept } from "./roomProblems";
 
 interface ApiNode {
@@ -37,6 +38,24 @@ const PALETTE = [
   "#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f",
   "#edc948", "#b07aa1", "#ff9da7", "#9c755f", "#bab0ac",
 ];
+
+/** The picked concept's real-world uses, by title; each opens its full card on "Where maths is used". */
+function UsesLine({ concept }: { concept: string }) {
+  const [d, setD] = useState<ConceptUses | null>(null);
+  useEffect(() => {
+    let live = true;
+    setD(null);
+    void usesFor(concept).then((x) => { if (live) setD(x); });
+    return () => { live = false; };
+  }, [concept]);
+  if (!d) return null;
+  return (
+    <p className="cg-room">
+      ⌖ Where it&rsquo;s used:{" "}
+      {d.uses.map((u, i) => <button key={u.title} className="euc-chip prop" onClick={() => openUses(concept, i)}>{u.title}</button>)}
+    </p>
+  );
+}
 
 const idOf = (x: SimNode | string) => (typeof x === "string" ? x : x.id);
 const radius = (d: ApiNode) => 5 + Math.min(d.degree, 12);
@@ -224,7 +243,14 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter opens the best match (an exact name first), for the keyboard
+            if (e.key !== "Enter" || !q) return;
+            const hit = nodes.find((n) => n.name.toLowerCase() === q) ?? nodes.find((n) => n.name.toLowerCase().includes(q));
+            if (hit) setPicked(hit);
+          }}
           placeholder="Find a concept…"
+          aria-label="Find a concept (Enter opens the best match)"
         />
         <button className="btn-ghost" onClick={() => setView({ k: 1, x: 0, y: 0 })}>
           Reset view
@@ -349,6 +375,7 @@ export default function ConceptGraph({ onAsk }: { onAsk: (question: string) => v
                 )) : <button className="link" onClick={() => openRoom()}>all constructions →</button>}
               </p>
             )}
+            <UsesLine concept={picked.id} />
             <div className="set-actions">
               <button className="send" onClick={() => onAsk(`Explain ${picked.name}`)}>
                 Learn this
