@@ -6,6 +6,8 @@ export interface AppSettings {
   cloud_llm_model: string | null;
   /** Features that use the cloud provider; null = the balanced default. */
   cloud_features?: string[] | null;
+  /** "difficulty": Ask stays local but sends hard questions (proofs, derivations, university level) to the cloud. */
+  ask_routing?: "off" | "difficulty";
   cloud_keys_set: Record<string, boolean>;
   local_ai_enabled: boolean;
   local_llm_model: string;

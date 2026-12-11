@@ -46,6 +46,7 @@ from .routers.chat import router as chat_router
 from .routers.voice import router as voice_router
 from .routers.learn import router as learn_router
 from .routers.tutor_stream import router as tutor_stream_router
+from .routers.tutor_eval import router as tutor_eval_router
 from .routers.quest import router as quest_router
 from .routers.cards import router as cards_router
 from .ai.viz_agent import VizAgent
@@ -257,7 +258,7 @@ context_service = ContextWindowService(persist_dir=str(BASE_DIR / "data" / "cont
 app.add_middleware(MetricsMiddleware)
 app.add_middleware(RateLimitMiddleware)
 # Names the feature each request serves, so the cloud model is used only for the chosen ones.
-from .ai.cloud_usage import FeatureMiddleware  # noqa: E402
+from .ai.cloud_usage import FeatureMiddleware, record_stored  # noqa: E402
 
 app.add_middleware(FeatureMiddleware)
 # Compress responses (the React bundle is ~1.4 MB raw, ~0.4 MB gzipped).
@@ -306,6 +307,7 @@ app.include_router(chat_router)
 app.include_router(voice_router)
 app.include_router(learn_router)
 app.include_router(tutor_stream_router)
+app.include_router(tutor_eval_router)
 app.include_router(quest_router)
 app.include_router(cards_router)
 app.add_middleware(
@@ -991,6 +993,7 @@ async def ai_tutor(payload: TutorRequest) -> TutorResponse:
                 viz_agent.generate_viz, payload.question, topic_text, use_llm=False
             )
         response = _compose_response(topic_text, visualization)
+        record_stored("uses" if uses_text else "lesson")
         if session_id:
             _tid = matched_topic_id
             asyncio.get_running_loop().run_in_executor(
@@ -1849,11 +1852,12 @@ def _compute_eval_report(
                     # Soft fallback to catalog when live tutor unavailable.
                     source = "fallback"
             except concurrent.futures.TimeoutError:
+                # A timeout is a failure of the live model: it is not scored on
+                # the catalog text, and not counted again as an error.
                 timed_out = True
                 timeout_count += 1
-                error_count += 1
                 error = "timeout"
-                source = "fallback"
+                source = "timeout"
             except Exception as exc:
                 error_count += 1
                 error = str(exc)[:200]
@@ -1864,7 +1868,9 @@ def _compute_eval_report(
                 # being joined, so the per-prompt timeout is a real bound.
                 executor.shutdown(wait=False, cancel_futures=True)
 
-        if source != "live":
+        if source == "timeout":
+            pass
+        elif source != "live":
             topic = catalog.match_topic(prompt)
             if topic:
                 solution_text = topic["response_text"]
@@ -1877,7 +1883,7 @@ def _compute_eval_report(
                 solution_text = "No catalog lesson matched; deep evaluation requires live tutor mode."
                 has_viz = tutor_service.visual_planner.is_visual_topic(prompt)
 
-        _, _, checks, _ = build_structured_explanations(prompt, solution_text)
+        checks = build_structured_explanations(prompt, solution_text)[2] if not timed_out else []
         warning_count = sum(1 for c in checks if c.status == "warn")
         pass_count = sum(1 for c in checks if c.status == "pass")
         pass_rate = pass_count / max(1, len(checks))
@@ -1943,8 +1949,10 @@ def _save_eval_run(db: Session, report: EvalReportResponse) -> EvalRun:
     return run
 
 
+# A plain def, so FastAPI runs it on a worker thread: a live run can take
+# minutes and must not block every other request meanwhile.
 @app.get("/api/eval/report", response_model=EvalReportResponse)
-async def eval_report(
+def eval_report(
     live: bool = Query(False, description="Run live tutor pipeline for each prompt"),
     per_prompt_timeout_ms: int = Query(
         2500, ge=200, le=30000, description="Per-prompt timeout for live eval mode"

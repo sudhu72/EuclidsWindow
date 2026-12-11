@@ -4,6 +4,7 @@ import TuningPanel from "./TuningPanel";
 import { useAuth } from "./auth";
 import { dwellEnabled, setDwell } from "./dwell";
 import { voice } from "./voice";
+import { clearSettingsPick, peekSettingsPick } from "./euclidLink";
 import {
   AgentInfo,
   AppSettings,
@@ -226,6 +227,24 @@ function AdminSettings() {
     }
   }
 
+  // Opened from a link to one section (e.g. the Evaluation page's advice): scroll
+  // there once it is on the page. The cloud routing list loads separately, so
+  // look for a few frames; with no cloud provider it falls back to the provider choice.
+  useEffect(() => {
+    const pick = peekSettingsPick();
+    if (!s || !pick) return;
+    let tries = 0;
+    const id = window.setInterval(() => {
+      const el = document.getElementById(`set-${pick}`) ?? (pick === "routing" && tries > 10 ? document.getElementById("set-provider") : null);
+      if (el || ++tries > 20) {
+        window.clearInterval(id);
+        clearSettingsPick();
+        el?.scrollIntoView({ block: "start" });
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [s]);
+
   if (!s) {
     return (
       <div className="lesson">
@@ -252,7 +271,7 @@ function AdminSettings() {
       <div className="lesson-body">
         <p className="dsub">Manage local models and generation options.</p>
 
-        <section className="set-group">
+        <section className="set-group" id="set-provider">
           <h4>Reasoning provider</h4>
           <label className="set-row">
             <span>Provider</span>
@@ -297,7 +316,7 @@ function AdminSettings() {
 
         {isCloud && <CloudFeatures provider={(PROVIDERS.find(([id]) => id === s.llm_provider)?.[1] ?? s.llm_provider).replace(/\s*\(.*\)$/, "")} />}
 
-        <section className="set-group">
+        <section className="set-group" id="set-local-model">
           <h4>Local model</h4>
           <label className="set-row">
             <span>Hardware preset</span>
@@ -484,7 +503,7 @@ function AdminSettings() {
         <AccessSettings />
         <GuestProfile />
 
-        <section className="set-group">
+        <section className="set-group" id="set-tuning">
           <h4>Model tuning</h4>
           <TuningPanel />
         </section>
@@ -553,7 +572,7 @@ function CloudFeatures({ provider }: { provider: string }) {
   const total = features.reduce((a, f) => a + f.usage.week.calls, 0);
   if (!features.length) return null;
   return (
-    <section className="set-group" aria-labelledby="cloud-h">
+    <section className="set-group" id="set-routing" aria-labelledby="cloud-h">
       <h4 id="cloud-h">Use {provider} for</h4>
       <p className="set-hint cloud-hint">
         Each feature ticked here uses {provider} (a paid API call each time); the others run on the local models, free.
@@ -587,7 +606,44 @@ function CloudFeatures({ provider }: { provider: string }) {
         <span className="set-hint" role="status">{note || `${total} ${provider} call${total === 1 ? "" : "s"} in the last 7 days.`}</span>
         <a href="#usage" className="link">Usage &amp; cost →</a>
       </div>
+      <AskRouting provider={provider} />
     </section>
+  );
+}
+
+/**
+ * Ask by difficulty: keep Ask on the local model but send the questions it
+ * gets wrong most (proofs, derivations, university level) to the cloud model.
+ * Overrides Ask's tick above while on. The Evaluation page measures the trade.
+ */
+function AskRouting({ provider }: { provider: string }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [note, setNote] = useState("");
+  useEffect(() => { getSettings().then((s) => setOn(s.ask_routing === "difficulty")).catch(() => {}); }, []);
+  async function change(v: boolean) {
+    try {
+      await saveSettings({ ask_routing: v ? "difficulty" : "off" });
+      setOn(v);
+      setNote(v ? `Saved: hard questions in Ask now go to ${provider}.` : "Saved: Ask follows the feature choice above.");
+    } catch (e) {
+      setNote(`Couldn't save: ${(e as Error).message}`);
+    }
+  }
+  if (on === null) return null;
+  return (
+    <div className="ask-routing">
+      <label className="set-check">
+        <input type="checkbox" checked={on} onChange={(e) => void change(e.target.checked)} />
+        <span>
+          <strong>Ask by difficulty</strong>
+          <em>
+            Ask stays on the local model, but proofs, derivations and university-level questions go to {provider}.
+            While on, this replaces Ask&rsquo;s tick above. Compare the two on the <a href="#eval">Evaluation</a> page.
+          </em>
+        </span>
+      </label>
+      {note && <span className="set-hint" role="status">{note}</span>}
+    </div>
   );
 }
 

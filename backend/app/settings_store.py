@@ -86,6 +86,8 @@ class SettingsStore:
             ),
             # Features that may use the cloud provider; None = the balanced default (see ai/cloud_usage.py).
             "cloud_features": overrides.get("cloud_features"),
+            # Ask: "off", or "difficulty" to send hard questions to the cloud (see ai/ask_routing.py).
+            "ask_routing": overrides.get("ask_routing") or "off",
             # US$ per million tokens per model, over the defaults in ai/cloud_usage.py.
             "model_prices": overrides.get("model_prices"),
         }

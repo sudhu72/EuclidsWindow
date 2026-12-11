@@ -113,3 +113,19 @@ export function peekUsesPick(): string {
 export function clearUsesPick(): void {
   try { sessionStorage.removeItem(USES_KEY); } catch { /* nothing to clear */ }
 }
+
+// Settings, opened on one section: "local-model", "routing" or "tuning".
+const SETTINGS_KEY = "ew.settings.pick";
+
+export function openSettings(section: string): void {
+  try { sessionStorage.setItem(SETTINGS_KEY, section); } catch { /* opens at the top */ }
+  window.location.hash = "settings";
+}
+
+export function peekSettingsPick(): string {
+  try { return sessionStorage.getItem(SETTINGS_KEY) ?? ""; } catch { return ""; }
+}
+
+export function clearSettingsPick(): void {
+  try { sessionStorage.removeItem(SETTINGS_KEY); } catch { /* nothing to clear */ }
+}

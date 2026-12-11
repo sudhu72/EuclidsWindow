@@ -5,7 +5,7 @@ from app.ai import providers
 
 def _engine(monkeypatch, route):
     e = eng_mod.LocalLLMEngine()
-    monkeypatch.setattr(e, "_cloud_route", lambda: route)
+    monkeypatch.setattr(e, "_cloud_route", lambda route_=None: route)
     return e
 
 

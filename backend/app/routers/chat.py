@@ -15,6 +15,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from ..ai.ask_routing import ASK_STREAM_OPTS
 from ..ai.engine import LocalLLMEngine
 from ..ai.prompts import LEVEL_INSTRUCTIONS
 from ..ai.service import GenerativeTutorService
@@ -68,14 +69,14 @@ async def chat_stream(req: ChatStreamRequest) -> StreamingResponse:
     def event_source():
         got_any = False
         try:
-            for chunk in _engine.chat_stream(messages, num_predict=1200, num_ctx=4096, temperature=0.4):
+            for chunk in _engine.chat_stream(messages, **ASK_STREAM_OPTS):
                 got_any = True
                 yield f"data: {json.dumps({'t': chunk})}\n\n"
         except Exception as exc:  # noqa: BLE001
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
         if not got_any:
             # Streaming unavailable (cloud route / model down) — one-shot fallback.
-            text = _engine.chat(messages, num_predict=1200, num_ctx=4096, temperature=0.4)
+            text = _engine.chat(messages, **ASK_STREAM_OPTS)
             yield f"data: {json.dumps({'t': text or 'The tutor is unavailable right now.'})}\n\n"
         yield f"data: {json.dumps({'done': True})}\n\n"
 

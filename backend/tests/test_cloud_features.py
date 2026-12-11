@@ -104,3 +104,45 @@ def test_usage_rows_from_before_models_were_recorded_still_count(monkeypatch, tm
     assert cu.summary()["proofs"]["today"]["calls"] == 1
     r = cu.report({}, days=7)
     assert r["today"]["cloud_calls"] == 1 and r["today"]["unpriced"] == ["claude (model not recorded)"]
+
+
+def test_stored_answers_and_the_previous_period(monkeypatch, tmp_path):
+    """Local against paid over time: answers from stored content are counted
+    apart (free, no model), and each figure has the period before it."""
+    import json
+    from datetime import date, timedelta
+
+    path = tmp_path / "cloud_usage.json"
+    old = (date.today() - timedelta(days=10)).isoformat()
+    path.write_text(json.dumps({old: {"ask": {"claude-opus-5-5": {"calls": 4, "input_tokens": 0, "output_tokens": 0},
+                                              "local:qwen3:4b-instruct": {"calls": 1, "input_tokens": 0, "output_tokens": 0}}}}))
+    monkeypatch.setattr(cu, "_path", lambda: path)
+    token = cu.current_feature.set("ask")
+    try:
+        cu.record_stored("lesson")
+        cu.record_stored("uses")
+        cu.record_local("qwen3:4b-instruct", 100, 50)
+        cu.record("anthropic", 10, 10, feature="tutor_eval", model="claude-haiku-4-5")
+    finally:
+        cu.current_feature.reset(token)
+    r = cu.report({}, days=7)
+    assert r["period"]["stored_calls"] == 2 and r["period"]["local_calls"] == 1 and r["period"]["cloud_calls"] == 1
+    assert r["previous"]["cloud_calls"] == 4 and r["previous"]["local_calls"] == 1 and r["previous"]["days"] == 7
+    ask = next(f for f in r["by_feature"] if f["id"] == "ask")
+    assert ask["stored_calls"] == 2 and ask["previous"]["cloud_calls"] == 4
+    assert next(f for f in r["by_feature"] if f["id"] == "tutor_eval")["label"] == "Model evaluation"
+    stored = [m for m in r["by_model"] if m["stored"]]
+    assert {m["model"] for m in stored} == {"stored:lesson", "stored:uses"} and all(m["cost"] == 0 for m in stored)
+    assert r["today"]["unpriced"] == [], "a stored answer is free, not unpriced"
+    assert cu.summary()["ask"]["today"]["calls"] == 0, "routing counts only cloud calls"
+
+
+def test_a_curated_answer_is_counted_as_stored(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    monkeypatch.setattr(cu, "_path", lambda: tmp_path / "cloud_usage.json")
+    r = TestClient(app).post("/api/ai/tutor/stream", json={"question": "What is the Pythagorean theorem?", "learner_level": "teen"})
+    assert r.status_code == 200 and '"source": "curated"' in r.text
+    rep = cu.report({}, days=1)
+    assert rep["today"]["stored_calls"] == 1 and rep["by_feature"][0]["id"] == "ask"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import TutorEval from "./TutorEval";
 
 interface PromptResult {
   prompt: string;
@@ -42,16 +43,16 @@ interface RunSummary {
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /**
- * Native port of the classic #tab-eval panel: run the prompt catalog (cached or
- * live against the model), label/tag the run, browse history, compare two runs,
- * and export.
+ * The tutor model eval (TutorEval) first; below it, the check of the stored
+ * lessons: run the prompt catalog, label/tag the run, browse history, compare
+ * two runs, and export. Testing the live model is TutorEval's job, so this
+ * section no longer offers a live mode.
  */
 export default function Evaluation() {
   const [report, setReport] = useState<Report | null>(null);
   const [history, setHistory] = useState<RunSummary[]>([]);
   const [label, setLabel] = useState("");
   const [tags, setTags] = useState("");
-  const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [compareA, setCompareA] = useState("");
@@ -74,10 +75,10 @@ export default function Evaluation() {
     if (busy) return;
     setBusy(true);
     setDiff(null);
-    setStatus(live ? "Running live against the model — this can take a while…" : "Running…");
+    setStatus("Running…");
     try {
       const q = new URLSearchParams({
-        live: String(live),
+        live: "false",
         persist: "true",
         run_label: label,
         run_tags: tags,
@@ -119,7 +120,10 @@ export default function Evaluation() {
 
   return (
     <div className="lesson">
-      <div className="lesson-bar">
+      <div className="lesson-body">
+      <TutorEval />
+      <h3 className="eval-section-h">Stored lessons</h3>
+      <div className="eval-bar">
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
@@ -132,20 +136,15 @@ export default function Evaluation() {
           placeholder="tags,comma,separated"
           style={{ flex: "0 1 200px", minWidth: 140 }}
         />
-        <label className="set-check set-check-inline">
-          <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />
-          <span><strong>Live</strong></span>
-        </label>
         <button className="send" onClick={() => void run()} disabled={busy}>
           {busy ? "Running…" : "Run eval"}
         </button>
       </div>
 
-      <div className="lesson-body">
         <p className="dsub">
-          Run the prompt catalog and track answer latency, visualization coverage, and
-          quality-check pass rate. <strong>Live</strong> re-queries the model instead of
-          scoring cached answers.
+          Checks the lessons stored in the app (not the model): visualization coverage and
+          quality-check pass rate for the prompt catalog. To test the local model, use the
+          tutor model evaluation above.
         </p>
         {status && <div className="status" style={{ marginBottom: 12 }}>{status}</div>}
 

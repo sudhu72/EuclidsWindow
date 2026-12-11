@@ -119,3 +119,14 @@ def test_eval_history_filters_and_compare(client, monkeypatch):
     cmp = cmp_resp.json()
     assert "delta" in cmp
     assert "avg_duration_ms" in cmp["delta"]
+
+
+def test_a_live_timeout_is_a_failure_not_a_catalog_score(client, monkeypatch):
+    import time as _time
+
+    monkeypatch.setattr(main_module.tutor_service, "answer", lambda question, history=None: _time.sleep(0.5) or ("late", None))
+    payload = client.get("/api/eval/report?live=true&per_prompt_timeout_ms=200&persist=false").json()
+    first = payload["results"][0]
+    assert first["timed_out"] and first["source"] == "timeout"
+    assert first["checks_pass_rate"] == 0 and not first["has_visualization"]
+    assert payload["timeout_count"] == payload["total_prompts"] and payload["error_count"] == 0

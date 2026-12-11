@@ -57,17 +57,21 @@ class LocalLLMEngine:
             )
         return default
 
-    def _cloud_route(self):
+    def _cloud_route(self, route: Optional[str] = None):
         """Resolve the active cloud provider, or None to use local Ollama:
         also None when the current feature isn't one chosen for the cloud
-        (Settings → Use the cloud model for)."""
+        (Settings → Use the cloud model for). ``route`` overrides the feature
+        choice for one call: "local" never uses the cloud, "cloud" uses it
+        whenever a provider and key are set (Ask's routing by difficulty)."""
         from .cloud_usage import cloud_allowed
 
+        if route == "local":
+            return None
         overrides = self._store.get_effective_settings()
         provider = (overrides.get("llm_provider") or "ollama").strip().lower()
         if provider == "ollama" or provider not in CLOUD_PROVIDERS:
             return None
-        if not cloud_allowed(overrides):
+        if route != "cloud" and not cloud_allowed(overrides):
             return None
         api_key = overrides.get(CLOUD_PROVIDERS[provider]["key_setting"])
         if not api_key:
@@ -211,6 +215,7 @@ class LocalLLMEngine:
         num_ctx: Optional[int] = None,
         seed: Optional[int] = None,
         retries: int = 1,
+        route: Optional[str] = None,
     ) -> Optional[str]:
         """Chat completion via Ollama /api/chat with per-task model routing.
 
@@ -223,7 +228,7 @@ class LocalLLMEngine:
 
         # Cloud provider routing (Settings → Model Provider); falls back to
         # the local model when the cloud call fails so the app keeps working.
-        cloud = self._cloud_route()
+        cloud = self._cloud_route(route)
         if cloud is not None:
             provider, cloud_model, api_key = cloud
             result = cloud_chat(
@@ -323,14 +328,19 @@ class LocalLLMEngine:
         num_ctx: Optional[int] = None,
         temperature: Optional[float] = None,
         timeout_seconds: Optional[int] = None,
+        route: Optional[str] = None,
+        stats: Optional[dict] = None,
     ):
         """Yield answer text chunks as they are generated (real-time chat).
 
         The cloud provider streams first when one is configured (Settings →
         Model Provider); if it fails before any text arrives, the local model
         streams instead, as ``chat`` falls back. Errors end the stream quietly.
+        ``route`` is as for ``_cloud_route``. ``stats``, if given, is filled
+        with the model that answered and, for a local model, why it stopped
+        ("length" when the answer hit ``num_predict``).
         """
-        cloud = self._cloud_route()
+        cloud = self._cloud_route(route)
         if cloud is not None:
             provider, cloud_model, api_key = cloud
             got = False
@@ -339,6 +349,8 @@ class LocalLLMEngine:
                 got = True
                 yield chunk
             if got:
+                if stats is not None:
+                    stats.update(model=cloud_model, cloud=True)
                 return
             logger.warning(f"Cloud provider '{provider}' stream failed; falling back to local Ollama")
         if not self.is_available() or self.provider != "ollama" or not self.base_url:
@@ -376,6 +388,8 @@ class LocalLLMEngine:
                         yield chunk
                     if obj.get("done"):
                         record_local(model, obj.get("prompt_eval_count", 0), obj.get("eval_count", 0))
+                        if stats is not None:
+                            stats.update(model=model, cloud=False, done_reason=obj.get("done_reason"))
                         break
         except Exception as exc:  # noqa: BLE001 - end the stream on any error
             logger.error(f"Ollama chat_stream failed: {exc}")

@@ -1,22 +1,44 @@
 import { useCallback, useEffect, useState } from "react";
 import { announce } from "./announce";
 
-interface Tally { calls: number; input_tokens: number; output_tokens: number; cost: number; unpriced: string[]; cloud_calls: number; local_calls: number }
+interface Tally { calls: number; input_tokens: number; output_tokens: number; cost: number; unpriced: string[]; cloud_calls: number; local_calls: number; stored_calls: number }
 interface Price { input: number; output: number; provider?: string; source?: string; as_of?: string }
 interface Report {
   currency: string;
   today: Tally; week: Tally;
   period: Tally & { days: number };
+  previous: Tally & { days: number };
   month: Tally & { projected_cost: number; days_so_far: number; days_in_month: number };
   daily: (Tally & { day: string })[];
-  by_feature: (Tally & { id: string; label: string })[];
-  by_model: (Tally & { model: string; local: boolean; price: Price | null })[];
+  by_feature: (Tally & { id: string; label: string; previous: Tally })[];
+  by_model: (Tally & { model: string; local: boolean; stored: boolean; price: Price | null })[];
   prices: Record<string, Price>;
 }
 
 const usd = (n: number) => (n === 0 ? "$0" : n < 0.01 ? "<$0.01" : `$${n.toFixed(n < 10 ? 2 : 0)}`);
 const tok = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
 const PROVIDER: Record<string, string> = { anthropic: "Anthropic", openai: "OpenAI", gemini: "Google Gemini", xai: "xAI Grok" };
+const STORED: Record<string, string> = { "stored:lesson": "stored lessons (no model)", "stored:uses": "checked uses (no model)" };
+
+/** Share of answers that cost nothing: a local model or stored content. Null with no calls. */
+function freeShare(t: Tally): number | null {
+  const all = t.cloud_calls + t.local_calls + t.stored_calls;
+  return all ? (t.local_calls + t.stored_calls) / all : null;
+}
+const share = (v: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
+
+/** Change in percentage points, with an arrow; empty when either side is missing. */
+function points(now: number | null, before: number | null): string {
+  if (now == null || before == null) return "";
+  const d = Math.round((now - before) * 100);
+  return d === 0 ? "no change" : `${d > 0 ? "▲" : "▼"} ${Math.abs(d)} points`;
+}
+
+function change(now: number, before: number): string {
+  if (!before) return now ? "new" : "";
+  const d = Math.round(((now - before) / before) * 100);
+  return d === 0 ? "no change" : `${d > 0 ? "▲" : "▼"} ${Math.abs(d)}%`;
+}
 
 /**
  * Usage & cost: every model call the app makes, the tokens it used and what
@@ -73,6 +95,8 @@ export default function Usage() {
           </p>
         )}
 
+        <LocalOrPaid r={r} />
+
         <section aria-labelledby="usage-daily-h">
           <h3 id="usage-daily-h">Cost per day</h3>
           <ol className="usage-bars" aria-label={`Estimated cost per day, last ${r.period.days} days`}>
@@ -89,11 +113,15 @@ export default function Usage() {
         <section aria-labelledby="usage-feat-h">
           <h3 id="usage-feat-h">By feature, last {r.period.days} days</h3>
           <table className="usage-table">
-            <thead><tr><th scope="col">Feature</th><th scope="col">Cloud calls</th><th scope="col">Local calls</th><th scope="col">Tokens in</th><th scope="col">Tokens out</th><th scope="col">Est. cost</th></tr></thead>
+            <thead><tr><th scope="col">Feature</th><th scope="col">Cloud calls</th><th scope="col">Local calls</th><th scope="col">Stored answers</th><th scope="col">Free share</th><th scope="col">Against the {r.period.days} days before</th><th scope="col">Tokens in</th><th scope="col">Tokens out</th><th scope="col">Est. cost</th></tr></thead>
             <tbody>
-              {r.by_feature.length === 0 && <tr><td colSpan={6} className="set-hint">No model calls yet in this period.</td></tr>}
+              {r.by_feature.length === 0 && <tr><td colSpan={9} className="set-hint">No model calls yet in this period.</td></tr>}
               {r.by_feature.map((f) => (
-                <tr key={f.id}><th scope="row">{f.label}</th><td>{f.cloud_calls}</td><td>{f.local_calls}</td><td>{tok(f.input_tokens)}</td><td>{tok(f.output_tokens)}</td><td>{usd(f.cost)}{f.unpriced.length ? " +?" : ""}</td></tr>
+                <tr key={f.id}>
+                  <th scope="row">{f.label}</th><td>{f.cloud_calls}</td><td>{f.local_calls}</td><td>{f.stored_calls || "—"}</td>
+                  <td>{share(freeShare(f))}</td><td className="usage-delta">{points(freeShare(f), freeShare(f.previous)) || "—"}</td>
+                  <td>{tok(f.input_tokens)}</td><td>{tok(f.output_tokens)}</td><td>{usd(f.cost)}{f.unpriced.length ? " +?" : ""}</td>
+                </tr>
               ))}
             </tbody>
           </table>
@@ -107,10 +135,10 @@ export default function Usage() {
               {r.by_model.length === 0 && <tr><td colSpan={6} className="set-hint">No model calls yet in this period.</td></tr>}
               {r.by_model.map((m) => (
                 <tr key={m.model}>
-                  <th scope="row">{m.local ? `${m.model.slice(6)} (local)` : m.model}</th>
+                  <th scope="row">{m.stored ? STORED[m.model] ?? m.model : m.local ? `${m.model.slice(6)} (local)` : m.model}</th>
                   <td>{m.calls}</td><td>{tok(m.input_tokens)}</td><td>{tok(m.output_tokens)}</td>
-                  <td>{m.local ? "free (this machine)" : m.price ? `$${m.price.input} / $${m.price.output}` : <strong>not set</strong>}</td>
-                  <td>{m.local ? "$0" : m.price ? usd(m.cost) : "?"}</td>
+                  <td>{m.stored ? "free (no model)" : m.local ? "free (this machine)" : m.price ? `$${m.price.input} / $${m.price.output}` : <strong>not set</strong>}</td>
+                  <td>{m.local || m.stored ? "$0" : m.price ? usd(m.cost) : "?"}</td>
                 </tr>
               ))}
             </tbody>
@@ -127,12 +155,89 @@ export default function Usage() {
   );
 }
 
+/**
+ * Local against paid, over time: how many answers came from the cloud (paid),
+ * a local model (free), or stored lessons (free, no model), day by day and week
+ * by week, and how the free share moved against the period before.
+ */
+function LocalOrPaid({ r }: { r: Report }) {
+  const now = freeShare(r.period), before = freeShare(r.previous);
+  const max = Math.max(1, ...r.daily.map((d) => d.cloud_calls + d.local_calls + d.stored_calls));
+  // weeks, newest last, counted back from today so the last week is whole
+  const weeks: (Tally & { from: string; to: string })[] = [];
+  for (let end = r.daily.length; end > 0; end -= 7) {
+    const days = r.daily.slice(Math.max(0, end - 7), end);
+    const sum = (k: "cloud_calls" | "local_calls" | "stored_calls" | "cost") => days.reduce((a, d) => a + d[k], 0);
+    weeks.unshift({ ...days[0], from: days[0].day, to: days[days.length - 1].day, cloud_calls: sum("cloud_calls"),
+                    local_calls: sum("local_calls"), stored_calls: sum("stored_calls"), cost: sum("cost") });
+  }
+  return (
+    <section aria-labelledby="usage-split-h" className="usage-split">
+      <h3 id="usage-split-h">Local or paid</h3>
+      <div className="usage-cards">
+        <div className="usage-card">
+          <h4>Answered free, last {r.period.days} days</h4>
+          <p className="usage-cost">{share(now)}</p>
+          <p className="set-hint">by a local model or a stored lesson{points(now, before) ? ` · ${points(now, before)} against the ${r.period.days} days before (${share(before)})` : ""}</p>
+        </div>
+        <div className="usage-card">
+          <h4>Paid cloud calls</h4>
+          <p className="usage-cost">{r.period.cloud_calls}</p>
+          <p className="set-hint">{r.previous.cloud_calls} in the {r.period.days} days before{change(r.period.cloud_calls, r.previous.cloud_calls) ? ` · ${change(r.period.cloud_calls, r.previous.cloud_calls)}` : ""} · cost {usd(r.period.cost)} against {usd(r.previous.cost)}</p>
+        </div>
+        <div className="usage-card">
+          <h4>Free calls</h4>
+          <p className="usage-cost">{r.period.local_calls + r.period.stored_calls}</p>
+          <p className="set-hint">{r.period.local_calls} to local models, {r.period.stored_calls} answered from stored lessons</p>
+        </div>
+      </div>
+
+      <p className="usage-legend" aria-hidden="true">
+        <span><i className="usage-key paid" /> paid cloud</span>
+        <span><i className="usage-key local" /> local model</span>
+        <span><i className="usage-key stored" /> stored lesson</span>
+      </p>
+      <ol className="usage-bars usage-stack" aria-label={`Calls per day, paid, local and stored, last ${r.period.days} days`}>
+        {r.daily.map((d) => {
+          const all = d.cloud_calls + d.local_calls + d.stored_calls;
+          const h = (n: number) => `${(n / max) * 100}%`;
+          const text = `${d.day}: ${d.cloud_calls} paid, ${d.local_calls} local, ${d.stored_calls} stored${all ? `, ${share((d.local_calls + d.stored_calls) / all)} free` : ""}`;
+          return (
+            <li key={d.day} title={text}>
+              <span className="usage-seg stored" style={{ height: h(d.stored_calls) }} />
+              <span className="usage-seg local" style={{ height: h(d.local_calls) }} />
+              <span className="usage-seg paid" style={{ height: h(d.cloud_calls) }} />
+              <span className="sr-only">{text}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="set-hint usage-axis"><span>{r.daily[0]?.day}</span><span>busiest day {max} calls</span><span>{r.daily[r.daily.length - 1]?.day}</span></p>
+
+      <h4>Week by week</h4>
+      <table className="usage-table">
+        <thead><tr><th scope="col">Week</th><th scope="col">Paid</th><th scope="col">Local</th><th scope="col">Stored</th><th scope="col">Free share</th><th scope="col">Against the week before</th><th scope="col">Est. cost</th></tr></thead>
+        <tbody>
+          {weeks.map((w, i) => (
+            <tr key={w.from}>
+              <th scope="row">{w.from} – {w.to}</th><td>{w.cloud_calls}</td><td>{w.local_calls}</td><td>{w.stored_calls}</td>
+              <td>{share(freeShare(w))}</td>
+              <td className="usage-delta">{i > 0 ? points(freeShare(w), freeShare(weeks[i - 1])) || "—" : "—"}</td>
+              <td>{usd(w.cost)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 function Card({ title, t, extra }: { title: string; t: Tally; extra?: React.ReactNode }) {
   return (
     <div className="usage-card">
       <h3>{title}</h3>
       <p className="usage-cost">{usd(t.cost)}{t.unpriced.length ? <span className="set-hint"> + unpriced</span> : null}</p>
-      <p className="set-hint">{t.cloud_calls} cloud call{t.cloud_calls === 1 ? "" : "s"} · {t.local_calls} local · {tok(t.input_tokens)} tokens in, {tok(t.output_tokens)} out</p>
+      <p className="set-hint">{t.cloud_calls} cloud call{t.cloud_calls === 1 ? "" : "s"} · {t.local_calls} local · {t.stored_calls} from stored lessons · {tok(t.input_tokens)} tokens in, {tok(t.output_tokens)} out</p>
       {extra && <p className="set-hint">{extra}</p>}
     </div>
   );

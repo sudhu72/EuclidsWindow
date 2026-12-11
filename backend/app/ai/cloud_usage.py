@@ -74,9 +74,13 @@ class FeatureMiddleware:
 
 # ── usage: calls and tokens per day, feature and model ─────────────────────
 # Stored as {day: {feature: {model: {calls, input_tokens, output_tokens}}}}.
-# Local models are counted too (no API cost, but their load is real).
+# Local models are counted too (no API cost, but their load is real), and so
+# are answers served from stored content with no model at all ("stored:").
 _lock = threading.Lock()
 LOCAL_PREFIX = "local:"
+STORED_PREFIX = "stored:"
+# Features that are counted but never routed to the cloud, so not in FEATURES.
+EXTRA_LABELS = {"tutor_eval": "Model evaluation"}
 _KEYS = ("calls", "input_tokens", "output_tokens")
 
 # Default prices, US$ per million tokens (standard tier; no caching or batch
@@ -156,6 +160,11 @@ def record_local(model: str, input_tokens: int = 0, output_tokens: int = 0) -> N
     record("ollama", input_tokens, output_tokens, model=f"{LOCAL_PREFIX}{model}")
 
 
+def record_stored(kind: str) -> None:
+    """Count an answer served from stored content (a curated lesson, checked uses)."""
+    record("stored", model=f"{STORED_PREFIX}{kind}")
+
+
 def _sum(rows) -> Dict[str, int]:
     out = {k: 0 for k in _KEYS}
     for r in rows:
@@ -169,7 +178,7 @@ def summary(days: int = 7) -> Dict[str, Any]:
     data = _read()
     today = date.today().isoformat()
     since = (date.today() - timedelta(days=days - 1)).isoformat()
-    cloud = lambda d, fid: [v for m, v in d.get(fid, {}).items() if not m.startswith(LOCAL_PREFIX)]
+    cloud = lambda d, fid: [v for m, v in d.get(fid, {}).items() if not m.startswith((LOCAL_PREFIX, STORED_PREFIX))]
     return {fid: {"today": _sum(cloud(data.get(today, {}), fid)),
                   "week": _sum(r for d, v in data.items() if d >= since for r in cloud(v, fid))}
             for fid in FEATURE_IDS}
@@ -186,8 +195,8 @@ def prices(settings: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
 
 
 def cost_of(model: str, row: Dict[str, int], table: Dict[str, Dict[str, Any]]) -> Optional[float]:
-    """US$ for a row of usage, 0 for a local model, None when the model has no price."""
-    if model.startswith(LOCAL_PREFIX):
+    """US$ for a row of usage, 0 for a local model or a stored answer, None when the model has no price."""
+    if model.startswith((LOCAL_PREFIX, STORED_PREFIX)):
         return 0.0
     key = _model_key(model, table)
     p = table.get(key) if key else None
@@ -198,16 +207,18 @@ def cost_of(model: str, row: Dict[str, int], table: Dict[str, Dict[str, Any]]) -
 
 def report(settings: Dict[str, Any], days: int = 30, today: Optional[date] = None) -> Dict[str, Any]:
     """Usage and estimated cost: totals for today, 7 and 30 days, this month
-    (and projected to its end), and breakdowns by day, feature and model."""
+    (and projected to its end), and breakdowns by day, feature and model. Each
+    breakdown also has the same figures for the period before (``previous``),
+    so the page can show which way local against paid use is moving."""
     today = today or date.today()
     data = _read()
     table = prices(settings)
-    labels = {f[0]: f[1] for f in FEATURES}
+    labels = {**EXTRA_LABELS, **{f[0]: f[1] for f in FEATURES}}
 
     def tally(rows):
         """rows: iterable of (day, feature, model, counters)."""
         out = {k: 0 for k in _KEYS}
-        cost, unpriced, cloud_calls, local_calls = 0.0, set(), 0, 0
+        cost, unpriced, cloud_calls, local_calls, stored_calls = 0.0, set(), 0, 0, 0
         for _, _, m, r in rows:
             for k in _KEYS:
                 out[k] += int(r.get(k, 0))
@@ -218,14 +229,18 @@ def report(settings: Dict[str, Any], days: int = 30, today: Optional[date] = Non
                 cost += c
             if m.startswith(LOCAL_PREFIX):
                 local_calls += r.get("calls", 0)
+            elif m.startswith(STORED_PREFIX):
+                stored_calls += r.get("calls", 0)
             else:
                 cloud_calls += r.get("calls", 0)
-        return {**out, "cost": round(cost, 4), "unpriced": sorted(unpriced), "cloud_calls": cloud_calls, "local_calls": local_calls}
+        return {**out, "cost": round(cost, 4), "unpriced": sorted(unpriced), "cloud_calls": cloud_calls,
+                "local_calls": local_calls, "stored_calls": stored_calls}
 
     rows = [(d, f, m, r) for d, fs in data.items() for f, ms in fs.items() for m, r in ms.items()]
     since = lambda n: (today - timedelta(days=n - 1)).isoformat()
     month_start = today.replace(day=1).isoformat()
     in_range = [x for x in rows if x[0] >= since(days)]
+    before = [x for x in rows if since(2 * days) <= x[0] < since(days)]
     month = tally(x for x in rows if x[0] >= month_start)
     import calendar
 
@@ -235,13 +250,16 @@ def report(settings: Dict[str, Any], days: int = 30, today: Optional[date] = Non
         "today": tally(x for x in rows if x[0] == today.isoformat()),
         "week": tally(x for x in rows if x[0] >= since(7)),
         "period": {**tally(in_range), "days": days},
+        "previous": {**tally(before), "days": days},
         "month": {**month, "projected_cost": round(month["cost"] / today.day * month_days, 2), "days_so_far": today.day, "days_in_month": month_days},
         "daily": [{"day": (today - timedelta(days=k)).isoformat(),
                    **tally(x for x in rows if x[0] == (today - timedelta(days=k)).isoformat())} for k in range(days - 1, -1, -1)],
-        "by_feature": sorted(({"id": f, "label": labels.get(f, f), **tally(x for x in in_range if x[1] == f)}
+        "by_feature": sorted(({"id": f, "label": labels.get(f, f), **tally(x for x in in_range if x[1] == f),
+                               "previous": tally(x for x in before if x[1] == f)}
                               for f in {x[1] for x in in_range}), key=lambda r: -r["cost"]),
-        "by_model": sorted(({"model": m, "local": m.startswith(LOCAL_PREFIX), "price": table.get(_model_key(m, table) or m),
+        "by_model": sorted(({"model": m, "local": m.startswith(LOCAL_PREFIX), "stored": m.startswith(STORED_PREFIX),
+                             "price": table.get(_model_key(m, table) or m),
                              **tally(x for x in in_range if x[2] == m)} for m in {x[2] for x in in_range}),
-                           key=lambda r: (r["local"], -r["cost"])),
+                           key=lambda r: (r["stored"], r["local"], -r["cost"])),
         "prices": table,
     }

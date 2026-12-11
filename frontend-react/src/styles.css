@@ -1938,3 +1938,62 @@ main:focus { outline: none; }
   .fg-options { grid-template-columns: 1fr; }
   .fg-card dl { grid-template-columns: 1fr; }
 }
+
+/* Evaluation: the tutor model eval, then the stored-lessons check */
+.eval-section-h { margin: 0 0 6px; font-size: 18px; }
+.tutor-eval { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.eval-bar { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 12px; }
+.eval-bar input { padding: 9px 12px; border: 1px solid #d6d3d1; border-radius: 8px; font-size: 14px; }
+.te-controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; margin: 10px 0; }
+.te-controls > label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.te-controls select, .te-controls input[type="number"] { padding: 8px 10px; border: 1px solid #d6d3d1; border-radius: 8px; font-size: 14px; }
+.te-controls input[type="number"] { width: 110px; }
+.te-judges { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.te-judges legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
+.te-judges label { display: flex; gap: 6px; align-items: center; }
+.te-judges em { font-style: normal; color: var(--muted); font-size: 12px; }
+.set-hint.te-hint { margin: 4px 0; }
+.te-progress { margin: 10px 0; font-size: 14px; }
+.te-progress progress { width: 100%; max-width: 520px; height: 10px; margin-top: 6px; display: block; }
+.te-meta { font-size: 13px; color: var(--muted); margin: 14px 0 8px; }
+.te-meta strong { color: var(--ink); }
+.te-note { font-size: 13px; padding: 6px 10px; background: #fffbeb; border-left: 3px solid #d97706; border-radius: 4px; margin: 6px 0; }
+.te-advice { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.te-advice li { padding: 10px 12px; border-radius: 8px; border-left: 4px solid #d97706; background: #fffbeb; font-size: 14px; line-height: 1.5; }
+.te-advice li.te-advice-ok { border-left-color: #16a34a; background: #f0fdf4; }
+.te-advice li.te-advice-tuning { border-left-color: #2563eb; background: #eff6ff; }
+.te-advice li.te-advice-judges { border-left-color: #78716c; background: #fafaf9; }
+.te-advice li .btn-ghost { display: inline-block; margin: 6px 0 0; font-size: 13px; }
+.te-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.te-answers { display: grid; gap: 6px; }
+.te-answer { border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.te-answer.bad { border-color: #fca5a5; }
+.te-answer summary { cursor: pointer; padding: 8px 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+.te-mark { font-weight: 700; width: 1.2em; text-align: center; }
+.te-answer.bad .te-mark { color: #b91c1c; }
+.te-q { flex: 1 1 280px; }
+.te-tags { font-size: 12px; color: var(--muted); }
+.te-grades { padding: 0 12px; font-size: 13px; }
+.te-grades p { margin: 4px 0; }
+.te-text { padding: 4px 12px 12px; font-size: 14px; border-top: 1px dashed var(--line); margin-top: 6px; }
+.te-current td { background: #fafaf9; }
+@media (max-width: 760px) {
+  .te-blocks { grid-template-columns: 1fr; }
+}
+
+/* Usage: local or paid, over time */
+.usage-split h4 { margin: 14px 0 6px; font-size: 14px; }
+.usage-card h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.usage-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; margin: 6px 0; }
+.usage-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.usage-key { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+.usage-key.paid, .usage-seg.paid { background: #1d4ed8; }
+.usage-key.local, .usage-seg.local { background: #15803d; }
+.usage-key.stored, .usage-seg.stored { background: #a8a29e; }
+.usage-stack li { flex-direction: column-reverse; justify-content: flex-start; }
+.usage-seg { display: block; width: 100%; }
+.usage-stack li .usage-seg.paid { border-radius: 2px 2px 0 0; }
+.usage-delta { white-space: nowrap; }
+.te-route { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; max-width: 420px; }
+.te-route em { font-style: normal; color: var(--muted); font-size: 12px; }
+.ask-routing { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }

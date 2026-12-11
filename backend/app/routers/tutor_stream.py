@@ -23,6 +23,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..ai.applications import is_uses_question, uses_answer
+from ..ai.ask_routing import ASK_STREAM_OPTS, decide
+from ..ai.cloud_usage import record_stored
 from ..ai.engine import LocalLLMEngine
 from ..ai.library import get_library
 from ..ai.service import GenerativeTutorService
@@ -30,6 +32,7 @@ from ..content import TopicCatalog
 from ..db import User
 from ..deps import get_learner, get_db
 from ..services import ConversationService
+from ..settings_store import SettingsStore
 
 logger = logging.getLogger("euclids_window")
 
@@ -184,6 +187,7 @@ async def tutor_stream(
     # "Where is X used?" is answered from X's checked uses, not X's explanation.
     if use_curated and topic and is_uses_question(req.question):
         curated_text = uses_answer(topic.get("id", ""), level_key)
+    stored_kind = "uses" if curated_text else "lesson"
     if use_curated and topic and not curated_text:
         # Same level→field mapping as main.py's ai_tutor; an unknown level falls
         # back to the generic response_text rather than an invented field name.
@@ -204,6 +208,7 @@ async def tutor_stream(
         def curated_source():
             yield _sse({"meta": meta})
             yield _sse({"t": curated_text})
+            record_stored(stored_kind)
             conv_service.add_message(conversation_id, role="assistant", content=curated_text)
             yield _sse(
                 {
@@ -228,15 +233,17 @@ async def tutor_stream(
     )
     meta["sources"] = sources
     engine = LocalLLMEngine()
+    # Routing by difficulty (Settings): hard questions to the cloud model.
+    route, why = decide(req.question, level_key, SettingsStore().get_effective_settings().get("ask_routing"))
+    if route:
+        meta["route"], meta["route_reason"] = route, why
 
     def event_source():
         yield _sse({"meta": meta})
         got_any = False
         collected: List[str] = []
         try:
-            for chunk in engine.chat_stream(
-                messages, num_predict=1200, num_ctx=4096, temperature=0.4
-            ):
+            for chunk in engine.chat_stream(messages, route=route, **ASK_STREAM_OPTS):
                 got_any = True
                 collected.append(chunk)
                 yield _sse({"t": chunk})
@@ -248,7 +255,7 @@ async def tutor_stream(
         if not got_any:
             # Neither the cloud nor the local stream produced anything: try the
             # one-shot call rather than showing an empty answer.
-            text = engine.chat(messages, num_predict=1200, num_ctx=4096, temperature=0.4)
+            text = engine.chat(messages, route=route, **ASK_STREAM_OPTS)
             collected.append(text or "The tutor is unavailable right now.")
             yield _sse({"t": collected[-1]})
         answer_text = "".join(collected)

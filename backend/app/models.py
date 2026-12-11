@@ -275,6 +275,8 @@ class AppSettingsResponse(BaseModel):
     cloud_llm_model: Optional[str] = None
     # Features that use the cloud provider (the rest run locally); None = the balanced default.
     cloud_features: Optional[List[str]] = None
+    # "difficulty": Ask stays local but sends hard questions to the cloud model (ai/ask_routing.py).
+    ask_routing: str = "off"
     # API keys are write-only; the response only reports which are saved.
     cloud_keys_set: Dict[str, bool] = {}
     local_ai_enabled: bool
@@ -301,6 +303,7 @@ class AppSettingsUpdate(BaseModel):
     llm_provider: Optional[str] = None
     cloud_llm_model: Optional[str] = None
     cloud_features: Optional[List[str]] = None
+    ask_routing: Optional[str] = Field(None, pattern="^(off|difficulty)$")
     anthropic_api_key: Optional[str] = None
     openai_api_key: Optional[str] = None
     xai_api_key: Optional[str] = None
@@ -536,7 +539,7 @@ class EvalPromptResult(BaseModel):
     has_visualization: bool
     checks_pass_rate: float
     warning_count: int
-    source: str = "catalog"  # catalog | live | fallback
+    source: str = "catalog"  # catalog | live | fallback | timeout
     timed_out: bool = False
     error: Optional[str] = None
 
