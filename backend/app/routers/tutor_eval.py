@@ -10,7 +10,8 @@ router = APIRouter(prefix="/api/eval/tutor", tags=["eval"])
 
 
 class StartRequest(BaseModel):
-    size: str = Field("full", pattern="^(quick|full)$")
+    # full, quick (one per area), or one learner level's questions
+    size: str = Field("full", pattern="^(quick|full|kids|teen|college|adult)$")
     limit_s: int = Field(180, ge=20, le=900)
     judges: List[str] = Field(default_factory=lambda: ["claude", "local"])
     # Answer as Ask's routing by difficulty would: hard questions from the cloud model.

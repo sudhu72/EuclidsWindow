@@ -53,6 +53,28 @@ REASONING_USER_TEMPLATE = """\
 Explain this clearly and specifically. If a number or parameter is mentioned, \
 compute concrete values for that case."""
 
+# Ask's answers to children. The general format (formulas in LaTeX, sections,
+# a "2-minute read") pulled children's answers towards volume formulas, unit
+# conversions and text-drawn grids, and the stock analogies in
+# LEVEL_INSTRUCTIONS["kids"] (pizza slices, treasure hunts) got forced onto
+# ideas they do not fit (pizza slices for a triangle's angles); the tutor eval
+# of Dec 11 marked both wrong. In Ask these rules replace that text for kids
+# (GenerativeTutorService.level_instruction); lessons keep LEVEL_INSTRUCTIONS.
+KIDS_ANSWER_RULES = (
+    "AUDIENCE: a child aged about 8-11. HOW TO ANSWER (this replaces the usual answer format):\n"
+    "- Answer the question in your first sentence, in words a 9-year-old knows.\n"
+    "- Explain with the things in the question itself (the dice, the bath, the triangle, the box). "
+    "Do not swap in a different story such as pizza or treasure unless it matches the maths exactly.\n"
+    "- Give one worked example with small whole numbers. Check that every step matches the question "
+    "and that the arithmetic is right before you write it.\n"
+    "- No formulas, no LaTeX, no letters standing for numbers, no unit conversions, no technical words. "
+    "If one word is unavoidable, explain it in brackets.\n"
+    "- Do not draw grids, tables or pictures with text characters; say what to picture instead.\n"
+    "- Answer only what was asked: no extra methods, no harder ideas.\n"
+    "- Keep it short and friendly: about 120-200 words in at most three short parts, ending with one "
+    "small 'Try this' the child can do in their head or with their hands. One or two emojis are fine.\n\n"
+)
+
 LEVEL_INSTRUCTIONS = {
     "kids": (
         "AUDIENCE: Young children (ages 8-12). You MUST:\n"

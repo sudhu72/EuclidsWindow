@@ -74,8 +74,13 @@ LEVEL_ABOUT = {
 
 
 def load_questions(size: str = "full") -> List[Dict[str, Any]]:
+    """"full" (32), "quick" (8, one per area), or a level name: that level's 8."""
     qs = json.loads(QUESTIONS.read_text())["questions"]
-    return [q for q in qs if q.get("quick")] if size == "quick" else qs
+    if size == "quick":
+        return [q for q in qs if q.get("quick")]
+    if size in LEVEL_ABOUT:
+        return [q for q in qs if q["level"] == size]
+    return qs
 
 
 def loops(text: str) -> bool:
@@ -310,7 +315,9 @@ def advise(report: Dict[str, Any], previous: Optional[Dict[str, Any]] = None) ->
         if corr < 0.8 and not weak:
             out.append(dict(kind="mistakes", link="",
                             finding=f"{_pct(corr)}% of answers are correct; the rest have mistakes.",
-                            action=("A quick run has one question per area, too few to show where the mistakes cluster. "
+                            action=("This run has one level only: compare it with earlier runs of the same level, since "
+                                    "eight questions move the score 12 points per answer." if report.get("size") in LEVEL_ABOUT else
+                                    "A quick run has one question per area, too few to show where the mistakes cluster. "
                                     "Run the full set before deciding anything." if n < 16 else
                                     "The mistakes are spread across areas rather than in one, so a targeted tuning run is "
                                     "unlikely to help. Read the marked answers, and compare another local model on this eval.")))

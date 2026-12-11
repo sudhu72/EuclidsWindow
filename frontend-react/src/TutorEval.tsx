@@ -57,7 +57,7 @@ function verdictMark(r: Row): { mark: string; label: string; bad: boolean } {
  * grade every answer, and says what to do about the result.
  */
 export default function TutorEval() {
-  const [size, setSize] = useState<"quick" | "full">("full");
+  const [size, setSize] = useState("full");
   const [limit, setLimit] = useState(180);
   const [claude, setClaude] = useState(true);
   const [local, setLocal] = useState(true);
@@ -139,9 +139,13 @@ export default function TutorEval() {
       <div className="te-controls">
         <label>
           <span>Questions</span>
-          <select value={size} onChange={(e) => setSize(e.target.value as "quick" | "full")} disabled={st.running}>
+          <select value={size} onChange={(e) => setSize(e.target.value)} disabled={st.running}>
             <option value="quick">Quick: 8, one per area</option>
             <option value="full">Full: 32, every area at every level</option>
+            <option value="kids">Children only: 8</option>
+            <option value="teen">Teenagers only: 8</option>
+            <option value="college">University only: 8</option>
+            <option value="adult">Adults only: 8</option>
           </select>
         </label>
         <label>

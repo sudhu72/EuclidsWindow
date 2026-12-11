@@ -55,3 +55,14 @@ def test_ask_routes_a_hard_question_and_says_so(monkeypatch):
     assert calls[-1][0] == "cloud" and calls[-1][1] == ASK_STREAM_OPTS
     r = TestClient(app).post("/api/ai/tutor/stream", json={**body, "question": "What is a derivative?"})
     assert '"route": "local"' in r.text and calls[-1][0] == "local"
+
+
+def test_children_get_their_own_answer_rules_in_ask_only():
+    from app.ai.prompts import KIDS_ANSWER_RULES, LEVEL_INSTRUCTIONS
+    from app.ai.service import GenerativeTutorService
+
+    kids = GenerativeTutorService.level_instruction("kids")
+    assert kids == KIDS_ANSWER_RULES and "No formulas" in kids
+    assert "pizza slices, clock faces" not in kids, "Ask drops the stock analogies"
+    assert GenerativeTutorService.level_instruction("teen") == LEVEL_INSTRUCTIONS["teen"]
+    assert KIDS_ANSWER_RULES not in LEVEL_INSTRUCTIONS["kids"], "lessons keep the plain level text"

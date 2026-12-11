@@ -61,7 +61,7 @@ test("starting a run shows its progress", async ({ page }) => {
     await r.fulfill({ json: { running: true, phase: "loading the model", done: 0, total: 8, current: "" } });
   });
   await page.goto("/app/#eval");
-  await page.getByLabel("Questions", { exact: true }).selectOption("quick");
+  await page.locator(".te-controls select").selectOption("quick");
   await page.getByRole("checkbox", { name: /Route by difficulty/ }).check();
   await page.getByRole("button", { name: "Evaluate the model" }).click();
   await expect(page.locator(".te-progress")).toContainText("Answering 3 of 8: Why is 7 × 8", { timeout: 6000 });

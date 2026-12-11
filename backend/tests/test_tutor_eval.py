@@ -215,3 +215,11 @@ def test_one_wrong_answer_and_two_slips_is_not_a_weak_area():
     assert "tuning" not in {a["kind"] for a in advise(report(rows))}
     rows[-1]["verdict"]["correct"] = 0.0  # a second clearly wrong answer makes it a pattern
     assert any(a["kind"] == "tuning" and a["finding"].startswith("Calculus") for a in advise(report(rows)))
+
+
+def test_one_level_only():
+    kids = load_questions("kids")
+    assert len(kids) == 8 and {q["level"] for q in kids} == {"kids"} and len({q["area"] for q in kids}) == 8
+    rows = [row(area=a, level="kids", correct=c) for a, c in zip("ABCDEFGH", (1, 1, 0.5, 1, 0, 1, 1, 0.5))]
+    adv = advise({**report(rows), "size": "kids"})
+    assert adv[0]["kind"] == "mistakes" and "one level only" in adv[0]["action"]

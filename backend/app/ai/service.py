@@ -96,9 +96,10 @@ class GenerativeTutorService:
 
     @staticmethod
     def level_instruction(learner_level: Optional[str]) -> str:
-        from .prompts import LEVEL_INSTRUCTIONS
+        from .prompts import KIDS_ANSWER_RULES, LEVEL_INSTRUCTIONS
 
-        return LEVEL_INSTRUCTIONS.get((learner_level or "").strip().lower(), "")
+        level = (learner_level or "").strip().lower()
+        return KIDS_ANSWER_RULES if level == "kids" else LEVEL_INSTRUCTIONS.get(level, "")
 
     def build_reasoning_context(
         self,
